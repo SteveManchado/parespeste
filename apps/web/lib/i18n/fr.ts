@@ -855,4 +855,6 @@ export const FR: Record<string, string> = {
   "El modo stream es solo para el administrador": "Le mode stream est réservé à l’administrateur",
   "Esperando la pestaña de la sala… Déjala abierta con el modo stream activo": "En attente de l’onglet du salon… Garde-le ouvert avec le mode stream actif",
   "Tus calcetines aparecerán aquí cuando empiece la ronda": "Tes chaussettes apparaîtront ici au début de la manche",
+  "Modo stream": "Mode stream",
+  "Tu mano se juega en una ventana aparte (Alt+M o «Destapar» la abren). En la sala tus calcetines se ven siempre tapados": "Ta main se joue dans une fenêtre à part (Alt+M ou « Découvrir » l’ouvre). Dans le salon, tes chaussettes restent toujours cachées",
 };

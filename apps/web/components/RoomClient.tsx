@@ -32,7 +32,7 @@ import { setSettings, useSettings } from '@/lib/settings';
 import { buzz, sfx } from '@/lib/sound';
 import { Rich, trServer, useT, type T } from '@/lib/i18n';
 import { burst, confetti, flyPair, pulse } from '@/lib/fx';
-import { AdSlot, Avatar, AvatarInline, Emote, LangPicker, Seg, Switch, ThemeToggle } from './bits';
+import { AdSlot, Avatar, AvatarInline, CardBack, Emote, LangPicker, Seg, Switch, ThemeToggle } from './bits';
 import { Hand } from './Hand';
 import { BacksLayout, LAYOUT_INFO } from './BacksLayout';
 import { JoinModal } from './JoinModal';
@@ -906,7 +906,14 @@ export function MyZone({
               <span>{hint.text}</span>
             </div>
             {hidden ? (
-              <StreamPlaceholder stream={stream!} count={me.count} />
+              <BlindHand
+                count={me.count}
+                back={myBack}
+                targetIndex={isVictim && view.step === 'steal' ? view.aim : null}
+                offerIndex={me.offer}
+                targetLabel={t('👀 {name} apunta aquí', { name: robber?.name })}
+                onTap={stream!.open}
+              />
             ) : (
             <Hand
               cards={view.hand}
@@ -951,14 +958,14 @@ export function MyZone({
                   {t('🔀 Barajar')}
                 </button>
               )}
-              {me.count > 0 && !hidden && (
+              {me.count > 0 && (
                 <button
-                  className={`btn small ${settings.cover ? 'lav' : 'ghost'}`}
-                  aria-pressed={settings.cover}
-                  onClick={() => setSettings({ cover: !settings.cover })}
+                  className={`btn small ${settings.cover || hidden ? 'lav' : 'ghost'}`}
+                  aria-pressed={settings.cover || hidden}
+                  onClick={() => (hidden ? stream!.open() : setSettings({ cover: !settings.cover }))}
                   title={t('Tapa tus calcetines: se ven al pasar el ratón o al mantenerlos pulsados')}
                 >
-                  {settings.cover ? t('👀 Destapar') : t('🙈 Tapar')}
+                  {settings.cover || hidden ? t('👀 Destapar') : t('🙈 Tapar')}
                 </button>
               )}
               {me && view.settings.pauseSeconds > 0 && !view.pause && (
@@ -973,11 +980,6 @@ export function MyZone({
                 <span className="tag" title={t('Solo puedes guardar pares en tu turno, después de robar')}>
                   {t('Guarda pares en tu turno')}
                 </span>
-              )}
-              {stream?.allowed && !stream.on && !popup && (
-                <button className="btn ghost small" onClick={stream.open} title={t('Abre tus calcetines en una ventana aparte y los oculta aquí (Alt+M)')}>
-                  {t('🎥 Modo stream')}
-                </button>
               )}
             </div>
             {me.count > 0 && view.phase === 'turn' && <LayoutPicker me={me} hot={isVictim && view.step === 'steal'} send={send} />}
@@ -1526,29 +1528,44 @@ function Countdown({ view, send, serverNow }: { view: PublicView; send: Send; se
   );
 }
 
-/** Lo que ve la pestaña transmitida en lugar de tu mano. */
-function StreamPlaceholder({ stream, count }: { stream: StreamCtl; count: number }) {
+/**
+ * Lo que ve la pestaña transmitida en lugar de tu mano: tus calcetines siempre tapados,
+ * sin forma de destaparlos aquí. No usa los ids ni el orden real de las cartas, así que
+ * ordenar o arrastrar en la ventana flotante no mueve nada en esta pestaña.
+ */
+function BlindHand({
+  count,
+  back,
+  targetIndex,
+  offerIndex,
+  targetLabel,
+  onTap,
+}: {
+  count: number;
+  back: string;
+  targetIndex: number | null;
+  offerIndex: number | null;
+  targetLabel: string;
+  onTap: () => void;
+}) {
   const t = useT();
-  const exit = () => {
-    if (window.confirm(t('Tus calcetines volverán a verse en esta pestaña (y en el stream). ¿Salir del modo stream?'))) stream.exit();
-  };
   return (
-    <div className="stream-ph" role="status">
-      <span className={`stream-dot ${stream.alive ? 'alive' : ''}`} aria-hidden />
-      <div className="grow">
-        <b>{t('🎥 Modo stream')}</b>
-        <div className="muted">
-          {stream.alive
-            ? t('Tus {n} calcetines están en la ventana flotante', { n: count })
-            : t('La ventana flotante está cerrada: ábrela para ver tus {n} calcetines', { n: count })}
-        </div>
-      </div>
-      <button type="button" className={`btn small ${stream.alive ? 'ghost' : 'pulse'}`} onClick={stream.open} aria-keyshortcuts="Alt+M">
-        {stream.alive ? t('🪟 Traer ventana') : t('🪟 Abrir ventana')}
-      </button>
-      <button type="button" className="btn ghost small" onClick={exit}>
-        {t('Salir del modo stream')}
-      </button>
+    <div className="hand covered" aria-label={t('Tu cesto')}>
+      {Array.from({ length: count }, (_, i) => (
+        <CardBack
+          key={i}
+          back={back}
+          className={`hidden-face ${targetIndex === i ? 'targeted' : ''} ${offerIndex === i && targetIndex !== i ? 'offered' : ''}`}
+          style={{ ['--i' as string]: i }}
+          onClick={onTap}
+        >
+          {targetIndex === i ? (
+            <span className="card-tag aim-tag">{targetLabel}</span>
+          ) : offerIndex === i ? (
+            <span className="card-tag offer-tag">{t('🎣 Ofrecido')}</span>
+          ) : null}
+        </CardBack>
+      ))}
     </div>
   );
 }

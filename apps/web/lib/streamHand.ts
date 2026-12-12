@@ -36,6 +36,33 @@ export interface StreamCtl {
   notice: (text: string, kind?: 'good' | 'warn') => void;
 }
 
+const FLAG_EVENT = 'pp-stream-flag';
+
+/** Enciende o apaga el modo (desde Ajustes o con Alt+M). Las pestañas abiertas se enteran al momento. */
+export function setStreamMode(on: boolean) {
+  try {
+    if (on) localStorage.setItem(STREAM_KEY, '1');
+    else localStorage.removeItem(STREAM_KEY);
+  } catch {}
+  window.dispatchEvent(new Event(FLAG_EVENT));
+}
+
+/** El interruptor de Ajustes. */
+export function useStreamFlag(): boolean {
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    const sync = () => setOn(readFlag());
+    sync();
+    window.addEventListener(FLAG_EVENT, sync);
+    window.addEventListener('storage', sync);
+    return () => {
+      window.removeEventListener(FLAG_EVENT, sync);
+      window.removeEventListener('storage', sync);
+    };
+  }, []);
+  return on;
+}
+
 const readFlag = () => {
   try {
     return typeof window !== 'undefined' && localStorage.getItem(STREAM_KEY) === '1';
@@ -57,6 +84,22 @@ export function useStreamHost(code: string, view: PublicView | null, fresh: Set<
   const postState = useCallback(() => {
     const { view: v, fresh: f } = latest.current;
     if (v) chan.current?.postMessage({ t: 'state', view: v, fresh: [...f] } satisfies HostMsg);
+  }, []);
+
+  // si se apaga desde Ajustes (aquí o en otra pestaña), se cierra la ventana flotante
+  useEffect(() => {
+    const sync = () => {
+      const next = readFlag();
+      if (!next) chan.current?.postMessage({ t: 'off' } satisfies HostMsg);
+      setOn(next);
+      if (!next) setAlive(false);
+    };
+    window.addEventListener(FLAG_EVENT, sync);
+    window.addEventListener('storage', sync);
+    return () => {
+      window.removeEventListener(FLAG_EVENT, sync);
+      window.removeEventListener('storage', sync);
+    };
   }, []);
 
   useEffect(() => {
@@ -91,9 +134,7 @@ export function useStreamHost(code: string, view: PublicView | null, fresh: Set<
 
   const open = useCallback(() => {
     if (!allowed) return;
-    try {
-      localStorage.setItem(STREAM_KEY, '1');
-    } catch {}
+    if (!readFlag()) setStreamMode(true);
     setOn(true);
     if (win.current && !win.current.closed) {
       win.current.focus();
@@ -102,14 +143,7 @@ export function useStreamHost(code: string, view: PublicView | null, fresh: Set<
     win.current = window.open(`/sala/${code}/mano`, channelName(code), 'popup,width=820,height=600');
   }, [allowed, code]);
 
-  const exit = useCallback(() => {
-    chan.current?.postMessage({ t: 'off' } satisfies HostMsg);
-    try {
-      localStorage.removeItem(STREAM_KEY);
-    } catch {}
-    setOn(false);
-    setAlive(false);
-  }, []);
+  const exit = useCallback(() => setStreamMode(false), []);
 
   const close = useCallback(() => {
     chan.current?.postMessage({ t: 'off' } satisfies HostMsg);

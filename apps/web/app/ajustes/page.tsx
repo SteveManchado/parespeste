@@ -4,10 +4,14 @@ import { Footer, Seg, Switch, TopNav } from '@/components/bits';
 import { setSettings, useSettings, type ClientSettings } from '@/lib/settings';
 import { LANGS, useT } from '@/lib/i18n';
 import { sfx } from '@/lib/sound';
+import { useProfile } from '@/lib/profile';
+import { setStreamMode, useStreamFlag } from '@/lib/streamHand';
 
 export default function Ajustes() {
   const s = useSettings();
   const t = useT();
+  const profile = useProfile();
+  const stream = useStreamFlag();
   const rows: { label: string; help: string; on: boolean; key: keyof ClientSettings }[] = [
     { label: 'Sonidos', help: 'Efectos al robar, guardar pares y en tu turno', on: s.sound, key: 'sound' },
     { label: 'Vibración', help: 'En el celular, vibra cuando te toca o te roban', on: s.vibration, key: 'vibration' },
@@ -64,6 +68,15 @@ export default function Ajustes() {
               />
             </div>
           ))}
+          {profile?.admin && (
+            <div className="setting-row">
+              <label>
+                {t('Modo stream')}
+                <small>{t('Tu mano se juega en una ventana aparte (Alt+M o «Destapar» la abren). En la sala tus calcetines se ven siempre tapados')}</small>
+              </label>
+              <Switch label={t('Modo stream')} on={stream} onChange={setStreamMode} />
+            </div>
+          )}
           <div className="setting-row">
             <label>
               {t('Volumen')}
