@@ -155,11 +155,11 @@ export default function Home() {
             <h2>{t('📖 ¿Cómo se juega?')}</h2>
             <ol className="how-list">
               {[
-                'Todos reciben calcetines. Cada calcetín tiene un gemelo… menos uno: los dos de **La Peste** 🪰 no se pueden guardar',
-                'Toca dos calcetines iguales para guardarlos en el cajón',
-                'En tu turno le robas un calcetín a tu vecino. Si no te sirve, sacas otro de la lavadora',
-                'Después de robar, te roba tu otro vecino. ¡El que roba es robado!',
-                'Quien se queda con La Peste al final… pierde',
+                'Quédate sin calcetines. Quien termine con **La Peste** 🪰 pierde',
+                'Al empezar, guarda tus pares: toca dos calcetines iguales',
+                'En tu turno, róbale un calcetín a tu vecino sin verlo',
+                'Si hace par, guárdalo. Si no, saca uno de la lavadora 🫧',
+                'Luego el otro vecino te roba a ti, y así en cadena',
               ].map((k) => (
                 <li key={k}>
                   <Rich text={t(k)} />
