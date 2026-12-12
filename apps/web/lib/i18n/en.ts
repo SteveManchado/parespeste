@@ -525,4 +525,8 @@ export const EN: Record<string, string> = {
   "¡Empate otra vez! Se vuelve a tirar…": "Tied again! Rolling again…",
   "Los dos vecinos tienen los mismos calcetines. Se le roba al que saque más": "Both neighbours have the same number of socks. The higher roll gets robbed",
   "Espera a que terminen los dados": "Wait for the dice to finish",
+  "Pares en el mazo": "Pairs in the deck",
+  "Más pares, partida más larga": "More pairs, longer game",
+  "Con {n} jugadores: **{hand}** calcetines para cada uno, **{pile}** en la lavadora y **{kinds}** pares distintos + La Peste 🪰": "With {n} players: **{hand}** socks each, **{pile}** in the washer and **{kinds}** different pairs + The Pest 🪰",
+  "Invitar": "Invite",
 };

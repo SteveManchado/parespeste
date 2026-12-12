@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Game, DECK_TABLE, DICE_MS, PESTE_ID, findPair } from './index';
+import { Game, DECK_TABLE, DICE_MS, PAIR_OPTIONS, PESTE_ID, dealPlan, findPair } from './index';
 
 function rng(seed: number) {
   let s = seed >>> 0;
@@ -179,5 +179,38 @@ describe('pausa de los dados', () => {
       return;
     }
     throw new Error('ninguna semilla tiró dados');
+  });
+});
+
+describe('cantidad de pares', () => {
+  for (let n = 2; n <= 8; n++) {
+    for (const pairs of PAIR_OPTIONS) {
+      it(`${n} jugadores con ${pairs || 'auto'} pares reparte bien y termina`, () => {
+        const { g, advance } = setup(n, n * 100 + pairs);
+        g.updateSettings('p0', { pairs });
+        expect(g.start('p0').ok).toBe(true);
+        const plan = dealPlan(n, pairs);
+        for (const p of g.s.players) {
+          expect(p.hand.length).toBe(plan.hand);
+          expect(p.hand.length % 2).toBe(1);
+          expect(p.hand.length).toBeGreaterThanOrEqual(3);
+        }
+        expect(g.s.pile.length).toBe(plan.pile);
+        expect(g.s.pile.length).toBeGreaterThanOrEqual(n);
+        const total = totalCards(g);
+        expect(total).toBe((plan.kinds + 1) * 2);
+        g.s.players.forEach((p) => (p.auto = true));
+        let guard = 0;
+        while (g.s.phase !== 'over' && guard++ < 20000) {
+          if (g.holding()) advance(DICE_MS * 8);
+          g.autoStep(g.pendingAuto()[0]);
+          expect(totalCards(g)).toBe(total);
+        }
+        expect(g.s.phase).toBe('over');
+      });
+    }
+  }
+  it('automático coincide con la tabla', () => {
+    for (let n = 2; n <= 8; n++) expect(dealPlan(n).hand).toBe(DECK_TABLE[n].hand);
   });
 });

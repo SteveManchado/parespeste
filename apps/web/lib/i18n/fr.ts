@@ -525,4 +525,8 @@ export const FR: Record<string, string> = {
   "¡Empate otra vez! Se vuelve a tirar…": "Encore égalité ! On relance…",
   "Los dos vecinos tienen los mismos calcetines. Se le roba al que saque más": "Les deux voisins ont autant de chaussettes. On vole celui qui fait le plus",
   "Espera a que terminen los dados": "Attends la fin des dés",
+  "Pares en el mazo": "Paires dans le paquet",
+  "Más pares, partida más larga": "Plus de paires, partie plus longue",
+  "Con {n} jugadores: **{hand}** calcetines para cada uno, **{pile}** en la lavadora y **{kinds}** pares distintos + La Peste 🪰": "À {n} joueurs : **{hand}** chaussettes chacun, **{pile}** dans la machine et **{kinds}** paires différentes + La Peste 🪰",
+  "Invitar": "Inviter",
 };

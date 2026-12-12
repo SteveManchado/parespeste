@@ -86,7 +86,7 @@ export function Logo({ small }: { small?: boolean }) {
       <span style={{ display: 'inline-block', width: small ? 26 : 34 }}>
         <Sock kind={PESTE_ID} />
       </span>
-      <span>
+      <span className="logo-text">
         Pares<b>Peste</b>
       </span>
     </Link>

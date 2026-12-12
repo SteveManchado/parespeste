@@ -1200,6 +1200,13 @@ select:focus {
 }
 .chat-fab {
   display: none;
+  position: fixed;
+  right: 14px;
+  bottom: calc(14px + env(safe-area-inset-bottom));
+  width: 52px;
+  height: 52px;
+  z-index: 30;
+  box-shadow: 0 6px 18px rgba(59, 47, 74, 0.25);
 }
 @media (max-width: 960px) {
   .chat-fab {
@@ -3194,4 +3201,314 @@ a,
 }
 [data-theme='night'] .dice-verdict.tie {
   color: #ffb3a8;
+}
+
+/* =====================================================================
+   Diseño responsivo: móvil (≤600), tableta (601–960) y ordenador
+   ===================================================================== */
+.hero-art .floaty {
+  width: var(--w, 90px);
+}
+.count-short {
+  display: none;
+}
+.invite-btn {
+  white-space: nowrap;
+}
+
+/* ---------- tableta y móvil ---------- */
+@media (max-width: 860px) {
+  .hero {
+    gap: 14px;
+    margin-top: 4px;
+  }
+  .hero-art {
+    height: 220px;
+    width: min(100%, 420px);
+    margin: 0 auto;
+  }
+  .hero-art .floaty {
+    width: calc(var(--w, 90px) * 0.78);
+  }
+  .hero-fly {
+    width: 74px;
+  }
+}
+
+/* ---------- móvil ---------- */
+@media (max-width: 600px) {
+  /* barra superior: nada se sale de la pantalla */
+  .topnav {
+    gap: 6px;
+    padding: 6px 8px;
+  }
+  .topnav .logo {
+    font-size: 1.2rem;
+    min-width: 0;
+  }
+  .topnav-tools {
+    gap: 5px;
+    min-width: 0;
+  }
+  .lang-pick {
+    padding: 5px 4px;
+    font-size: 0.78rem;
+    max-width: 62px;
+  }
+  .topnav .icon-btn,
+  .table-top .icon-btn {
+    width: 34px;
+    height: 34px;
+    font-size: 1rem;
+  }
+  .chip-cloud {
+    display: none;
+  }
+
+  /* portada */
+  .hero h1 {
+    font-size: clamp(1.9rem, 9vw, 2.5rem);
+  }
+  .hero p.lead {
+    font-size: 1rem;
+  }
+  .hero-art {
+    height: 200px;
+  }
+  .hero-art .floaty {
+    width: calc(var(--w, 90px) * 0.68);
+  }
+  .hero-fly {
+    width: 62px;
+    right: 0;
+  }
+
+  /* ajustes: etiqueta arriba y opciones a todo lo ancho */
+  .setting-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+  .setting-row:has(.switch) {
+    flex-direction: row;
+    align-items: center;
+  }
+  .setting-row .seg {
+    display: flex;
+    flex-wrap: wrap;
+    width: 100%;
+  }
+  .setting-row .seg button {
+    flex: 1 0 auto;
+  }
+
+  /* sala: barra superior en una línea */
+  .table-top {
+    flex-wrap: nowrap;
+    gap: 5px;
+    padding: 6px 6px;
+  }
+  .table-top .code {
+    letter-spacing: 1px;
+    font-size: 0.95rem;
+  }
+  .table-top .btn.small {
+    padding: 6px 9px;
+  }
+  .table-top .timer {
+    padding: 3px 8px;
+    font-size: 0.9rem;
+  }
+
+  /* asientos compactos */
+  .seat {
+    min-width: 70px;
+    max-width: 86px;
+  }
+  .seat .name {
+    max-width: 74px;
+    font-size: 0.72rem;
+  }
+  .count-long {
+    display: none;
+  }
+  .count-short {
+    display: inline;
+    white-space: nowrap;
+  }
+  .seat .count {
+    font-size: 0.72rem;
+  }
+
+  /* mesa: lavadora y cajón más bajos, ayuda más corta */
+  .hint {
+    font-size: 0.84rem;
+    padding: 7px 10px;
+    gap: 8px;
+  }
+  .hint .em {
+    font-size: 1.2rem;
+  }
+  .status-big {
+    font-size: 1.05rem;
+  }
+  .piles {
+    gap: 12px;
+  }
+  .washer {
+    width: 78px;
+    height: 92px;
+  }
+  .drawer {
+    min-width: 0;
+    max-width: 180px;
+  }
+  .my-area {
+    padding: 8px 6px 10px;
+    border-radius: 18px;
+  }
+  .chat-fab {
+    bottom: calc(14px + env(safe-area-inset-bottom));
+    right: 10px;
+    width: 46px;
+    height: 46px;
+  }
+  .modal {
+    padding: 16px 14px;
+    max-height: calc(100dvh - 24px);
+    overflow-y: auto;
+  }
+  .dice-row {
+    gap: 10px 12px;
+  }
+  .die {
+    width: 56px;
+    height: 56px;
+    padding: 7px;
+  }
+}
+
+/* pantallas muy angostas: solo el calcetín del logo */
+@media (max-width: 340px) {
+  .topnav .logo-text {
+    display: none;
+  }
+}
+@media (max-width: 380px) {
+  .topnav .logo {
+    font-size: 1.05rem;
+    gap: 4px;
+  }
+  .topnav .logo > span:first-child {
+    width: 26px !important;
+  }
+  .table-top .code {
+    font-size: 0.85rem;
+  }
+}
+
+/* asientos en móvil: hasta 4 por fila, sin desplazamiento lateral */
+@media (max-width: 600px) {
+  .seats {
+    flex-wrap: wrap;
+    justify-content: center;
+    overflow: visible;
+    gap: 16px 6px;
+    padding: 18px 0 4px;
+  }
+  .seat {
+    flex: 0 0 calc(25% - 6px);
+    min-width: 0;
+    max-width: none;
+  }
+  .seat .name {
+    max-width: 100%;
+  }
+  .seat .role {
+    font-size: 0.58rem;
+    padding: 1px 6px;
+  }
+}
+
+/* móvil: formas de mostrar los calcetines en una fila deslizable */
+@media (max-width: 600px) {
+  .layout-picker {
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding: 4px 2px 6px;
+    gap: 6px;
+    -webkit-overflow-scrolling: touch;
+  }
+  .layout-picker::-webkit-scrollbar {
+    display: none;
+  }
+  .layout-picker .lbl {
+    flex: none;
+    width: auto;
+    font-size: 0.8rem;
+  }
+  .layout-picker button {
+    flex: none;
+    white-space: nowrap;
+    padding: 6px 10px;
+    font-size: 0.85rem;
+  }
+  .emote-bar {
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding: 2px;
+  }
+  .emote-bar button {
+    flex: none;
+  }
+}
+@media (max-width: 600px) {
+  .layout-picker .lbl {
+    max-width: 120px;
+    white-space: normal;
+    line-height: 1.15;
+    text-align: left;
+  }
+}
+
+/* ---------- ordenador con pantalla baja (portátiles): todo cabe sin desplazarse tanto ---------- */
+@media (min-width: 961px) and (max-height: 920px) {
+  :root {
+    --card-w: 62px;
+  }
+  .seats {
+    padding-top: 22px;
+    gap: 8px;
+  }
+  .seat {
+    padding: 6px 10px 5px;
+  }
+  .seat .avatar {
+    --size: 38px !important;
+  }
+  .center-zone {
+    padding: 10px 14px;
+    gap: 8px;
+  }
+  .washer {
+    width: 92px;
+    height: 106px;
+  }
+  .hand {
+    min-height: 0;
+    padding-top: 8px;
+  }
+  .my-area .hint {
+    margin-bottom: 6px;
+  }
+}
+/* pantallas grandes: más aire y cartas más grandes */
+@media (min-width: 1440px) and (min-height: 921px) {
+  :root {
+    --card-w: 76px;
+  }
 }

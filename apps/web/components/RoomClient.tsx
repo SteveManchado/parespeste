@@ -4,8 +4,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import {
-  DECK_TABLE,
   DICE_MS,
+  PAIR_OPTIONS,
+  dealPlan,
   EMOTES,
   LAYOUTS,
   PESTE_ID,
@@ -328,10 +329,11 @@ function TopBar({
         </span>
       </Link>
       <span className="code">#{view.code}</span>
-      <button className="btn ghost small" onClick={share}>
-        {copied ? t('¡Copiado!') : t('🔗 Invitar')}
+      <button className="btn ghost small invite-btn" onClick={share} aria-label={t('🔗 Invitar')}>
+        {copied ? '✓' : '🔗'}
+        <span className="hide-sm">{copied ? ` ${t('¡Copiado!')}` : ` ${t('Invitar')}`}</span>
       </button>
-      {view.round > 0 && <span className="tag">{t('Ronda {n}', { n: view.round })}</span>}
+      {view.round > 0 && <span className="tag hide-sm">{t('Ronda {n}', { n: view.round })}</span>}
       {!connected && <span className="tag coral">{t('Reconectando…')}</span>}
       <span className="spacer" />
       {(view.phase === 'prep' || view.phase === 'turn') && <Timer deadline={view.deadline} serverNow={serverNow} mine={view.robberId === view.you || view.phase === 'prep'} />}
@@ -384,7 +386,7 @@ function LobbyView({
   const isHost = view.hostId === view.you;
   const s = view.settings;
   const n = view.players.length;
-  const cfg = DECK_TABLE[Math.max(2, n)];
+  const cfg = dealPlan(Math.max(2, n), s.pairs ?? 0);
   const host = view.players.find((p) => p.id === view.hostId) ?? null;
   const t = useT();
   return (
@@ -478,6 +480,19 @@ function LobbyView({
             </div>
             <div className="setting-row">
               <label>
+                {t('Pares en el mazo')}
+                <small>{t('Más pares, partida más larga')}</small>
+              </label>
+              <Seg
+                options={PAIR_OPTIONS}
+                value={s.pairs ?? 0}
+                disabled={!isHost}
+                format={(v) => (v === 0 ? t('Auto') : String(v))}
+                onChange={(v) => send({ t: 'settings', patch: { pairs: v } })}
+              />
+            </div>
+            <div className="setting-row">
+              <label>
                 {t('Tiempo por turno')}<small>{t('Si se acaba, se juega solo')}</small>
               </label>
               <Seg options={TURN_OPTIONS} value={s.turnSeconds} disabled={!isHost} format={(v) => `${v}s`} onChange={(v) => send({ t: 'settings', patch: { turnSeconds: v } })} />
@@ -502,9 +517,10 @@ function LobbyView({
             </div>
             <p className="muted" style={{ fontSize: '0.88rem', marginBottom: 0 }}>
               <Rich
-                text={t('Con {n} jugadores: **{hand}** calcetines para cada uno, **{n}** en la lavadora y **{kinds}** modelos distintos + La Peste 🪰', {
+                text={t('Con {n} jugadores: **{hand}** calcetines para cada uno, **{pile}** en la lavadora y **{kinds}** pares distintos + La Peste 🪰', {
                   n: Math.max(2, n),
                   hand: cfg.hand,
+                  pile: cfg.pile,
                   kinds: cfg.kinds,
                 })}
               />
@@ -681,7 +697,7 @@ function GameView({
               />
               <p className="muted" style={{ margin: 0, fontSize: '0.82rem', textAlign: 'center' }}>
                 {isRobber
-                  ? `${t('{name} los puso así: {shape}', { name: victim.name, shape: t(LAYOUT_INFO[victim.layout].label).toLowerCase() })}${victim.offer !== null ? ` ${t('Te ofrece uno 🎣… ¿será una trampa?')}` : ''} ${t('En el celular: toca para apuntar y otra vez para robar')}`
+                  ? `${t('{name} los puso así: {shape}', { name: victim.name, shape: t(LAYOUT_INFO[victim.layout].label).toLowerCase() })}${victim.offer !== null ? ` · ${t('Te ofrece uno 🎣… ¿será una trampa?')}` : ''} · ${t('En el celular: toca para apuntar y otra vez para robar')}`
                   : isVictim
                     ? `${t('Así te ve {name}: {shape}', { name: robber?.name, shape: t(LAYOUT_INFO[victim.layout].label).toLowerCase() })}${victim.offer !== null ? ` ${t('Tienes uno ofrecido 🎣')}` : ''}`
                     : t('{name} los muestra así: {shape}', { name: victim.name, shape: t(LAYOUT_INFO[victim.layout].label).toLowerCase() })}
@@ -804,7 +820,7 @@ function GameView({
       </div>
 
       {settings.chatOn && (
-        <button className="icon-btn chat-fab" style={{ position: 'fixed', right: 14, bottom: 14, width: 52, height: 52, zIndex: 30 }} onClick={() => setChatOpen(true)}>
+        <button className="icon-btn chat-fab" aria-label={t('Chat')} onClick={() => setChatOpen(true)}>
           💬
         </button>
       )}
@@ -879,8 +895,11 @@ function Seat({ p, view, fx }: { p: PublicPlayer; view: PublicView; fx: { id: nu
               <span key={i} className={`mini back-${p.cosmetics.back}`} />
             ))}
           </div>
-          <span className="count">
-            {t('{n} 🧦 · {p} pares', { n: p.count, p: p.pairs })}
+          <span className="count" title={t('{n} 🧦 · {p} pares', { n: p.count, p: p.pairs })}>
+            <span className="count-long">{t('{n} 🧦 · {p} pares', { n: p.count, p: p.pairs })}</span>
+            <span className="count-short">
+              {p.count}🧦 · {p.pairs}✓
+            </span>
           </span>
         </>
       )}

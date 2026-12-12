@@ -105,7 +105,7 @@ export default function Home() {
               { k: 'gamer', x: '18%', y: '58%', r: '10deg', w: 80, d: '1.8s' },
               { k: 'unicornio', x: '68%', y: '56%', r: '-10deg', w: 86, d: '.3s' },
             ].map((s) => (
-              <div key={s.k} className="floaty" style={{ left: s.x, top: s.y, width: s.w, ['--r' as string]: s.r, animationDelay: s.d }}>
+              <div key={s.k} className="floaty" style={{ left: s.x, top: s.y, ['--w' as string]: `${s.w}px`, ['--r' as string]: s.r, animationDelay: s.d }}>
                 <Sock kind={s.k} />
               </div>
             ))}

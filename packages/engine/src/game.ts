@@ -29,6 +29,8 @@ export interface Settings {
   prepSeconds: number;
   warnings: number;
   isPublic: boolean;
+  /** Pares de calcetines en el mazo (sin contar La Peste). 0 = automático según jugadores. */
+  pairs: number;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -37,10 +39,15 @@ export const DEFAULT_SETTINGS: Settings = {
   prepSeconds: 60,
   warnings: 1,
   isPublic: true,
+  pairs: 0,
 };
 
 export const TURN_OPTIONS = [15, 20, 30, 45, 60];
 export const PREP_OPTIONS = [30, 45, 60, 90, 120];
+/** Cantidad de pares que puede elegir el anfitrión (0 = automático). */
+export const PAIR_OPTIONS = [0, 10, 15, 20, 25, 31];
+/** Máximo de calcetines por jugador al repartir (para que quepan en pantalla). */
+export const MAX_HAND = 17;
 export const MIN_PLAYERS = 2;
 export const MAX_PLAYERS = 8;
 /** Cuánto dura en pantalla cada tirada de dados (ms). */
@@ -57,6 +64,25 @@ export const DECK_TABLE: Record<number, { hand: number; kinds: number }> = {
   7: { hand: 7, kinds: 27 },
   8: { hand: 7, kinds: 31 },
 };
+
+/**
+ * Cómo se reparte según jugadores y pares elegidos.
+ * Cada jugador recibe un número impar de calcetines y lo que sobra va a la lavadora
+ * (al menos uno por jugador). Si hay pocos pares para tantos jugadores, se usan los mínimos.
+ */
+export function dealPlan(players: number, pairs = 0): { hand: number; kinds: number; pile: number } {
+  const n = Math.max(MIN_PLAYERS, Math.min(MAX_PLAYERS, players));
+  if (!pairs) {
+    const t = DECK_TABLE[n];
+    return { hand: t.hand, kinds: t.kinds, pile: (t.kinds + 1) * 2 - n * t.hand };
+  }
+  // mínimo: 3 calcetines por jugador + 1 en la lavadora por jugador
+  const kinds = Math.max(2 * n - 1, Math.min(31, Math.round(pairs)));
+  const total = (kinds + 1) * 2;
+  let hand = Math.min(MAX_HAND, Math.floor((total - n) / n));
+  if (hand % 2 === 0) hand -= 1;
+  return { hand, kinds, pile: total - n * hand };
+}
 
 export interface PlayerInfo {
   id: string;
@@ -383,6 +409,7 @@ export class Game {
     if (patch.prepSeconds !== undefined && PREP_OPTIONS.includes(patch.prepSeconds)) st.prepSeconds = patch.prepSeconds;
     if (patch.warnings !== undefined) st.warnings = Math.max(0, Math.min(3, Math.round(patch.warnings)));
     if (patch.isPublic !== undefined) st.isPublic = !!patch.isPublic;
+    if (patch.pairs !== undefined && PAIR_OPTIONS.includes(patch.pairs)) st.pairs = patch.pairs;
     return ok;
   }
 
@@ -502,7 +529,7 @@ export class Game {
     }
     const n = this.s.players.length;
     if (n < MIN_PLAYERS) return fail('Se necesitan al menos 2 jugadores (puedes añadir bots)');
-    const cfg = DECK_TABLE[n];
+    const cfg = dealPlan(n, this.s.settings.pairs);
 
     const kinds = shuffle(SOCKS.map((s) => s.id), this.rand).slice(0, cfg.kinds);
     const deck: Card[] = [];
@@ -981,7 +1008,7 @@ export class Game {
       loserId: s.loserId,
       round: s.round,
       lastPairs: s.lastPairs,
-      deckSize: DECK_TABLE[Math.max(2, Math.min(8, s.players.length))]?.kinds ?? 0,
+      deckSize: dealPlan(s.players.length, s.settings.pairs).kinds,
     };
   }
 }
