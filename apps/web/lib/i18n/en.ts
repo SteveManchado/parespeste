@@ -521,4 +521,8 @@ export const EN: Record<string, string> = {
   "Sonríe siempre": "Always smiling",
   "Peste dorada": "Golden Pest",
   "Apesta, pero con clase": "Stinks, but with class",
+  "¡Empieza {name}!": "{name} goes first!",
+  "¡Empate otra vez! Se vuelve a tirar…": "Tied again! Rolling again…",
+  "Los dos vecinos tienen los mismos calcetines. Se le roba al que saque más": "Both neighbours have the same number of socks. The higher roll gets robbed",
+  "Espera a que terminen los dados": "Wait for the dice to finish",
 };

@@ -15,7 +15,6 @@ export function Sock({ kind, skin = 'clasica', size }: { kind: string; skin?: st
       alt={tr(s.name)}
       width={size}
       draggable={false}
-      decoding="async"
     />
   );
 }
@@ -41,7 +40,6 @@ export function Art({ name, size, className = '', alt = '' }: { name: ArtName; s
       aria-hidden={alt ? undefined : true}
       width={size}
       draggable={false}
-      decoding="async"
     />
   );
 }

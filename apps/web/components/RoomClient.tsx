@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import {
   DECK_TABLE,
+  DICE_MS,
   EMOTES,
   LAYOUTS,
   PESTE_ID,
@@ -185,7 +186,6 @@ export function RoomClient({ code }: { code: string }) {
       }
     }
     if (newDice.length) {
-      sfx.dice();
       setDice((d) => [...d, ...newDice]);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1030,40 +1030,101 @@ function Chat({ chat, send, view }: { chat: ChatMsg[]; send: Send; view: PublicV
 
 // ======================================================================
 
+/** Puntos de un dado (posiciones en una cuadrícula 3x3). */
+const PIPS: Record<number, number[]> = {
+  1: [4],
+  2: [0, 8],
+  3: [0, 4, 8],
+  4: [0, 2, 6, 8],
+  5: [0, 2, 4, 6, 8],
+  6: [0, 2, 3, 5, 6, 8],
+};
+function DieFace({ n }: { n: number }) {
+  return (
+    <span className="pips" aria-label={String(n)}>
+      {Array.from({ length: 9 }, (_, i) => (
+        <i key={i} className={PIPS[n]?.includes(i) ? 'on' : ''} />
+      ))}
+    </span>
+  );
+}
+
+/**
+ * Tirada de dados. Dura DICE_MS: el servidor detiene el juego ese tiempo,
+ * así nadie (ni los bots) avanza mientras se ven los dados.
+ * Los dados se detienen de uno en uno y al final se explica qué se decidió.
+ */
 function DiceOverlay({ ev, view, onDone }: { ev: Extract<GameEvent, { type: 'dice' }>; view: PublicView; onDone: () => void }) {
-  const [rolling, setRolling] = useState(true);
-  const [faces, setFaces] = useState(ev.rolls.map(() => 1));
+  const n = ev.rolls.length;
+  const stagger = Math.min(500, 1500 / Math.max(1, n - 1));
+  const firstStop = 1300;
+  const resultAt = firstStop + (n - 1) * stagger + 450;
+  const [faces, setFaces] = useState(ev.rolls.map(() => 1 + Math.floor(Math.random() * 6)));
+  const [stopped, setStopped] = useState(0);
+  const [showResult, setShowResult] = useState(false);
   useEffect(() => {
-    const spin = setInterval(() => setFaces(ev.rolls.map(() => 1 + Math.floor(Math.random() * 6))), 90);
-    const stop = setTimeout(() => {
-      clearInterval(spin);
-      setRolling(false);
-    }, 1000);
-    const done = setTimeout(onDone, 2500);
+    sfx.dice();
+    const spin = setInterval(() => setFaces((f) => f.map(() => 1 + Math.floor(Math.random() * 6))), 110);
+    const timers = [450, 900].map((ms) => setTimeout(() => sfx.dice(), ms));
+    ev.rolls.forEach((_, i) =>
+      timers.push(
+      setTimeout(() => {
+        setStopped(i + 1);
+        sfx.select();
+        if (i === n - 1) clearInterval(spin);
+      }, firstStop + i * stagger),
+      ),
+    );
+    timers.push(
+      setTimeout(() => {
+        setShowResult(true);
+        if (ev.winner) sfx.out();
+        else sfx.warn();
+      }, resultAt),
+    );
+    timers.push(setTimeout(onDone, DICE_MS - 150));
     return () => {
       clearInterval(spin);
-      clearTimeout(stop);
-      clearTimeout(done);
+      timers.forEach(clearTimeout);
     };
-  }, [ev, onDone]);
-  const name = (id: string) => view.players.find((p) => p.id === id)?.name ?? '?';
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ev]);
   const t = useT();
+  const player = (id: string) => view.players.find((p) => p.id === id);
+  const name = (id: string) => player(id)?.name ?? '?';
+  const robber = view.robberId ? name(view.robberId) : '';
+  const verdict = !ev.winner
+    ? t('¡Empate otra vez! Se vuelve a tirar…')
+    : ev.purpose === 'start'
+      ? t('¡Empieza {name}!', { name: name(ev.winner) })
+      : t('{a} le roba a {b}', { a: robber || '?', b: name(ev.winner) });
   return (
-    <div className="modal-backdrop">
-      <div className="panel modal center">
+    <div className="modal-backdrop dice-backdrop">
+      <div className="panel modal center dice-modal">
         <h2>{ev.purpose === 'start' ? t('🎲 Empate: ¿quién empieza?') : t('🎲 ¿A cuál vecino se le roba?')}</h2>
         <p className="muted" style={{ margin: 0 }}>
-          {ev.purpose === 'start' ? t('Empieza quien tiene menos calcetines. Hay empate, así que deciden los dados') : t('Los dos vecinos tienen los mismos calcetines')}
+          {ev.purpose === 'start'
+            ? t('Empieza quien tiene menos calcetines. Hay empate, así que deciden los dados')
+            : t('Los dos vecinos tienen los mismos calcetines. Se le roba al que saque más')}
         </p>
         <div className="dice-row">
-          {ev.rolls.map((r, i) => (
-            <div className="die-box" key={r.id}>
-              <div className={`die ${rolling ? 'rolling' : ''} ${!rolling && ev.winner === r.id ? 'win' : ''}`}>{rolling ? faces[i] : r.value}</div>
-              {name(r.id)}
-            </div>
-          ))}
+          {ev.rolls.map((r, i) => {
+            const done = stopped > i;
+            const p = player(r.id);
+            const win = showResult && ev.winner === r.id;
+            const lose = showResult && ev.winner !== r.id;
+            return (
+              <div className={`die-box ${win ? 'win' : ''} ${lose ? 'lose' : ''}`} key={r.id}>
+                <Avatar emoji={p?.avatar ?? '🧦'} frame={p?.cosmetics.frame} size={44} />
+                <span className="die-name">{name(r.id)}</span>
+                <div className={`die ${done ? 'landed' : 'rolling'}`}>
+                  <DieFace n={done ? r.value : faces[i]} />
+                </div>
+              </div>
+            );
+          })}
         </div>
-        {!rolling && <b>{ev.winner ? t('¡Gana {name}!', { name: name(ev.winner) }) : t('¡Empate otra vez! Se repite…')}</b>}
+        <div className={`dice-verdict ${showResult ? 'show' : ''} ${ev.winner ? '' : 'tie'}`}>{showResult ? verdict : '\u00a0'}</div>
       </div>
     </div>
   );

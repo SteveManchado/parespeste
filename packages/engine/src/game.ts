@@ -43,6 +43,8 @@ export const TURN_OPTIONS = [15, 20, 30, 45, 60];
 export const PREP_OPTIONS = [30, 45, 60, 90, 120];
 export const MIN_PLAYERS = 2;
 export const MAX_PLAYERS = 8;
+/** Cuánto dura en pantalla cada tirada de dados (ms). */
+export const DICE_MS = 4200;
 
 /** Cartas por jugador (siempre impar) y cuántos calcetines distintos se usan.
  *  Siempre sobra 1 carta por jugador en la lavadora (mazo de restantes). */
@@ -119,6 +121,8 @@ export interface GameState {
   drawnId: string | null;
   aim: number | null;
   deadline: number | null;
+  /** Pausa mientras todos ven la tirada de dados: nadie juega hasta entonces. */
+  holdUntil: number | null;
   events: GameEvent[];
   seq: number;
   loserId: string | null;
@@ -236,6 +240,7 @@ export class Game {
       drawnId: null,
       aim: null,
       deadline: null,
+      holdUntil: null,
       events: [],
       seq: 0,
       loserId: null,
@@ -571,6 +576,7 @@ export class Game {
   private diceOff(ids: string[], purpose: 'start' | 'dir'): string {
     let tied = ids;
     while (tied.length > 1) {
+      this.diceShown += 1;
       const rolls = tied.map((id) => ({ id, value: this.roll() }));
       const max = Math.max(...rolls.map((r) => r.value));
       const top = rolls.filter((r) => r.value === max).map((r) => r.id);
@@ -580,7 +586,16 @@ export class Game {
     return tied[0];
   }
 
+  /** Tiradas de dados emitidas al empezar los turnos (para la pausa). */
+  private diceShown = 0;
+
+  /** Está en pausa mostrando los dados. */
+  holding(): boolean {
+    return this.s.holdUntil !== null && this.now() < this.s.holdUntil;
+  }
+
   private startTurns() {
+    this.diceShown = 0;
     for (const p of this.s.players) this.checkOut(p);
     const act = this.active();
     if (act.length <= 1) return this.finish();
@@ -601,7 +616,9 @@ export class Game {
     }
     this.s.dir = dir;
     this.s.phase = 'turn';
+    this.s.holdUntil = this.diceShown ? this.now() + this.diceShown * DICE_MS : null;
     this.beginTurn(starter);
+    if (this.s.holdUntil && this.s.deadline) this.s.deadline += this.diceShown * DICE_MS;
   }
 
   private beginTurn(robberId: string) {
@@ -694,6 +711,7 @@ export class Game {
   }
 
   steal(id: string, index: number): Result {
+    if (this.holding()) return fail('Espera a que terminen los dados');
     if (this.s.phase !== 'turn' || this.s.step !== 'steal') return fail('Ahora no se puede robar');
     if (this.s.robberId !== id) return fail('No es tu turno de robar');
     const robber = this.player(id)!;
@@ -850,6 +868,7 @@ export class Game {
 
   /** Quién debe jugar automáticamente ahora (bots o jugadores ausentes). */
   pendingAuto(): string[] {
+    if (this.holding()) return [];
     if (this.s.phase === 'prep') return this.s.players.filter((p) => p.auto && !p.ready && !p.left).map((p) => p.id);
     if (this.s.phase === 'turn') {
       const r = this.player(this.s.robberId);
@@ -895,6 +914,7 @@ export class Game {
   nextWakeup(graceMs: number): number | null {
     const times: number[] = [];
     if (this.s.deadline !== null) times.push(this.s.deadline);
+    if (this.holding()) times.push(this.s.holdUntil!);
     for (const p of [...this.s.players, ...this.s.spectators]) {
       if (!p.bot && !p.connected && !p.left && p.disconnectedAt !== null) times.push(p.disconnectedAt + graceMs);
     }

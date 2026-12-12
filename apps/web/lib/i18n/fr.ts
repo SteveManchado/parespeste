@@ -521,4 +521,8 @@ export const FR: Record<string, string> = {
   "Sonríe siempre": "Sourit toujours",
   "Peste dorada": "Peste dorée",
   "Apesta, pero con clase": "Ça pue, mais avec classe",
+  "¡Empieza {name}!": "{name} commence !",
+  "¡Empate otra vez! Se vuelve a tirar…": "Encore égalité ! On relance…",
+  "Los dos vecinos tienen los mismos calcetines. Se le roba al que saque más": "Les deux voisins ont autant de chaussettes. On vole celui qui fait le plus",
+  "Espera a que terminen los dados": "Attends la fin des dés",
 };

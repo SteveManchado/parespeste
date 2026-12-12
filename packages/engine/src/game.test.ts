@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Game, DECK_TABLE, PESTE_ID, findPair } from './index';
+import { Game, DECK_TABLE, DICE_MS, PESTE_ID, findPair } from './index';
 
 function rng(seed: number) {
   let s = seed >>> 0;
@@ -45,12 +45,13 @@ describe('partidas completas con jugadores automáticos', () => {
   for (let seed = 1; seed <= 300; seed++) {
     const n = 2 + (seed % 7);
     it(`semilla ${seed} (${n} jugadores) termina y el perdedor tiene la Peste`, () => {
-      const { g } = setup(n, seed);
+      const { g, advance } = setup(n, seed);
       g.start('p0');
       g.s.players.forEach((p) => (p.auto = true));
       const total = totalCards(g);
       let guard = 0;
       while (g.s.phase !== 'over' && guard++ < 20000) {
+        if (g.holding()) advance(DICE_MS * 8);
         const ids = g.pendingAuto();
         expect(ids.length).toBeGreaterThan(0);
         g.autoStep(ids[0]);
@@ -106,9 +107,10 @@ describe('reglas de turno', () => {
   });
 
   it('si el ladrón sale, quien le iba a robar pierde su turno', () => {
-    const { g } = setup(4, 11);
+    const { g, advance } = setup(4, 11);
     g.start('p0');
     g.s.players.forEach((p) => g.ready(p.id, true));
+    advance(DICE_MS * 8); // que terminen los dados, si los hubo
     // Forzamos: el ladrón tiene 1 carta y le roba su pareja.
     const r = g.player(g.s.robberId)!;
     const v = g.player(g.s.victimId)!;
@@ -153,5 +155,29 @@ describe('forma libre', () => {
     // con otra forma no se comparten posiciones
     g.setLayout('p1', 'fila');
     expect(g.viewFor('p0').players.find((p) => p.id === 'p1')!.free).toBeNull();
+  });
+});
+
+describe('pausa de los dados', () => {
+  it('nadie juega mientras se ven los dados, y el turno no pierde ese tiempo', () => {
+    // buscar una semilla donde haya empate y se tiren dados
+    for (let seed = 1; seed < 400; seed++) {
+      const { g, advance } = setup(3, seed);
+      g.start('p0');
+      g.s.players.forEach((p) => (p.auto = true));
+      let guard = 0;
+      while (g.s.phase === 'prep' && guard++ < 200) g.autoStep(g.pendingAuto()[0]);
+      const rolls = g.s.events.filter((e) => e.type === 'dice').length;
+      if (!rolls) continue;
+      expect(g.holding()).toBe(true);
+      expect(g.pendingAuto()).toEqual([]);
+      expect(g.steal(g.s.robberId!, 0).ok).toBe(false);
+      expect(g.s.deadline! - g.s.holdUntil!).toBe(g.s.settings.turnSeconds * 1000);
+      advance(rolls * DICE_MS);
+      expect(g.holding()).toBe(false);
+      expect(g.pendingAuto()).toEqual([g.s.robberId]);
+      return;
+    }
+    throw new Error('ninguna semilla tiró dados');
   });
 });

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { Card, FreePos } from '@pp/engine';
 import { CardBack, CardFace } from './bits';
 import { useT } from '@/lib/i18n';
@@ -60,6 +60,24 @@ export function Hand({ cards, skin, back, selected, fresh, shaking, targetIndex,
   const [dragPos, setDragPos] = useState<{ id: string; dx: number; dy: number } | null>(null);
   const [peek, setPeek] = useState<string | null>(null);
   const [, bump] = useState(0);
+
+  // Animación de "repartir": solo la primera vez que una carta llega a la mano.
+  // Si se aplicara siempre, al mover la carta en la página la animación vuelve a
+  // empezar (invisible) y la carta parpadea.
+  const firstSeen = useRef(new Map<string, number>());
+  const now = Date.now();
+  cards.forEach((c) => {
+    if (!firstSeen.current.has(c.id)) firstSeen.current.set(c.id, now);
+  });
+  const isDealing = (id: string) => now - (firstSeen.current.get(id) ?? 0) < 900;
+
+  // Al soltar: cada carta se desliza desde donde estaba (técnica FLIP)
+  const before = useRef<Map<string, DOMRect> | null>(null);
+  const snapshot = () => {
+    const m = new Map<string, DOMRect>();
+    refs.current.forEach((el, id) => m.set(id, el.getBoundingClientRect()));
+    before.current = m;
+  };
 
   const key = cards.map((c) => c.id).join(',');
   useEffect(() => {
@@ -126,6 +144,7 @@ export function Hand({ cards, skin, back, selected, fresh, shaking, targetIndex,
 
   const onUp = (e: React.PointerEvent) => {
     const d = drag.current;
+    if (d?.active) snapshot();
     endDrag();
     if (!d) return;
     const card = order.find((c) => c.id === d.id);
@@ -174,6 +193,25 @@ export function Hand({ cards, skin, back, selected, fresh, shaking, targetIndex,
     onReorder(next.map((c) => c.id));
   };
 
+  useLayoutEffect(() => {
+    const prev = before.current;
+    if (!prev) return;
+    before.current = null;
+    if (document.documentElement.classList.contains('reduced') || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    refs.current.forEach((el, id) => {
+      const a = prev.get(id);
+      if (!a) return;
+      const b = el.getBoundingClientRect();
+      const dx = a.left - b.left;
+      const dy = a.top - b.top;
+      if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
+      el.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], {
+        duration: 260,
+        easing: 'cubic-bezier(0.2, 0.9, 0.3, 1.15)',
+      });
+    });
+  });
+
   return (
     <div
       ref={board}
@@ -195,6 +233,7 @@ export function Hand({ cards, skin, back, selected, fresh, shaking, targetIndex,
           targetIndex === i ? 'targeted' : '',
           offerIndex === i && targetIndex !== i ? 'offered' : '',
           isDrag ? 'dragging' : '',
+          isDealing(c.id) ? 'deal' : '',
           twinKind && c.kind === twinKind && !selected.includes(c.id) ? 'twin' : '',
           hidden ? 'hidden-face' : '',
         ].join(' ');

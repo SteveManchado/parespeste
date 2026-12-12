@@ -3066,3 +3066,132 @@ a,
   background: #d4523f;
   color: #fff;
 }
+
+/* repartir solo al llegar la carta (evita el parpadeo al moverla) */
+.hand .card {
+  animation: none;
+}
+.hand .card.deal {
+  animation: deal-in 0.42s cubic-bezier(0.25, 1.4, 0.5, 1) backwards;
+  animation-delay: calc(var(--i, 0) * 28ms);
+}
+.hand .card.fresh {
+  animation: glow 1.4s ease-in-out infinite;
+}
+.hand .card.fresh.deal {
+  animation: flip-in 0.55s ease-out, glow 1.4s 0.55s ease-in-out infinite;
+}
+.hand .card.dragging {
+  animation: none;
+}
+/* en modo libre el deslizamiento lo hace el código al soltar */
+.hand.free .card {
+  transition: box-shadow 0.15s, border-color 0.15s;
+}
+
+/* ---------- Dados ---------- */
+.dice-modal {
+  max-width: 520px;
+}
+.dice-row {
+  gap: 14px 22px;
+  margin: 18px 0 10px;
+}
+.die-box {
+  transition: opacity 0.3s, transform 0.3s;
+}
+.die-box .die-name {
+  font-size: 0.85rem;
+  max-width: 96px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.die-box.lose {
+  opacity: 0.45;
+  transform: scale(0.92);
+}
+.die-box.win {
+  transform: scale(1.08);
+}
+.die {
+  width: 68px;
+  height: 68px;
+  border-radius: 16px;
+  background: #fffdf8;
+  border: 3px solid #d9cbe8;
+  box-shadow: 0 5px 0 #c4b3d9;
+  padding: 9px;
+}
+.die.rolling {
+  animation: die-tumble 0.32s linear infinite;
+}
+.die.landed {
+  animation: die-land 0.35s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+.die-box.win .die {
+  border-color: var(--mint);
+  box-shadow: 0 5px 0 var(--mint-d), 0 0 0 5px rgba(79, 196, 166, 0.35), 0 0 22px rgba(79, 196, 166, 0.6);
+}
+@keyframes die-tumble {
+  0% {
+    transform: rotate(0) translateY(0);
+  }
+  25% {
+    transform: rotate(14deg) translateY(-8px);
+  }
+  50% {
+    transform: rotate(0) translateY(0);
+  }
+  75% {
+    transform: rotate(-14deg) translateY(-5px);
+  }
+}
+@keyframes die-land {
+  0% {
+    transform: scale(1.35) rotate(-10deg);
+  }
+  100% {
+    transform: none;
+  }
+}
+.pips {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+  width: 100%;
+  height: 100%;
+  gap: 2px;
+}
+.pips i {
+  border-radius: 50%;
+  margin: 2px;
+}
+.pips i.on {
+  background: #3b2f4a;
+}
+.die-box.win .pips i.on {
+  background: var(--mint-d);
+}
+.dice-verdict {
+  min-height: 2.2em;
+  font-family: var(--font-title);
+  font-size: 1.35rem;
+  color: var(--mint-d);
+  opacity: 0;
+  transform: translateY(6px) scale(0.95);
+  transition: opacity 0.3s, transform 0.3s cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+.dice-verdict.show {
+  opacity: 1;
+  transform: none;
+}
+.dice-verdict.tie {
+  color: var(--coral-d);
+}
+[data-theme='night'] .dice-verdict {
+  color: #7fe3c8;
+}
+[data-theme='night'] .dice-verdict.tie {
+  color: #ffb3a8;
+}
