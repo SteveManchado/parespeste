@@ -1,4 +1,4 @@
-# Arte de la tienda ampliada (5 hojas, 80 cosméticos) · ya cortadas
+# Arte de la tienda ampliada (6 hojas, 96 cosméticos) · ya cortadas
 
 Cada hoja es una imagen **cuadrada** (2048×2048 o 1024×1024) con **4×4 celdas** sobre verde chroma `#00FF00`.
 Guárdalas en `art-src/` con el nombre exacto de cada sección (`.jpg` o `.png`) y avísame: las corto con
@@ -87,3 +87,10 @@ Each cell is a ROUND AVATAR FRAME: a circular ring seen from the front, the insi
 ```
 
 ---
+
+---
+
+## `pestes-1.jpg` · Estilos de La Peste (16) · ya cortada
+
+pirata, vampiro, fantasma, arcoíris / congelada, en llamas, 8 bits, robot / momia, navideña, calabaza,
+galáctica / chicle, pantano, disco, cristal. La punta mira a la izquierda, como la Peste clásica.

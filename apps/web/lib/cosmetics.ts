@@ -52,7 +52,7 @@ export const CATEGORY_HINT: Record<Category, string> = {
   back: 'Lo ven los demás cuando te roban',
   frame: 'El borde de tu avatar',
   table: 'El fondo de tu mesa (solo lo ves tú)',
-  peste: 'Cómo se ve La Peste en tu cesto',
+  peste: 'La primera persona que recibe cada Peste le pone su estilo, y todos la ven así',
   emotes: 'Reacciones para el chat',
 };
 
@@ -115,6 +115,7 @@ const av = (key: string, name: string, desc: string, price: Price, set: string, 
 const av2 = (art: string, name: string, desc: string, price: Price, set: string) =>
   it('avatar', art, name, desc, price, set, { emoji: `@${art}`, fresh: true });
 const nb = (key: string, name: string, desc: string, price: Price, set: string) => it('back', key, name, desc, price, set, { fresh: true });
+const np = (key: string, name: string, desc: string, price: Price, set: string) => it('peste', key, name, desc, price, set, { fresh: true });
 const nf = (key: string, name: string, desc: string, price: Price, set: string) => it('frame', key, name, desc, price, set, { fresh: true });
 
 export const ITEMS: Item[] = [
@@ -261,11 +262,27 @@ export const ITEMS: Item[] = [
   it('table', 'nieve', 'Día de nieve', 'Fresquito', lvl(8), 'clasicos'),
   it('table', 'neon', 'Arcade neón', 'Luces y cuadrícula', prem('neon'), 'gamer'),
 
-  // ---------- Estilo de La Peste (en tu cesto) ----------
+  // ---------- Estilo de La Peste (lo elige quien la recibe primero; lo ven todos) ----------
   it('peste', 'clasica', 'Peste clásica', 'Verde y con moscas', free, 'clasicos'),
-  it('peste', 'zombi', 'Peste zombi', 'No muere ni lavándola', pel(1200), 'monstruos'),
+  np('pantano', 'Peste del pantano', 'Con rana incluida', pel(600), 'elementos'),
+  np('chicle', 'Peste de chicle', 'Pegajosa', pel(700), 'elementos'),
+  np('hielo', 'Peste congelada', 'El olor queda dentro… por ahora', pel(1000), 'elementos'),
+  np('fuego', 'Peste en llamas', 'Quema en las manos', pel(1000), 'elementos'),
   it('peste', 'radiactiva', 'Peste radiactiva', 'Brilla en la oscuridad', prem('peste-total'), 'elementos'),
+  np('momia', 'Peste momia', 'Vendada y polvorienta', pel(900), 'monstruos'),
+  np('fantasma', 'Peste fantasma', 'Atraviesa los cestos', pel(900), 'monstruos'),
+  np('vampiro', 'Peste vampiro', 'Te chupa los pares', pel(1000), 'monstruos'),
+  it('peste', 'zombi', 'Peste zombi', 'No muere ni lavándola', pel(1200), 'monstruos'),
+  np('arcoiris', 'Peste arcoíris', 'Apesta de colores', pel(800), 'fiestas'),
+  np('navidad', 'Peste navideña', 'Nadie la quiere de regalo', pel(800), 'fiestas'),
+  np('calabaza', 'Peste calabaza', 'Truco y peste', pel(800), 'fiestas'),
+  np('disco', 'Peste disco', 'Baila mientras apesta', pel(1500), 'fiestas'),
+  np('pixel', 'Peste 8 bits', 'Game over', lvl(7), 'especiales'),
+  np('pirata', 'Peste pirata', 'Al abordaje del cesto', pel(900), 'especiales'),
+  np('robot', 'Peste robot', 'Olor programado', pel(1100), 'especiales'),
+  np('galaxia', 'Peste galáctica', 'Apesta en todo el universo', pel(1300), 'especiales'),
   it('peste', 'dorada', 'Peste dorada', 'Apesta, pero con clase', lvl(15), 'lujo'),
+  np('cristal', 'Peste de cristal', 'Brilla, apesta y no se rompe', lvl(18), 'lujo'),
 
   // ---------- Reacciones ----------
   it('emotes', 'basicas', 'Reacciones básicas', '😂 🤢 😱 😏 🧦 👏 😭 🔥 🪰 💞', free, 'clasicos'),

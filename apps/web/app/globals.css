@@ -4115,3 +4115,26 @@ a,
 
 /* pase de admin (solo lo ve quien lo tiene) */
 .wallet .admin-chip { background: var(--lav, #b9a7e8); color: #2b2140; }
+
+/* La Peste en tu cesto: ✕ roja = no se puede guardar ni descartar */
+.card .peste-lock {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: calc(var(--card-w) * 0.26);
+  height: calc(var(--card-w) * 0.26);
+  min-width: 15px;
+  min-height: 15px;
+  max-width: 24px;
+  max-height: 24px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #e5484d;
+  color: #fff;
+  font: 800 clamp(9px, calc(var(--card-w) * 0.16), 14px) / 1 var(--font-body, system-ui), sans-serif;
+  border: 2px solid #fff;
+  box-shadow: 0 1px 3px rgba(59, 47, 74, 0.35);
+  pointer-events: none;
+  z-index: 2;
+}

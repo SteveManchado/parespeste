@@ -15,6 +15,8 @@ export type FreePos = [number, number];
 export interface Card {
   id: string;
   kind: string;
+  /** Solo La Peste: estilo que eligió (con su cosmético) la primera persona que la recibió. Se queda toda la partida. */
+  skin?: string;
 }
 
 export interface Cosmetics {
@@ -540,6 +542,7 @@ export class Game {
 
     for (const p of this.s.players) {
       p.hand = deck.splice(0, cfg.hand);
+      this.claimPeste(p);
       p.out = false;
       p.left = false;
       p.place = null;
@@ -567,6 +570,11 @@ export class Game {
     this.s.deadline = this.now() + this.s.settings.prepSeconds * 1000;
     this.emit({ type: 'start', hand: cfg.hand, pile: deck.length });
     return ok;
+  }
+
+  /** La Peste sale con su estilo básico; quien la recibe primero le pone el suyo para el resto de la partida. */
+  private claimPeste(p: PlayerState) {
+    for (const c of p.hand) if (c.kind === PESTE_ID && !c.skin) c.skin = p.cosmetics?.peste || 'clasica';
   }
 
   private card(kind: string): Card {
@@ -801,6 +809,7 @@ export class Game {
     }
     const card = this.s.pile.shift()!;
     p.hand.push(card);
+    this.claimPeste(p);
     this.s.drew = true;
     this.s.drawnId = card.id;
     this.emit({ type: 'draw', by: id, cardId: card.id, kind: card.kind });

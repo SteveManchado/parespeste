@@ -214,3 +214,23 @@ describe('cantidad de pares', () => {
     for (let n = 2; n <= 8; n++) expect(dealPlan(n).hand).toBe(DECK_TABLE[n].hand);
   });
 });
+
+describe('estilo de La Peste', () => {
+  it('cada Peste lleva el estilo de quien la recibe primero; la de la lavadora sale básica', () => {
+    let found = false;
+    for (let seed = 1; seed < 40 && !found; seed++) {
+      let t = 0;
+      const g = new Game('TEST', rng(seed), () => t);
+      for (let i = 0; i < 3; i++) g.join({ id: `p${i}`, name: `P${i}`, avatar: '🧦', cosmetics: { ...cos, peste: `skin${i}` } });
+      g.start('p0');
+      for (const p of g.s.players) {
+        for (const c of p.hand) if (c.kind === PESTE_ID) expect(c.skin).toBe(p.cosmetics.peste);
+      }
+      const inPile = g.s.pile.filter((c) => c.kind === PESTE_ID);
+      for (const c of inPile) expect(c.skin).toBeUndefined();
+      if (inPile.length) found = true;
+      t += 1;
+    }
+    expect(found).toBe(true);
+  });
+});

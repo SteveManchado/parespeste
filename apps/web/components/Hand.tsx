@@ -7,6 +7,7 @@ import { useT } from '@/lib/i18n';
 
 interface Props {
   cards: Card[];
+  /** estilo de respaldo para La Peste si el servidor no manda el de la carta */
   skin: string;
   back: string;
   selected: string[];
@@ -269,7 +270,7 @@ export function Hand({ cards, skin, back, selected, fresh, shaking, targetIndex,
             {tag}
           </CardBack>
         ) : (
-          <CardFace key={c.id} kind={c.kind} skin={skin} {...common}>
+          <CardFace key={c.id} kind={c.kind} skin={c.skin ?? skin} lock {...common}>
             {tag}
           </CardFace>
         );

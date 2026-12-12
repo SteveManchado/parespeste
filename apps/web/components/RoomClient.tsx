@@ -1167,7 +1167,7 @@ function Results({ view, reward, send, onClose }: { view: PublicView; reward: Re
           <div className="results-art">
             {iLost ? (
               <>
-                <Sock kind={PESTE_ID} skin={equippedKey(profile, 'peste')} />
+                <Sock kind={PESTE_ID} skin={view.hand.find((c) => c.kind === PESTE_ID)?.skin ?? equippedKey(profile, 'peste')} />
                 <Art name="fly-laugh" className="results-fly" />
               </>
             ) : view.players.find((p) => p.id === view.you)?.place === 1 ? (

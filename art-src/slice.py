@@ -36,6 +36,8 @@ SHEETS = [
    'navidad halloween corazones pascua caramelo arcade vaporwave safari marinero jabon dinos tesoro luna aurora vitral diamante'),
   ('art-src/marcos-1', 'apps/web/public/art/frames', False, 340,
    'flores baston donut nubes estrellas fuego hielo rayo pixel calcetines moscas corazones gemas cactus galaxia dragon'),
+  ('art-src/pestes-1', 'apps/web/public/art/peste', False, 340,
+   'pirata vampiro fantasma arcoiris hielo fuego pixel robot momia navidad calabaza galaxia chicle pantano disco cristal'),
 ]
 
 # celdas sueltas que miran al revés y hay que voltear

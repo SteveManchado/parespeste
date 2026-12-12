@@ -43,12 +43,15 @@ export function Emote({ e, size }: { e: string; size?: number }) {
 export function CardFace({
   kind,
   skin,
+  lock = false,
   className = '',
   onClick,
   ...rest
 }: {
   kind: string;
   skin?: string;
+  /** muestra la ✕ roja: esta carta no se puede guardar ni descartar */
+  lock?: boolean;
   className?: string;
   onClick?: () => void;
   ref?: React.Ref<HTMLDivElement>;
@@ -67,6 +70,11 @@ export function CardFace({
       {...other}
     >
       <Sock kind={kind} skin={skin} />
+      {peste && lock && (
+        <span className="peste-lock" title={t('La Peste no se puede guardar: pásasela a alguien')} aria-label={t('La Peste no se puede guardar: pásasela a alguien')}>
+          ✕
+        </span>
+      )}
       {settings.showNames && <span className="label">{t(sockName(kind))}</span>}
       {children}
     </div>
