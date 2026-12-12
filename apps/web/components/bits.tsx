@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { ADSENSE_CLIENT } from '@/lib/config';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef } from 'react';
 import { getSock, PESTE_ID } from '@pp/engine';
@@ -174,6 +175,25 @@ export function TopNav() {
   );
 }
 
+/** Abre de nuevo el aviso de consentimiento de Google (solo aparece donde aplica, p. ej. Europa). */
+export function openConsent() {
+  type FC = { callbackQueue?: unknown[]; showRevocationMessage?: () => void };
+  const w = window as unknown as { googlefc?: FC };
+  w.googlefc = w.googlefc || {};
+  w.googlefc.callbackQueue = w.googlefc.callbackQueue || [];
+  w.googlefc.callbackQueue.push(() => w.googlefc?.showRevocationMessage?.());
+}
+
+export function ConsentLink({ className }: { className?: string }) {
+  const t = useT();
+  if (!ADSENSE_CLIENT) return null;
+  return (
+    <button type="button" className={className ?? 'link-btn'} onClick={openConsent}>
+      {t('🍪 Privacidad y cookies')}
+    </button>
+  );
+}
+
 export function Footer() {
   const t = useT();
   return (
@@ -183,13 +203,14 @@ export function Footer() {
       <Link href="/privacidad">{t('Privacidad')}</Link>
       <Link href="/terminos">{t('Términos')}</Link>
       <Link href="/contacto">{t('Contacto')}</Link>
+      <ConsentLink />
     </footer>
   );
 }
 
 /** Espacio publicitario. Sin AdSense configurado muestra un recuadro (o nada en producción). */
 export function AdSlot({ slot, variant = 'banner' }: { slot?: string; variant?: 'banner' | 'rail' }) {
-  const client = process.env.NEXT_PUBLIC_ADSENSE_CLIENT;
+  const client = ADSENSE_CLIENT;
   const showPlaceholder = process.env.NEXT_PUBLIC_SHOW_AD_PLACEHOLDERS === '1';
   const ref = useRef<HTMLModElement>(null);
   const t = useT();

@@ -532,4 +532,7 @@ export const EN: Record<string, string> = {
   "Guarda tus avisos para el final, cuando la partida está apretada": "Save your warnings for the end, when the game gets tight",
   "¿Cuántos calcetines recibe cada uno?": "How many socks does everyone get?",
   "Depende de los jugadores y del ajuste **Pares en el mazo** de la sala. En automático:": "It depends on the number of players and the room's **Pairs in the deck** setting. On Auto:",
+  "🍪 Privacidad y cookies": "🍪 Privacy & cookies",
+  "Si estás en el Espacio Económico Europeo, el Reino Unido o Suiza, te pedimos permiso antes de usar cookies para anuncios personalizados. Si no aceptas, verás anuncios no personalizados. Puedes cambiar tu decisión cuando quieras": "If you are in the European Economic Area, the UK or Switzerland, we ask for your permission before using cookies for personalised ads. If you don't accept, you'll see non-personalised ads. You can change your choice at any time",
+  "Además, el juego guarda en tu navegador tus ajustes (idioma, tema, sonido) y tu progreso de invitado. Eso es necesario para que funcione y no se usa para publicidad": "The game also stores your settings (language, theme, sound) and your guest progress in your browser. This is needed for the game to work and is not used for advertising",
 };

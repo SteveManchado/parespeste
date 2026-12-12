@@ -1,4 +1,4 @@
-import { SITE_URL } from '@/lib/config';
+import { ADSENSE_CLIENT, ADSENSE_PUB, SITE_URL } from '@/lib/config';
 import type { Metadata, Viewport } from 'next';
 import Script from 'next/script';
 import { Fredoka, Nunito } from 'next/font/google';
@@ -24,6 +24,8 @@ export const metadata: Metadata = {
   icons: { icon: '/icon.svg' },
   appleWebApp: { capable: true, title: 'ParesPeste', statusBarStyle: 'default' },
   formatDetection: { telephone: false },
+  // verificación del sitio en AdSense
+  other: { 'google-adsense-account': ADSENSE_PUB },
 };
 
 export const viewport: Viewport = {
@@ -35,7 +37,9 @@ export const viewport: Viewport = {
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
-  const adClient = process.env.NEXT_PUBLIC_ADSENSE_CLIENT;
+  // adsbygoogle.js también muestra el aviso de consentimiento de Google (Europa/Reino Unido/Suiza)
+  // cuando está activado en AdSense › Privacidad y mensajes.
+  const adClient = ADSENSE_CLIENT;
   return (
     <html lang="es" className={`${fredoka.variable} ${nunito.variable}`} suppressHydrationWarning>
       <head>

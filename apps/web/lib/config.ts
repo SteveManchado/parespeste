@@ -10,6 +10,11 @@ export const GAME_NAME = 'ParesPeste';
 export const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://sjrpaskhurethlwfjoai.supabase.co';
 export const SUPABASE_ANON_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || 'sb_publishable_E5NzqC8C7ApIycoP9LF_Cg_VH_17DGf';
 
+// Google AdSense: el ID de editor es público (también está en v3d1.com/ads.txt).
+// Solo se carga en producción para no generar visitas inválidas al probar en local.
+export const ADSENSE_PUB = 'ca-pub-4325671609150427';
+export const ADSENSE_CLIENT = process.env.NEXT_PUBLIC_ADSENSE_CLIENT || (isProd ? ADSENSE_PUB : '');
+
 export function isLocalHost(host: string) {
   return /^(localhost|127\.0\.0\.1|\[::1\]|192\.168\.|10\.)/.test(host);
 }

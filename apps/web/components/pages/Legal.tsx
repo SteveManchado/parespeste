@@ -1,6 +1,7 @@
 'use client';
 
 import { Rich, useT } from '@/lib/i18n';
+import { ConsentLink } from '@/components/bits';
 
 export function Privacy() {
   const t = useT();
@@ -28,6 +29,15 @@ export function Privacy() {
         <a href="https://policies.google.com/technologies/ads" target="_blank" rel="noreferrer">
           policies.google.com/technologies/ads
         </a>
+      </p>
+      <p>
+        {t('Si estás en el Espacio Económico Europeo, el Reino Unido o Suiza, te pedimos permiso antes de usar cookies para anuncios personalizados. Si no aceptas, verás anuncios no personalizados. Puedes cambiar tu decisión cuando quieras')}
+      </p>
+      <p>
+        <ConsentLink className="btn ghost small" />
+      </p>
+      <p>
+        {t('Además, el juego guarda en tu navegador tus ajustes (idioma, tema, sonido) y tu progreso de invitado. Eso es necesario para que funcione y no se usa para publicidad')}
       </p>
       <h2>{t('Menores')}</h2>
       <p>{t('El juego es apto para todo público. Para jugar no hace falta dar datos personales')}</p>
