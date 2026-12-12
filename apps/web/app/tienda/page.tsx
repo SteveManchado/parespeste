@@ -1,42 +1,88 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import Link from 'next/link';
 import { PESTE_ID } from '@pp/engine';
 import { AdSlot, Avatar, CardBack, CardFace, Emote, Footer, TopNav } from '@/components/bits';
-import { BUNDLES, CATEGORY_LABEL, bundleItems, itemsOf, type Category, type Item } from '@/lib/cosmetics';
-import { buyWithPelusas, equip, levelOf, owns, useProfile } from '@/lib/profile';
+import {
+  BUNDLES,
+  CATEGORY_HINT,
+  CATEGORY_ICON,
+  CATEGORY_LABEL,
+  DEFAULT_EQUIPPED,
+  RARITY_LABEL,
+  RARITY_ORDER,
+  SET_LABEL,
+  SET_ORDER,
+  bundleItems,
+  getItem,
+  itemsOf,
+  rarityOf,
+  type Category,
+  type Item,
+  type Rarity,
+} from '@/lib/cosmetics';
+import { buyWithPelusas, equip, levelOf, owns, useProfile, type Profile } from '@/lib/profile';
 import { sfx } from '@/lib/sound';
-import { Rich, useT } from '@/lib/i18n';
+import { Rich, useT, type T } from '@/lib/i18n';
 import { authEnabled, useAuth } from '@/lib/auth';
-import Link from 'next/link';
 
-const CATS: Category[] = ['avatar', 'back', 'frame', 'table', 'peste', 'emotes'];
+const CATS: Category[] = ['avatar', 'back', 'frame', 'peste', 'table', 'emotes'];
+type Own = 'all' | 'mine' | 'afford' | 'locked';
+type Sort = 'set' | 'cheap' | 'pricey' | 'name' | 'new';
+type Slot = keyof typeof DEFAULT_EQUIPPED;
+const TABLES = new Set(['lavanderia', 'noche', 'cabana', 'nieve', 'neon']);
 
-function Preview({ item }: { item: Item }) {
+/** Valor para ordenar por precio: gratis < pelusas < nivel < premium. */
+function cost(i: Item) {
+  const p = i.price;
+  if (p.type === 'free') return 0;
+  if (p.type === 'pelusas') return p.amount;
+  if (p.type === 'level') return 100_000 + p.level;
+  return 200_000;
+}
+
+const norm = (s: string) =>
+  s
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '');
+
+function Preview({ item, size = 'md' }: { item: Item; size?: 'md' | 'lg' }) {
+  const big = size === 'lg';
   switch (item.category) {
     case 'avatar':
-      return <Avatar emoji={item.emoji ?? '🧦'} size={64} />;
+      return <Avatar emoji={item.emoji ?? '🧦'} size={big ? 96 : 66} />;
     case 'back':
-      return <CardBack back={item.key} style={{ ['--card-w' as string]: '58px' }} />;
+      return <CardBack back={item.key} style={{ ['--card-w' as string]: big ? '74px' : '56px' }} />;
     case 'frame':
-      return <Avatar emoji="🐱" frame={item.key} size={60} />;
+      return <Avatar emoji="🐱" frame={item.key} size={big ? 86 : 58} />;
     case 'table':
-      return (
-        <div className="table table-preview" data-table={item.key} style={{ minHeight: 80, width: '100%', borderRadius: 12, display: 'grid', placeItems: 'center', fontSize: '1.6rem' }}>
-          🧺
-        </div>
-      );
+      return <span className="table-swatch" style={{ backgroundImage: `url(/art/mesas/${item.key}-sm.webp)` }} />;
     case 'peste':
-      return <CardFace kind={PESTE_ID} skin={item.key} style={{ ['--card-w' as string]: '58px' }} />;
+      return <CardFace kind={PESTE_ID} skin={item.key} style={{ ['--card-w' as string]: big ? '74px' : '56px' }} />;
     case 'emotes':
       return (
         <span className="emote-preview">
           {item.desc.split(' ').map((e) => (
-            <Emote key={e} e={e} size={30} />
+            <Emote key={e} e={e} size={big ? 34 : 26} />
           ))}
         </span>
       );
   }
+}
+
+/** El pie de cada tarjeta: estado o precio. */
+function PriceChip({ item, have, on, profile, t }: { item: Item; have: boolean; on: boolean; profile: Profile | null; t: T }) {
+  if (on) return <span className="price-chip on">{t('✓ Equipado')}</span>;
+  if (have) return <span className="price-chip mine">{item.price.type === 'free' ? t('Gratis') : t('Tuyo')}</span>;
+  const p = item.price;
+  if (p.type === 'pelusas') {
+    const short = (profile?.pelusas ?? 0) < p.amount;
+    return <span className={`price-chip pel ${short ? 'short' : ''}`}>☁️ {p.amount}</span>;
+  }
+  if (p.type === 'level') return <span className="price-chip lock">🔒 {t('Nivel {n}', { n: p.level })}</span>;
+  return <span className="price-chip prem">💎 {t('Premium')}</span>;
 }
 
 export default function Tienda() {
@@ -44,12 +90,124 @@ export default function Tienda() {
   const t = useT();
   const auth = useAuth();
   const [cat, setCat] = useState<Category>('avatar');
+  const [q, setQ] = useState('');
+  const [own, setOwn] = useState<Own>('all');
+  const [rarity, setRarity] = useState<Rarity | ''>('');
+  const [set, setSet] = useState('');
+  const [sort, setSort] = useState<Sort>('set');
+  const [selId, setSelId] = useState<string | null>(null);
   const [msg, setMsg] = useState<{ text: string; good?: boolean } | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  const [flashBundle, setFlashBundle] = useState<string | null>(null);
+  const msgTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // la pestaña vive en la URL (?c=back) para poder compartirla o volver a ella
+  useEffect(() => {
+    const c = new URLSearchParams(window.location.search).get('c') as Category | null;
+    if (c && CATS.includes(c)) setCat(c);
+  }, []);
+
+  const pickCat = (c: Category) => {
+    setCat(c);
+    setSet('');
+    setSelId(null);
+    const url = new URL(window.location.href);
+    url.searchParams.set('c', c);
+    window.history.replaceState(null, '', url);
+  };
 
   const flash = (text: string, good = false) => {
     setMsg({ text, good });
-    setTimeout(() => setMsg(null), 3200);
+    if (msgTimer.current) clearTimeout(msgTimer.current);
+    msgTimer.current = setTimeout(() => setMsg(null), 3200);
+  };
+
+  const lvl = profile ? levelOf(profile.xp) : null;
+  const level = lvl?.level ?? 1;
+  const pelusas = profile?.pelusas ?? 0;
+  const equipped: Record<string, string> = profile?.equipped ?? DEFAULT_EQUIPPED;
+  const isOn = (i: Item) => i.category !== 'emotes' && equipped[i.category] === i.id;
+  const has = (i: Item) => (profile ? owns(profile, i) : i.price.type === 'free');
+
+  const all = useMemo(() => itemsOf(cat), [cat]);
+  const sets = useMemo(() => SET_ORDER.filter((s) => all.some((i) => i.set === s)), [all]);
+
+  const shown = useMemo(() => {
+    const words = norm(q.trim()).split(/\s+/).filter(Boolean);
+    const mine = (i: Item) => (profile ? owns(profile, i) : i.price.type === 'free');
+    const list = all.filter((i) => {
+      if (rarity && rarityOf(i) !== rarity) return false;
+      if (set && i.set !== set) return false;
+      if (own === 'mine' && !mine(i)) return false;
+      if (own === 'locked' && mine(i)) return false;
+      if (own === 'afford' && (mine(i) || i.price.type !== 'pelusas' || i.price.amount > (profile?.pelusas ?? 0))) return false;
+      if (words.length) {
+        const hay = norm(`${t(i.name)} ${i.category === 'emotes' ? '' : t(i.desc)} ${t(SET_LABEL[i.set] ?? '')} ${t(RARITY_LABEL[rarityOf(i)])}`);
+        if (!words.every((w) => hay.includes(w))) return false;
+      }
+      return true;
+    });
+    const byName = (a: Item, b: Item) => t(a.name).localeCompare(t(b.name));
+    const r = (i: Item) => RARITY_ORDER.indexOf(rarityOf(i));
+    const s = (i: Item) => SET_ORDER.indexOf(i.set);
+    const cmp: Record<Sort, (a: Item, b: Item) => number> = {
+      set: (a, b) => s(a) - s(b) || cost(a) - cost(b) || byName(a, b),
+      cheap: (a, b) => cost(a) - cost(b) || r(a) - r(b) || byName(a, b),
+      pricey: (a, b) => cost(b) - cost(a) || r(b) - r(a) || byName(a, b),
+      name: byName,
+      new: (a, b) => Number(!!b.fresh) - Number(!!a.fresh) || s(a) - s(b) || cost(a) - cost(b),
+    };
+    return [...list].sort(cmp[sort]);
+  }, [all, q, own, rarity, set, sort, profile, t]);
+
+  const groups = useMemo(() => {
+    if (sort !== 'set') return [{ key: '', items: shown }];
+    const out: { key: string; items: Item[] }[] = [];
+    for (const i of shown) {
+      const last = out[out.length - 1];
+      if (last && last.key === i.set) last.items.push(i);
+      else out.push({ key: i.set, items: [i] });
+    }
+    return out;
+  }, [shown, sort]);
+
+  const filtered = q !== '' || own !== 'all' || rarity !== '' || set !== '';
+  const resetFilters = () => {
+    setQ('');
+    setOwn('all');
+    setRarity('');
+    setSet('');
+  };
+
+  const sel = selId ? (getItem(selId) ?? null) : null;
+
+  // ---- probador: lo que llevas puesto + lo que estás mirando ----
+  const worn = (c: Slot) => getItem(equipped[c]) ?? getItem(DEFAULT_EQUIPPED[c])!;
+  const tryOn = (c: Slot) => (sel && sel.category === c ? sel : worn(c));
+  const look = {
+    avatar: tryOn('avatar').emoji ?? '🧦',
+    frame: tryOn('frame').key,
+    back: tryOn('back').key,
+    peste: tryOn('peste').key,
+    table: TABLES.has(tryOn('table').key) ? tryOn('table').key : 'lavanderia',
+  };
+
+  const buy = (item: Item) => {
+    const r = buyWithPelusas(item);
+    if (r.ok) {
+      sfx.pair();
+      equip(item);
+      flash(t('¡{name} es tuyo!', { name: t(item.name) }), true);
+    } else {
+      sfx.nope();
+      flash(r.error ?? t('No se pudo comprar'));
+    }
+  };
+
+  const goBundle = (bundle: string) => {
+    document.getElementById(`bundle-${bundle}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    setFlashBundle(bundle);
+    setTimeout(() => setFlashBundle(null), 2200);
   };
 
   const buyPremium = async (bundle: string) => {
@@ -74,95 +232,263 @@ export default function Tienda() {
     }
   };
 
-  const lvl = profile ? levelOf(profile.xp) : null;
-  const equippedId = (c: Category) => (c === 'emotes' ? '' : profile?.equipped[c as keyof typeof profile.equipped]);
+  const action = (item: Item) => {
+    const have = has(item);
+    if (item.category === 'emotes')
+      return have ? (
+        <span className="tag mint">{t('✓ Desbloqueado')}</span>
+      ) : (
+        <button className="btn coral" onClick={() => item.price.type === 'premium' && goBundle(item.price.bundle)}>
+          💎 {t('Ver paquete')}
+        </button>
+      );
+    if (isOn(item)) return <span className="tag mint">{t('✓ Equipado')}</span>;
+    if (have)
+      return (
+        <button
+          className="btn"
+          onClick={() => {
+            equip(item);
+            sfx.select();
+            flash(t('¡Listo! Llevas {name}', { name: t(item.name) }), true);
+          }}
+        >
+          {t('Equipar')}
+        </button>
+      );
+    const p = item.price;
+    if (p.type === 'pelusas') {
+      const missing = p.amount - pelusas;
+      return missing > 0 ? (
+        <>
+          <button className="btn butter" disabled>
+            ☁️ {p.amount}
+          </button>
+          <small className="muted">
+            {t('Te faltan {n} pelusas.', { n: missing })} <Link href="/">{t('¡A jugar!')}</Link>
+          </small>
+        </>
+      ) : (
+        <button className="btn butter" onClick={() => buy(item)}>
+          {t('Comprar')} · ☁️ {p.amount}
+        </button>
+      );
+    }
+    if (p.type === 'level') {
+      const pct = Math.min(100, Math.round(((level - 1 + (lvl?.progress ?? 0)) / Math.max(1, p.level - 1)) * 100));
+      return (
+        <div className="lock-progress">
+          <div className="row between">
+            <b>🔒 {t('Nivel {n}', { n: p.level })}</b>
+            <small className="muted">{t('Vas en el {n}', { n: level })}</small>
+          </div>
+          <div className="xpbar">
+            <div style={{ width: `${pct}%` }} />
+          </div>
+          <small className="muted">{t('Se desbloquea solo al subir de nivel jugando')}</small>
+        </div>
+      );
+    }
+    if (p.type === 'free') return null;
+    return (
+      <button className="btn coral" onClick={() => goBundle(p.bundle)}>
+        💎 {t('Ver paquete')}
+      </button>
+    );
+  };
 
   return (
     <>
       <TopNav />
-      <main className="shell">
+      <main className="shell shop">
         {msg && (
           <div className="toasts">
             <div className={`toast ${msg.good ? 'good' : 'warn'}`}>{msg.text}</div>
           </div>
         )}
-        <div className="row between" style={{ marginBottom: 14 }}>
+
+        <header className="shop-head">
           <div>
             <h1 className="page-title">{t('🛍️ Tienda de la lavandería')}</h1>
             <p className="muted" style={{ margin: 0 }}>
               <Rich text={t('Gana **pelusas** ☁️ jugando y cámbialas por cosméticos. Todo es visual: nunca da ventaja en el juego')} />
             </p>
           </div>
-          <div className="row">
-            <span className="currency">☁️ {profile?.pelusas ?? 0}</span>
-            <span className="currency">{t('⭐ Nivel {n}', { n: lvl?.level ?? 1 })}</span>
+          <div className="wallet">
+            <span className="currency">☁️ {pelusas}</span>
+            <span className="currency level-chip" title={t('{n} XP para el siguiente nivel', { n: lvl?.toNext ?? 0 })}>
+              ⭐ {t('Nivel {n}', { n: level })}
+              <span className="mini-xp">
+                <span style={{ width: `${Math.round((lvl?.progress ?? 0) * 100)}%` }} />
+              </span>
+            </span>
           </div>
-        </div>
+        </header>
 
-        <div className="shop-tabs">
-          {CATS.map((c) => (
-            <button key={c} className={`btn small ${cat === c ? '' : 'ghost'}`} onClick={() => setCat(c)}>
-              {t(CATEGORY_LABEL[c])}
-            </button>
-          ))}
-        </div>
-
-        <div className="items-grid">
-          {itemsOf(cat).map((item) => {
-            const have = profile ? owns(profile, item) : false;
-            const on = equippedId(item.category) === item.id;
+        <nav className="shop-tabs" aria-label={t('Categorías')}>
+          {CATS.map((c) => {
+            const list = itemsOf(c);
+            const mine = list.filter(has).length;
             return (
-              <div key={item.id} className={`item ${on ? 'equipped' : ''}`}>
-                {item.price.type === 'premium' && <span className="ribbon tag coral">{t('Premium')}</span>}
-                {item.price.type === 'level' && <span className="ribbon tag butter">{t('Nivel {n}', { n: item.price.level })}</span>}
-                <div className="preview">
-                  <Preview item={item} />
-                </div>
-                <div className="name">{t(item.name)}</div>
-                <div className="desc">{item.category === 'emotes' ? '' : t(item.desc)}</div>
-                {item.category === 'emotes' ? (
-                  have ? (
-                    <span className="tag mint">{t('✓ Desbloqueado')}</span>
-                  ) : (
-                    <span className="tag coral">{t('En un paquete premium')}</span>
-                  )
-                ) : on ? (
-                  <span className="tag mint">{t('✓ Equipado')}</span>
-                ) : have ? (
-                  <button
-                    className="btn small"
-                    onClick={() => {
-                      equip(item);
-                      sfx.select();
-                    }}
-                  >
-                    {t('Equipar')}
-                  </button>
-                ) : item.price.type === 'pelusas' ? (
-                  <button
-                    className="btn small butter"
-                    onClick={() => {
-                      const r = buyWithPelusas(item);
-                      if (r.ok) {
-                        sfx.pair();
-                        equip(item);
-                        flash(t('¡{name} es tuyo!', { name: t(item.name) }), true);
-                      } else {
-                        sfx.nope();
-                        flash(r.error ?? t('No se pudo comprar'));
-                      }
-                    }}
-                  >
-                    ☁️ {item.price.amount}
-                  </button>
-                ) : item.price.type === 'level' ? (
-                  <span className="tag butter">{t('Llega al nivel {n}', { n: item.price.level })}</span>
-                ) : (
-                  <span className="tag coral">{t('En un paquete premium ↓')}</span>
-                )}
-              </div>
+              <button key={c} type="button" className={`shop-tab ${cat === c ? 'on' : ''}`} aria-pressed={cat === c} onClick={() => pickCat(c)}>
+                <span className="ico">{CATEGORY_ICON[c]}</span>
+                <span className="lbl">{t(CATEGORY_LABEL[c])}</span>
+                <span className="cnt">
+                  {mine}/{list.length}
+                </span>
+              </button>
             );
           })}
+        </nav>
+
+        <div className="shop-layout">
+          <section className="shop-main">
+            <div className="shop-toolbar">
+              <p className="muted cat-hint">{t(CATEGORY_HINT[cat])}</p>
+              <input className="search" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('Buscar…')} aria-label={t('Buscar')} />
+              <div className="chips" role="group" aria-label={t('Mostrar')}>
+                {(
+                  [
+                    ['all', t('Todo')],
+                    ['mine', t('Míos')],
+                    ['afford', t('Me alcanza')],
+                    ['locked', t('Por conseguir')],
+                  ] as [Own, string][]
+                ).map(([k, label]) => (
+                  <button key={k} type="button" className={`chip ${own === k ? 'on' : ''}`} aria-pressed={own === k} onClick={() => setOwn(k)}>
+                    {label}
+                  </button>
+                ))}
+              </div>
+              <div className="selects">
+                {sets.length > 1 && (
+                  <select value={set} onChange={(e) => setSet(e.target.value)} aria-label={t('Colección')}>
+                    <option value="">{t('Todas las colecciones')}</option>
+                    {sets.map((s) => (
+                      <option key={s} value={s}>
+                        {t(SET_LABEL[s])}
+                      </option>
+                    ))}
+                  </select>
+                )}
+                <select value={rarity} onChange={(e) => setRarity(e.target.value as Rarity | '')} aria-label={t('Rareza')}>
+                  <option value="">{t('Cualquier rareza')}</option>
+                  {RARITY_ORDER.map((r) => (
+                    <option key={r} value={r}>
+                      {t(RARITY_LABEL[r])}
+                    </option>
+                  ))}
+                </select>
+                <select value={sort} onChange={(e) => setSort(e.target.value as Sort)} aria-label={t('Ordenar')}>
+                  <option value="set">{t('Por colección')}</option>
+                  <option value="cheap">{t('Más baratos')}</option>
+                  <option value="pricey">{t('Más caros')}</option>
+                  <option value="new">{t('Novedades')}</option>
+                  <option value="name">{t('Nombre (A-Z)')}</option>
+                </select>
+              </div>
+            </div>
+
+            {filtered && (
+              <div className="row between shop-count">
+                <small className="muted">{t('{n} resultados', { n: shown.length })}</small>
+                <button type="button" className="link-btn" onClick={resetFilters}>
+                  {t('Quitar filtros')}
+                </button>
+              </div>
+            )}
+
+            {shown.length === 0 ? (
+              <div className="shop-empty panel">
+                <span style={{ fontSize: '2.4rem' }}>🧺</span>
+                <p>{t('No hay nada con esos filtros')}</p>
+                <button type="button" className="btn small ghost" onClick={resetFilters}>
+                  {t('Quitar filtros')}
+                </button>
+              </div>
+            ) : (
+              groups.map((g) => (
+                <div key={g.key || 'all'} className="item-group">
+                  {g.key && (
+                    <h3 className="group-title">
+                      {t(SET_LABEL[g.key])}{' '}
+                      <small>
+                        {g.items.filter(has).length}/{g.items.length}
+                      </small>
+                    </h3>
+                  )}
+                  <div className="items-grid">
+                    {g.items.map((item) => {
+                      const have = has(item);
+                      const on = isOn(item);
+                      const r = rarityOf(item);
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          className={`item r-${r} ${on ? 'equipped' : ''} ${have ? 'owned' : 'not-owned'} ${selId === item.id ? 'sel' : ''}`}
+                          aria-pressed={selId === item.id}
+                          onClick={() => {
+                            setSelId(selId === item.id ? null : item.id);
+                            sfx.select();
+                          }}
+                        >
+                          {item.fresh && !have && <span className="badge-new">{t('Nuevo')}</span>}
+                          <span className="rarity-dot" title={t(RARITY_LABEL[r])} />
+                          <span className="preview">
+                            <Preview item={item} />
+                          </span>
+                          <span className="name">{t(item.name)}</span>
+                          <PriceChip item={item} have={have} on={on} profile={profile} t={t} />
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))
+            )}
+          </section>
+
+          <aside className={`fitting panel ${sel ? 'open' : ''}`} aria-label={t('Probador')}>
+            <div className="fitting-head">
+              <b>👕 {t('Probador')}</b>
+              {sel && (
+                <button type="button" className="modal-x" aria-label={t('Cerrar')} onClick={() => setSelId(null)}>
+                  ✕
+                </button>
+              )}
+            </div>
+            <div className="stage" style={{ backgroundImage: `url(/art/mesas/${look.table}-sm.webp)` }}>
+              {sel?.category === 'emotes' ? (
+                <Preview item={sel} size="lg" />
+              ) : (
+                <>
+                  <div className="stage-me">
+                    <Avatar emoji={look.avatar} frame={look.frame} size={84} />
+                    <span className="stage-name">{profile?.name ?? '…'}</span>
+                  </div>
+                  <div className="stage-cards">
+                    <CardBack back={look.back} style={{ ['--card-w' as string]: '58px' }} />
+                    <CardFace kind={PESTE_ID} skin={look.peste} style={{ ['--card-w' as string]: '58px' }} />
+                  </div>
+                </>
+              )}
+            </div>
+            {sel ? (
+              <div className="fitting-info">
+                <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
+                  <span className={`rarity-pill r-${rarityOf(sel)}`}>{t(RARITY_LABEL[rarityOf(sel)])}</span>
+                  <span className="tag">{t(SET_LABEL[sel.set] ?? '')}</span>
+                  {sel.fresh && !has(sel) && <span className="tag coral">{t('Nuevo')}</span>}
+                </div>
+                <h3>{t(sel.name)}</h3>
+                {sel.category !== 'emotes' && <p className="muted">{t(sel.desc)}</p>}
+                <div className="fitting-action">{action(sel)}</div>
+              </div>
+            ) : (
+              <p className="muted fitting-empty">{t('Toca cualquier objeto para probártelo antes de comprarlo')}</p>
+            )}
+          </aside>
         </div>
 
         <AdSlot slot={process.env.NEXT_PUBLIC_AD_SLOT_HOME} />
@@ -175,20 +501,29 @@ export default function Tienda() {
         <div className="grid-2">
           {BUNDLES.map((b) => {
             const items = bundleItems(b.id);
-            const all = profile && items.length > 0 && items.every((i) => owns(profile, i));
+            const got = profile && items.length > 0 && items.every((i) => owns(profile, i));
             return (
-              <div key={b.id} className="panel bundle">
+              <div key={b.id} id={`bundle-${b.id}`} className={`panel bundle ${flashBundle === b.id ? 'flash' : ''}`}>
                 <span style={{ fontSize: '2.6rem' }}>{b.emoji}</span>
                 <div>
                   <b style={{ fontSize: '1.1rem' }}>{t(b.name)}</b>
                   <div className="muted" style={{ fontSize: '0.9rem' }}>
                     {t(b.desc)}
                   </div>
+                  {items.length > 0 && (
+                    <div className="bundle-items">
+                      {items.map((i) => (
+                        <span key={i.id} className="bundle-thumb" title={t(i.name)}>
+                          <Preview item={i} />
+                        </span>
+                      ))}
+                    </div>
+                  )}
                 </div>
-                {all ? (
+                {got ? (
                   <span className="tag mint">{t('✓ Lo tienes')}</span>
                 ) : (
-                  <button className="btn coral" disabled={busy === b.id} onClick={() => buyPremium(b.id)}>
+                  <button type="button" className="btn coral" disabled={busy === b.id} onClick={() => buyPremium(b.id)}>
                     US$ {b.usd.toFixed(2)}
                   </button>
                 )}

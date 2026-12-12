@@ -6,7 +6,7 @@ import { usePathname } from 'next/navigation';
 import { useEffect, useRef } from 'react';
 import { getSock, PESTE_ID } from '@pp/engine';
 import { SOCK_TINT } from '@/lib/sockTint';
-import { AVATAR_ART, FRAME_ART, REACTION_ART } from '@/lib/art';
+import { FRAME_ART, REACTION_ART, avatarArt, backKey, backStyle } from '@/lib/art';
 import { Sock, sockName } from './Sock';
 import { avatarEmoji, levelOf, useProfile } from '@/lib/profile';
 import { setSettings, useSettings } from '@/lib/settings';
@@ -14,12 +14,12 @@ import { LANGS, resolveLang, useT } from '@/lib/i18n';
 import { useAuth } from '@/lib/auth';
 
 export function Avatar({ emoji, frame = 'none', size = 48 }: { emoji: string; frame?: string; size?: number }) {
-  const art = AVATAR_ART[emoji];
+  const art = avatarArt(emoji);
   const framed = FRAME_ART.has(frame);
   return (
     <div className={`avatar f-${frame} ${art ? 'has-art' : ''} ${framed ? 'has-frame' : ''}`} style={{ ['--size' as string]: `${size}px` }}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      {art ? <img className="avatar-img" src={`/art/avatars/${art}.webp`} alt="" draggable={false} /> : emoji}
+      {art ? <img className="avatar-img" src={`/art/avatars/${art}.webp`} alt="" draggable={false} /> : emoji.startsWith('@') ? '🧦' : emoji}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       {framed && <img className={`frame-img fr-${frame}`} src={`/art/frames/${frame}.webp`} alt="" draggable={false} />}
     </div>
@@ -28,9 +28,9 @@ export function Avatar({ emoji, frame = 'none', size = 48 }: { emoji: string; fr
 
 /** Avatar pequeño en línea (p. ej. en el chat). */
 export function AvatarInline({ emoji }: { emoji: string }) {
-  const art = AVATAR_ART[emoji];
+  const art = avatarArt(emoji);
   // eslint-disable-next-line @next/next/no-img-element
-  return art ? <img className="avatar-inline" src={`/art/avatars/${art}.webp`} alt="" draggable={false} /> : <>{emoji}</>;
+  return art ? <img className="avatar-inline" src={`/art/avatars/${art}.webp`} alt="" draggable={false} /> : <>{emoji.startsWith('@') ? '🧦' : emoji}</>;
 }
 
 /** Reacción ilustrada (o el emoji si no tiene dibujo). */
@@ -76,9 +76,10 @@ export function CardFace({
 export function CardBack({
   back = 'cesto',
   className = '',
+  style,
   ...rest
 }: { back?: string; className?: string; ref?: React.Ref<HTMLDivElement> } & React.HTMLAttributes<HTMLDivElement>) {
-  return <div className={`card back back-${back} ${className}`} {...rest} />;
+  return <div className={`card back back-${backKey(back)} ${className}`} style={{ ...backStyle(back), ...style }} {...rest} />;
 }
 
 export function Logo({ small }: { small?: boolean }) {

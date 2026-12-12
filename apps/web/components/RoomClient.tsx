@@ -23,6 +23,7 @@ import {
 import { useRoom } from '@/lib/useRoom';
 import { claimReward, equippedKey, rewardFor, useProfile, owns, type Reward } from '@/lib/profile';
 import { getItem } from '@/lib/cosmetics';
+import { backKey, backStyle } from '@/lib/art';
 import { setSettings, useSettings } from '@/lib/settings';
 import { buzz, sfx } from '@/lib/sound';
 import { Rich, trServer, useT, type T } from '@/lib/i18n';
@@ -892,7 +893,7 @@ function Seat({ p, view, fx }: { p: PublicPlayer; view: PublicView; fx: { id: nu
         <>
           <div className="mini-fan">
             {Array.from({ length: Math.min(p.count, 9) }).map((_, i) => (
-              <span key={i} className={`mini back-${p.cosmetics.back}`} />
+              <span key={i} className={`mini back-${backKey(p.cosmetics.back)}`} style={backStyle(p.cosmetics.back)} />
             ))}
           </div>
           <span className="count" title={t('{n} 🧦 · {p} pares', { n: p.count, p: p.pairs })}>

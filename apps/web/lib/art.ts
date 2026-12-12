@@ -1,4 +1,7 @@
 // Qué ilustración (public/art) corresponde a cada emoji de avatar o reacción.
+import type React from 'react';
+import { AVATARS, BACKS, FRAMES, PESTES } from './artManifest';
+
 // Se guardan como emoji para que el servidor y los jugadores sin la web nueva sigan funcionando.
 
 export const AVATAR_ART: Record<string, string> = {
@@ -15,7 +18,22 @@ export const REACTION_ART: Record<string, string> = {
 };
 
 /** Marcos de avatar con ilustración. */
-export const FRAME_ART = new Set(['madera', 'burbujas', 'arcoiris', 'corona', 'neon']);
+export const FRAME_ART = FRAMES;
 
 /** Estilos de La Peste con ilustración propia (la clásica usa el calcetín normal). */
-export const PESTE_ART = new Set(['zombi', 'radiactiva', 'dorada']);
+export const PESTE_ART = new Set([...PESTES].filter((k) => k !== 'clasica'));
+
+/** Dibujo de un avatar: emoji conocido, o «@nombre» para los avatares sin emoji. */
+export function avatarArt(emoji: string): string | null {
+  if (emoji.startsWith('@')) {
+    const name = emoji.slice(1);
+    return AVATARS.has(name) ? name : null;
+  }
+  return AVATAR_ART[emoji] ?? null;
+}
+
+/** Dorso que se puede pintar (si llega uno desconocido de otra versión, se usa el clásico). */
+export function backKey(back: string | undefined): string {
+  return back && BACKS.has(back) ? back : 'cesto';
+}
+export const backStyle = (back: string | undefined): React.CSSProperties => ({ backgroundImage: `url(/art/backs/${backKey(back)}.webp)` });
