@@ -1,0 +1,161 @@
+'use client';
+
+import type { Layout } from '@pp/engine';
+import { CardBack } from './bits';
+
+export const LAYOUT_INFO: Record<Layout, { label: string; icon: string }> = {
+  fila: { label: 'Fila', icon: '▭' },
+  abanico: { label: 'Abanico', icon: '🪭' },
+  escalera: { label: 'Escalera', icon: '📶' },
+  circulo: { label: 'Círculo', icon: '⭕' },
+  monton: { label: 'Montón', icon: '🗂️' },
+  desorden: { label: 'Desorden', icon: '🌀' },
+};
+
+interface Pos {
+  x: number; // centro, en % del ancho (cqw)
+  y: number;
+  r: number; // rotación en grados
+}
+
+function rng(seed: number) {
+  let s = (seed * 2654435761) >>> 0 || 1;
+  return () => {
+    s ^= s << 13;
+    s ^= s >>> 17;
+    s ^= s << 5;
+    return ((s >>> 0) % 10000) / 10000;
+  };
+}
+
+/** Calcula dónde va cada calcetín según la forma elegida. Todo en unidades del ancho del contenedor. */
+export function computeLayout(layout: Layout, n: number, seed: number) {
+  const pos: Pos[] = [];
+  let cw = 11;
+  let height = 30;
+  const lift = 4;
+  if (n === 0) return { cw, ch: cw * 1.4, height: 10, pos };
+
+  switch (layout) {
+    case 'fila': {
+      const perRow = Math.min(n, 8);
+      cw = Math.min(11.5, 94 / perRow - 1.4);
+      const ch = cw * 1.4;
+      const rows = Math.ceil(n / perRow);
+      for (let i = 0; i < n; i++) {
+        const row = Math.floor(i / perRow);
+        const inRow = row === rows - 1 ? n - row * perRow : perRow;
+        const col = i - row * perRow;
+        pos.push({ x: 50 + (col - (inRow - 1) / 2) * (cw + 1.4), y: lift + ch / 2 + row * (ch + 2), r: 0 });
+      }
+      height = lift + rows * (ch + 2) + 2;
+      break;
+    }
+    case 'abanico': {
+      cw = n > 10 ? 9.5 : 11;
+      const ch = cw * 1.4;
+      const spread = Math.min(84, n * 9);
+      const R = 62;
+      const py = R + ch / 2 + lift + 1;
+      let maxY = 0;
+      for (let i = 0; i < n; i++) {
+        const a = n === 1 ? 0 : -spread / 2 + (spread * i) / (n - 1);
+        const rad = (a * Math.PI) / 180;
+        const y = py - R * Math.cos(rad);
+        maxY = Math.max(maxY, y);
+        pos.push({ x: 50 + R * Math.sin(rad), y, r: a });
+      }
+      height = maxY + ch / 2 + 3;
+      break;
+    }
+    case 'escalera': {
+      cw = 10;
+      const ch = cw * 1.4;
+      const step = Math.min(3.2, 26 / Math.max(1, n - 1));
+      const span = 100 - cw - 8;
+      for (let i = 0; i < n; i++) {
+        const x = cw / 2 + 4 + (n === 1 ? span / 2 : (span * i) / (n - 1));
+        pos.push({ x, y: lift + ch / 2 + i * step, r: -6 });
+      }
+      height = lift + ch + (n - 1) * step + 3;
+      break;
+    }
+    case 'circulo': {
+      cw = n > 10 ? 8.5 : 9.5;
+      const ch = cw * 1.4;
+      const rx = 38;
+      const ry = Math.max(13, Math.min(20, n * 1.6));
+      const cy = lift + ch / 2 + ry;
+      for (let i = 0; i < n; i++) {
+        const t = (-90 + (360 * i) / n) * (Math.PI / 180);
+        pos.push({ x: 50 + rx * Math.cos(t), y: cy + ry * Math.sin(t), r: Math.cos(t) * 12 });
+      }
+      height = cy + ry + ch / 2 + 3;
+      break;
+    }
+    case 'monton': {
+      cw = 13;
+      const ch = cw * 1.4;
+      const step = Math.min(4.2, 56 / n);
+      const rand = rng(seed + n);
+      for (let i = 0; i < n; i++) {
+        pos.push({ x: 50 + (i - (n - 1) / 2) * step, y: lift + ch / 2 + 2 + (rand() - 0.5) * 3, r: (rand() - 0.5) * 12 });
+      }
+      height = lift + ch + 8;
+      break;
+    }
+    case 'desorden': {
+      cw = 10;
+      const ch = cw * 1.4;
+      const rand = rng(seed * 31 + n);
+      const h = 24;
+      for (let i = 0; i < n; i++) {
+        pos.push({ x: cw / 2 + 3 + rand() * (100 - cw - 6), y: lift + ch / 2 + rand() * h, r: (rand() - 0.5) * 50 });
+      }
+      height = lift + ch + h + 4;
+      break;
+    }
+  }
+  return { cw, ch: cw * 1.4, height, pos };
+}
+
+interface Props {
+  count: number;
+  back: string;
+  layout: Layout;
+  seed: number;
+  offer: number | null;
+  aim: number | null;
+  pickable?: boolean;
+  onAim?: (i: number | null) => void;
+  onPick?: (i: number) => void;
+  maxWidth?: number;
+}
+
+/** Los calcetines de alguien boca abajo, colocados según la forma que eligió. */
+export function BacksLayout({ count, back, layout, seed, offer, aim, pickable, onAim, onPick, maxWidth = 620 }: Props) {
+  const { cw, ch, height, pos } = computeLayout(layout, count, seed);
+  return (
+    <div className="backs-wrap" style={{ maxWidth }} onMouseLeave={() => onAim?.(null)}>
+      <div className="backs" style={{ height: `${height}cqw` }}>
+        {pos.map((p, i) => (
+          <CardBack
+            key={i}
+            back={back}
+            className={`${pickable ? 'pickable' : ''} ${aim === i ? 'targeted' : ''} ${offer === i ? 'offered' : ''}`}
+            style={{
+              position: 'absolute',
+              left: `${p.x - cw / 2}cqw`,
+              top: `${p.y - ch / 2}cqw`,
+              zIndex: aim === i ? 50 : i + 1,
+              ['--card-w' as string]: `${cw}cqw`,
+              ['--r' as string]: `${p.r}deg`,
+            }}
+            onMouseEnter={pickable ? () => onAim?.(i) : undefined}
+            onClick={pickable ? () => onPick?.(i) : undefined}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}

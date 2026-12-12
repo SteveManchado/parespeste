@@ -1,0 +1,942 @@
+import { PESTE_ID, SOCKS, getSock } from './socks';
+
+// ---------- Tipos ----------
+
+export type Phase = 'lobby' | 'prep' | 'turn' | 'over';
+export type Step = 'steal' | 'act';
+export type Dir = 1 | -1;
+
+/** Cómo le muestras tus calcetines (boca abajo) a quien te roba. */
+export type Layout = 'fila' | 'abanico' | 'escalera' | 'circulo' | 'monton' | 'desorden';
+export const LAYOUTS: Layout[] = ['fila', 'abanico', 'escalera', 'circulo', 'monton', 'desorden'];
+
+export interface Card {
+  id: string;
+  kind: string;
+}
+
+export interface Cosmetics {
+  back: string;
+  frame: string;
+  peste: string;
+}
+
+export interface Settings {
+  maxPlayers: number;
+  turnSeconds: number;
+  prepSeconds: number;
+  warnings: number;
+  isPublic: boolean;
+}
+
+export const DEFAULT_SETTINGS: Settings = {
+  maxPlayers: 6,
+  turnSeconds: 30,
+  prepSeconds: 60,
+  warnings: 1,
+  isPublic: true,
+};
+
+export const TURN_OPTIONS = [15, 20, 30, 45, 60];
+export const PREP_OPTIONS = [30, 45, 60, 90, 120];
+export const MIN_PLAYERS = 2;
+export const MAX_PLAYERS = 8;
+
+/** Cartas por jugador (siempre impar) y cuántos calcetines distintos se usan.
+ *  Siempre sobra 1 carta por jugador en la lavadora (mazo de restantes). */
+export const DECK_TABLE: Record<number, { hand: number; kinds: number }> = {
+  2: { hand: 13, kinds: 13 },
+  3: { hand: 13, kinds: 20 },
+  4: { hand: 11, kinds: 23 },
+  5: { hand: 11, kinds: 29 },
+  6: { hand: 9, kinds: 29 },
+  7: { hand: 7, kinds: 27 },
+  8: { hand: 7, kinds: 31 },
+};
+
+export interface PlayerInfo {
+  id: string;
+  name: string;
+  avatar: string;
+  cosmetics: Cosmetics;
+  bot?: boolean;
+  layout?: Layout;
+}
+
+export interface PlayerState extends PlayerInfo {
+  bot: boolean;
+  connected: boolean;
+  hand: Card[];
+  out: boolean;
+  left: boolean;
+  place: number | null;
+  ready: boolean;
+  warningsLeft: number;
+  pairs: number;
+  timeouts: number;
+  auto: boolean;
+  disconnectedAt: number | null;
+  layout: Layout;
+  layoutSeed: number;
+  offer: number | null;
+}
+
+export type GameEvent =
+  | { seq: number; type: 'start'; hand: number; pile: number }
+  | { seq: number; type: 'dice'; purpose: 'start' | 'dir'; rolls: { id: string; value: number }[]; winner: string | null }
+  | { seq: number; type: 'turn'; robber: string; victim: string }
+  | { seq: number; type: 'steal'; robber: string; victim: string; cardId: string; kind?: string; index: number }
+  | { seq: number; type: 'pair'; by: string; kind: string; auto?: boolean }
+  | { seq: number; type: 'draw'; by: string; cardId: string; kind?: string }
+  | { seq: number; type: 'warn'; to: string; reason: 'ready' | 'draw' | 'end' }
+  | { seq: number; type: 'out'; id: string; place: number }
+  | { seq: number; type: 'skip'; id: string }
+  | { seq: number; type: 'timeout'; id: string }
+  | { seq: number; type: 'leave'; id: string; name: string; given: number }
+  | { seq: number; type: 'over'; loser: string | null };
+
+type NoSeq<T> = T extends unknown ? Omit<T, 'seq'> : never;
+export type NewEvent = NoSeq<GameEvent>;
+
+export interface GameState {
+  code: string;
+  phase: Phase;
+  settings: Settings;
+  hostId: string | null;
+  players: PlayerState[];
+  spectators: PlayerState[];
+  pile: Card[];
+  dir: Dir;
+  robberId: string | null;
+  victimId: string | null;
+  step: Step;
+  stolen: { cardId: string; matched: boolean } | null;
+  drew: boolean;
+  drawnId: string | null;
+  aim: number | null;
+  deadline: number | null;
+  events: GameEvent[];
+  seq: number;
+  loserId: string | null;
+  nextPlace: number;
+  round: number;
+  lastPairs: string[];
+}
+
+export type Result = { ok: true } | { ok: false; error: string; warn?: boolean };
+
+const ok: Result = { ok: true };
+const fail = (error: string, warn = false): Result => ({ ok: false, error, warn });
+
+// ---------- Vista pública (lo que ve cada jugador) ----------
+
+export interface PublicPlayer {
+  id: string;
+  name: string;
+  avatar: string;
+  cosmetics: Cosmetics;
+  bot: boolean;
+  connected: boolean;
+  count: number;
+  out: boolean;
+  left: boolean;
+  place: number | null;
+  ready: boolean;
+  pairs: number;
+  auto: boolean;
+  layout: Layout;
+  layoutSeed: number;
+  offer: number | null;
+}
+
+export interface PublicView {
+  code: string;
+  phase: Phase;
+  step: Step;
+  you: string;
+  spectator: boolean;
+  hostId: string | null;
+  settings: Settings;
+  players: PublicPlayer[];
+  spectators: { id: string; name: string; avatar: string }[];
+  hand: Card[];
+  warningsLeft: number;
+  pileCount: number;
+  dir: Dir;
+  robberId: string | null;
+  victimId: string | null;
+  stolen: { cardId: string; matched: boolean } | null;
+  drew: boolean;
+  drawnId: string | null;
+  aim: number | null;
+  deadline: number | null;
+  events: GameEvent[];
+  loserId: string | null;
+  round: number;
+  lastPairs: string[];
+  deckSize: number;
+}
+
+// ---------- Utilidades ----------
+
+export function shuffle<T>(arr: T[], rand: () => number): T[] {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(rand() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+export function findPair(hand: Card[]): [Card, Card] | null {
+  const seen = new Map<string, Card>();
+  for (const c of hand) {
+    if (c.kind === PESTE_ID) continue;
+    const prev = seen.get(c.kind);
+    if (prev) return [prev, c];
+    seen.set(c.kind, c);
+  }
+  return null;
+}
+
+const BOT_NAMES = ['Pelusa', 'Tufito', 'Don Talón', 'Lavandina', 'Sr. Pelotitas', 'Calcetina', 'Bolita', 'Tío Hilo'];
+const BOT_AVATARS = ['🤖', '👾', '🦉', '🦔', '🐞', '🦦', '🐳', '🦕', '🐌', '🦀'];
+
+// ---------- Juego ----------
+
+export class Game {
+  s: GameState;
+  private rand: () => number;
+  private now: () => number;
+  private cardSeq = 0;
+
+  constructor(code: string, rand: () => number = Math.random, now: () => number = () => Date.now()) {
+    this.rand = rand;
+    this.now = now;
+    this.s = {
+      code,
+      phase: 'lobby',
+      settings: { ...DEFAULT_SETTINGS },
+      hostId: null,
+      players: [],
+      spectators: [],
+      pile: [],
+      dir: 1,
+      robberId: null,
+      victimId: null,
+      step: 'steal',
+      stolen: null,
+      drew: false,
+      drawnId: null,
+      aim: null,
+      deadline: null,
+      events: [],
+      seq: 0,
+      loserId: null,
+      nextPlace: 1,
+      round: 0,
+      lastPairs: [],
+    };
+  }
+
+  // ----- consultas -----
+
+  player(id: string | null): PlayerState | undefined {
+    if (!id) return undefined;
+    return this.s.players.find((p) => p.id === id);
+  }
+
+  member(id: string): PlayerState | undefined {
+    return this.player(id) ?? this.s.spectators.find((p) => p.id === id);
+  }
+
+  active(): PlayerState[] {
+    return this.s.players.filter((p) => p.hand.length > 0 && !p.left);
+  }
+
+  /** Siguiente jugador con cartas desde `fromId` en la dirección `d` (sin contarse a sí mismo). */
+  nextActive(fromId: string, d: Dir): PlayerState | null {
+    const ps = this.s.players;
+    const start = ps.findIndex((p) => p.id === fromId);
+    if (start < 0) return null;
+    for (let k = 1; k < ps.length; k++) {
+      const p = ps[(start + d * k + ps.length * k) % ps.length];
+      if (p.hand.length > 0 && !p.left) return p;
+    }
+    return null;
+  }
+
+  stolenHasPartner(p: PlayerState): boolean {
+    const st = this.s.stolen;
+    if (!st || st.matched) return false;
+    const card = p.hand.find((c) => c.id === st.cardId);
+    if (!card || card.kind === PESTE_ID) return false;
+    return p.hand.some((c) => c.id !== card.id && c.kind === card.kind);
+  }
+
+  mustDraw(): boolean {
+    return !!this.s.stolen && !this.s.stolen.matched && !this.s.drew && this.s.pile.length > 0;
+  }
+
+  // ----- eventos -----
+
+  private emit(ev: NewEvent) {
+    this.s.seq += 1;
+    this.s.events.push({ ...ev, seq: this.s.seq } as GameEvent);
+    if (this.s.events.length > 60) this.s.events.splice(0, this.s.events.length - 60);
+  }
+
+  // ----- sala -----
+
+  join(info: PlayerInfo): PlayerState {
+    const existing = this.member(info.id);
+    if (existing) {
+      existing.connected = true;
+      existing.disconnectedAt = null;
+      existing.name = info.name || existing.name;
+      existing.avatar = info.avatar || existing.avatar;
+      existing.cosmetics = info.cosmetics ?? existing.cosmetics;
+      if (info.layout && LAYOUTS.includes(info.layout)) existing.layout = info.layout;
+      if (existing.auto && !existing.bot) existing.auto = false;
+      existing.timeouts = 0;
+      if (!this.s.hostId) this.s.hostId = existing.id;
+      return existing;
+    }
+    const p: PlayerState = {
+      id: info.id,
+      name: (info.name || 'Jugador').slice(0, 16),
+      avatar: info.avatar || '🧦',
+      cosmetics: info.cosmetics,
+      bot: !!info.bot,
+      connected: true,
+      hand: [],
+      out: false,
+      left: false,
+      place: null,
+      ready: false,
+      warningsLeft: this.s.settings.warnings,
+      pairs: 0,
+      timeouts: 0,
+      auto: !!info.bot,
+      disconnectedAt: null,
+      layout: info.layout && LAYOUTS.includes(info.layout) ? info.layout : 'fila',
+      layoutSeed: 1,
+      offer: null,
+    };
+    if ((this.s.phase === 'lobby' || this.s.phase === 'over') && this.s.players.length < this.s.settings.maxPlayers) {
+      this.s.players.push(p);
+    } else {
+      this.s.spectators.push(p);
+    }
+    if (!this.s.hostId && !p.bot) this.s.hostId = p.id;
+    return p;
+  }
+
+  addBot(by: string): Result {
+    if (by !== this.s.hostId) return fail('Solo el anfitrión puede añadir bots.');
+    if (this.s.phase !== 'lobby' && this.s.phase !== 'over') return fail('Solo se pueden añadir bots entre rondas.');
+    if (this.s.players.length >= this.s.settings.maxPlayers) return fail('La sala está llena.');
+    const used = new Set(this.s.players.map((p) => p.name));
+    const free = BOT_NAMES.filter((n) => !used.has(`Bot ${n}`));
+    const idx = Math.floor(this.rand() * free.length);
+    const name = `Bot ${free[idx] ?? 'Pelusa'}`;
+    this.join({
+      id: `bot-${Math.floor(this.rand() * 1e9).toString(36)}`,
+      name,
+      avatar: shuffle([...BOT_AVATARS], this.rand).find((a) => !this.avatarTaken(a)) ?? '🤖',
+      layout: LAYOUTS[Math.floor(this.rand() * LAYOUTS.length)],
+      cosmetics: { back: 'cesto', frame: 'none', peste: 'clasica' },
+      bot: true,
+    });
+    return ok;
+  }
+
+  kick(by: string, id: string): Result {
+    if (by !== this.s.hostId) return fail('Solo el anfitrión puede sacar jugadores.');
+    if (id === by) return fail('No te puedes sacar a ti mismo.');
+    if (!this.member(id)) return fail('Ese jugador no está.');
+    this.leave(id);
+    return ok;
+  }
+
+  updateSettings(by: string, patch: Partial<Settings>): Result {
+    if (by !== this.s.hostId) return fail('Solo el anfitrión puede cambiar los ajustes.');
+    if (this.s.phase !== 'lobby' && this.s.phase !== 'over') return fail('No se pueden cambiar los ajustes en plena partida.');
+    const st = this.s.settings;
+    if (patch.maxPlayers !== undefined) {
+      const n = Math.max(MIN_PLAYERS, Math.min(MAX_PLAYERS, Math.round(patch.maxPlayers)));
+      st.maxPlayers = Math.max(n, this.s.phase === 'lobby' ? this.s.players.length : MIN_PLAYERS);
+    }
+    if (patch.turnSeconds !== undefined && TURN_OPTIONS.includes(patch.turnSeconds)) st.turnSeconds = patch.turnSeconds;
+    if (patch.prepSeconds !== undefined && PREP_OPTIONS.includes(patch.prepSeconds)) st.prepSeconds = patch.prepSeconds;
+    if (patch.warnings !== undefined) st.warnings = Math.max(0, Math.min(3, Math.round(patch.warnings)));
+    if (patch.isPublic !== undefined) st.isPublic = !!patch.isPublic;
+    return ok;
+  }
+
+  setConnected(id: string, connected: boolean) {
+    const p = this.member(id);
+    if (!p) return;
+    p.connected = connected;
+    p.disconnectedAt = connected ? null : this.now();
+    if (!connected && this.s.hostId === id) this.passHost(id);
+  }
+
+  private passHost(fromId: string) {
+    const next = [...this.s.players, ...this.s.spectators].find((p) => !p.bot && p.connected && !p.left && p.id !== fromId);
+    if (next) this.s.hostId = next.id;
+    else if (!this.member(fromId) || this.member(fromId)!.left) this.s.hostId = null;
+  }
+
+  /** Un jugador abandona la sala (o se agotó su tiempo de reconexión). */
+  leave(id: string) {
+    const spec = this.s.spectators.findIndex((p) => p.id === id);
+    if (spec >= 0) {
+      this.s.spectators.splice(spec, 1);
+      if (this.s.hostId === id) this.passHost(id);
+      return;
+    }
+    const p = this.player(id);
+    if (!p) return;
+
+    if (this.s.phase === 'lobby' || this.s.phase === 'over') {
+      this.s.players = this.s.players.filter((x) => x.id !== id);
+      if (this.s.hostId === id) this.passHost(id);
+      this.pruneBotsIfAlone();
+      return;
+    }
+
+    // En plena partida: se reparten sus cartas entre los activos.
+    const wasRobber = this.s.robberId === id;
+    const cards = p.hand.splice(0);
+    p.left = true;
+    p.connected = false;
+    p.out = true;
+    if (this.s.hostId === id) this.passHost(id);
+
+    const others = this.active();
+    if (others.length > 0 && cards.length > 0) {
+      const order: PlayerState[] = [];
+      let cur: PlayerState | null = this.nextActive(id, (-this.s.dir) as Dir);
+      while (cur && !order.includes(cur)) {
+        order.push(cur);
+        cur = this.nextActive(cur.id, (-this.s.dir) as Dir);
+      }
+      const received = new Map<string, Card[]>();
+      cards.forEach((c, i) => {
+        const to = order[i % order.length];
+        to.hand.push(c);
+        received.set(to.id, [...(received.get(to.id) ?? []), c]);
+      });
+      for (const [pid, got] of received) {
+        const r = this.player(pid)!;
+        for (const c of got) {
+          if (c.kind === PESTE_ID || !r.hand.includes(c)) continue;
+          const mate = r.hand.find((x) => x.id !== c.id && x.kind === c.kind);
+          if (mate) {
+            r.hand = r.hand.filter((x) => x.id !== c.id && x.id !== mate.id);
+            r.pairs += 1;
+            this.pushPair(c.kind);
+            this.emit({ type: 'pair', by: r.id, kind: c.kind, auto: true });
+          }
+        }
+      }
+    }
+    this.emit({ type: 'leave', id, name: p.name, given: cards.length });
+    for (const x of this.s.players) this.checkOut(x);
+
+    if (this.active().length <= 1) return this.finish();
+
+    if (this.s.phase === 'prep') {
+      this.maybeStartTurns();
+      return;
+    }
+    // fase de turnos
+    const robber = this.player(this.s.robberId);
+    if (wasRobber || !robber || robber.hand.length === 0) {
+      const next = this.nextActive(id === this.s.robberId ? id : this.s.robberId!, (-this.s.dir) as Dir);
+      if (!next) return this.finish();
+      this.beginTurn(next.id);
+      return;
+    }
+    if (this.s.step === 'steal') {
+      const victim = this.player(this.s.victimId);
+      if (!victim || victim.hand.length === 0 || victim.left) {
+        const nv = this.nextActive(robber.id, this.s.dir);
+        if (!nv) return this.finish();
+        this.s.victimId = nv.id;
+        this.s.aim = null;
+        this.emit({ type: 'turn', robber: robber.id, victim: nv.id });
+      }
+    }
+  }
+
+  private pruneBotsIfAlone() {
+    if (!this.s.players.some((p) => !p.bot) && !this.s.spectators.some((p) => !p.bot)) {
+      this.s.players = [];
+    }
+  }
+
+  // ----- inicio -----
+
+  start(by: string): Result {
+    if (by !== this.s.hostId) return fail('Solo el anfitrión puede empezar.');
+    if (this.s.phase !== 'lobby' && this.s.phase !== 'over') return fail('La partida ya está en curso.');
+
+    // limpiar jugadores que se fueron y sentar espectadores
+    this.s.players = this.s.players.filter((p) => !p.left);
+    while (this.s.spectators.length && this.s.players.length < this.s.settings.maxPlayers) {
+      this.s.players.push(this.s.spectators.shift()!);
+    }
+    const n = this.s.players.length;
+    if (n < MIN_PLAYERS) return fail('Se necesitan al menos 2 jugadores (puedes añadir bots).');
+    const cfg = DECK_TABLE[n];
+
+    const kinds = shuffle(SOCKS.map((s) => s.id), this.rand).slice(0, cfg.kinds);
+    const deck: Card[] = [];
+    for (const k of [...kinds, PESTE_ID]) {
+      deck.push(this.card(k), this.card(k));
+    }
+    shuffle(deck, this.rand);
+
+    for (const p of this.s.players) {
+      p.hand = deck.splice(0, cfg.hand);
+      p.out = false;
+      p.left = false;
+      p.place = null;
+      p.ready = false;
+      p.pairs = 0;
+      p.timeouts = 0;
+      p.auto = p.bot;
+      p.warningsLeft = this.s.settings.warnings;
+      p.offer = null;
+    }
+    this.s.pile = deck;
+    this.s.phase = 'prep';
+    this.s.round += 1;
+    this.s.loserId = null;
+    this.s.nextPlace = 1;
+    this.s.robberId = null;
+    this.s.victimId = null;
+    this.s.stolen = null;
+    this.s.drew = false;
+    this.s.drawnId = null;
+    this.s.aim = null;
+    this.s.lastPairs = [];
+    this.s.events = [];
+    this.s.deadline = this.now() + this.s.settings.prepSeconds * 1000;
+    this.emit({ type: 'start', hand: cfg.hand, pile: deck.length });
+    return ok;
+  }
+
+  private card(kind: string): Card {
+    this.cardSeq += 1;
+    return { id: `c${this.cardSeq.toString(36)}${Math.floor(this.rand() * 1296).toString(36)}`, kind };
+  }
+
+  ready(id: string, force = false): Result {
+    if (this.s.phase !== 'prep') return fail('Ahora no es la preparación.');
+    const p = this.player(id);
+    if (!p || p.left) return fail('No estás en la partida.');
+    if (p.ready) return ok;
+    if (!force && findPair(p.hand) && p.warningsLeft > 0) {
+      p.warningsLeft -= 1;
+      this.emit({ type: 'warn', to: id, reason: 'ready' });
+      return fail('¡Ojo! Todavía tienes al menos un par en tu cesto.', true);
+    }
+    p.ready = true;
+    this.maybeStartTurns();
+    return ok;
+  }
+
+  private maybeStartTurns() {
+    if (this.s.phase !== 'prep') return;
+    const pending = this.s.players.filter((p) => !p.left && !p.ready);
+    if (pending.length === 0) this.startTurns();
+  }
+
+  private roll(): number {
+    return 1 + Math.floor(this.rand() * 6);
+  }
+
+  /** Dados entre varios jugadores hasta que quede uno solo con el número mayor. */
+  private diceOff(ids: string[], purpose: 'start' | 'dir'): string {
+    let tied = ids;
+    while (tied.length > 1) {
+      const rolls = tied.map((id) => ({ id, value: this.roll() }));
+      const max = Math.max(...rolls.map((r) => r.value));
+      const top = rolls.filter((r) => r.value === max).map((r) => r.id);
+      this.emit({ type: 'dice', purpose, rolls, winner: top.length === 1 ? top[0] : null });
+      tied = top;
+    }
+    return tied[0];
+  }
+
+  private startTurns() {
+    for (const p of this.s.players) this.checkOut(p);
+    const act = this.active();
+    if (act.length <= 1) return this.finish();
+
+    // Empieza quien tiene menos cartas (dados si hay empate).
+    const min = Math.min(...act.map((p) => p.hand.length));
+    const lowest = act.filter((p) => p.hand.length === min).map((p) => p.id);
+    const starter = lowest.length === 1 ? lowest[0] : this.diceOff(lowest, 'start');
+
+    // Se le roba al vecino que tenga más cartas (dados si empatan).
+    const left = this.nextActive(starter, -1)!;
+    const right = this.nextActive(starter, 1)!;
+    let dir: Dir = 1;
+    if (left.id !== right.id) {
+      if (left.hand.length > right.hand.length) dir = -1;
+      else if (right.hand.length > left.hand.length) dir = 1;
+      else dir = this.diceOff([left.id, right.id], 'dir') === left.id ? -1 : 1;
+    }
+    this.s.dir = dir;
+    this.s.phase = 'turn';
+    this.beginTurn(starter);
+  }
+
+  private beginTurn(robberId: string) {
+    const victim = this.nextActive(robberId, this.s.dir);
+    if (!victim || victim.id === robberId) return this.finish();
+    this.s.robberId = robberId;
+    this.s.victimId = victim.id;
+    this.s.step = 'steal';
+    this.s.stolen = null;
+    this.s.drew = false;
+    this.s.drawnId = null;
+    this.s.aim = null;
+    this.s.deadline = this.now() + this.s.settings.turnSeconds * 1000;
+    this.emit({ type: 'turn', robber: robberId, victim: victim.id });
+  }
+
+  // ----- acciones -----
+
+  aimAt(id: string, index: number | null): Result {
+    if (this.s.phase !== 'turn' || this.s.step !== 'steal' || this.s.robberId !== id) return fail('');
+    this.s.aim = index;
+    return ok;
+  }
+
+  reorder(id: string, order: string[]): Result {
+    const p = this.player(id);
+    if (!p) return fail('No estás en la partida.');
+    if (order.length !== p.hand.length) return fail('Orden inválido.');
+    const map = new Map(p.hand.map((c) => [c.id, c]));
+    const next: Card[] = [];
+    for (const cid of order) {
+      const c = map.get(cid);
+      if (!c) return fail('Orden inválido.');
+      map.delete(cid);
+      next.push(c);
+    }
+    p.hand = next;
+    return ok;
+  }
+
+  shuffleHand(id: string): Result {
+    const p = this.player(id);
+    if (!p) return fail('No estás en la partida.');
+    shuffle(p.hand, this.rand);
+    p.layoutSeed += 1;
+    return ok;
+  }
+
+  /** ¿Alguien (distinto de `exceptId`) ya usa este ícono? */
+  avatarTaken(avatar: string, exceptId?: string): boolean {
+    return [...this.s.players, ...this.s.spectators].some((p) => p.id !== exceptId && !p.left && p.avatar === avatar);
+  }
+
+  setLayout(id: string, layout: Layout): Result {
+    const p = this.member(id);
+    if (!p) return fail('No estás en la sala.');
+    if (!LAYOUTS.includes(layout)) return fail('Forma desconocida.');
+    if (p.layout === layout) p.layoutSeed += 1; // repetir «desorden» vuelve a revolver
+    p.layout = layout;
+    return ok;
+  }
+
+  /** «Tentar»: levanta uno de tus calcetines para que el ladrón lo vea. */
+  offerCard(id: string, index: number | null): Result {
+    const p = this.player(id);
+    if (!p || p.hand.length === 0) return fail('No tienes calcetines.');
+    if (index === null || index < 0 || index >= p.hand.length) {
+      p.offer = null;
+      return ok;
+    }
+    p.offer = p.offer === Math.floor(index) ? null : Math.floor(index);
+    return ok;
+  }
+
+  steal(id: string, index: number): Result {
+    if (this.s.phase !== 'turn' || this.s.step !== 'steal') return fail('Ahora no se puede robar.');
+    if (this.s.robberId !== id) return fail('No es tu turno de robar.');
+    const robber = this.player(id)!;
+    const victim = this.player(this.s.victimId)!;
+    if (!victim || victim.hand.length === 0) return fail('No hay cartas que robar.');
+    const i = Math.max(0, Math.min(victim.hand.length - 1, Math.floor(index)));
+    const [card] = victim.hand.splice(i, 1);
+    robber.hand.push(card);
+    victim.offer = null;
+    victim.layoutSeed += 1;
+    this.s.stolen = { cardId: card.id, matched: false };
+    this.s.step = 'act';
+    this.s.aim = null;
+    this.s.deadline = this.now() + this.s.settings.turnSeconds * 1000;
+    this.emit({ type: 'steal', robber: id, victim: victim.id, cardId: card.id, kind: card.kind, index: i });
+    this.checkOut(victim);
+    return ok;
+  }
+
+  pair(id: string, a: string, b: string): Result {
+    const p = this.player(id);
+    if (!p || p.left) return fail('No estás en la partida.');
+    if (this.s.phase === 'turn') {
+      if (this.s.robberId !== id || this.s.step !== 'act') return fail('Solo puedes guardar pares en tu turno, después de robar.');
+    } else if (this.s.phase !== 'prep') {
+      return fail('Ahora no se pueden guardar pares.');
+    }
+    if (a === b) return fail('Elige dos calcetines distintos.');
+    const ca = p.hand.find((c) => c.id === a);
+    const cb = p.hand.find((c) => c.id === b);
+    if (!ca || !cb) return fail('Esos calcetines no están en tu cesto.');
+    if (ca.kind !== cb.kind) return fail('¡Esos no son pareja!');
+    if (ca.kind === PESTE_ID) return fail('¡La Peste no se puede guardar! Pásasela a alguien…');
+    p.hand = p.hand.filter((c) => c.id !== a && c.id !== b);
+    p.pairs += 1;
+    this.pushPair(ca.kind);
+    if (this.s.stolen && (this.s.stolen.cardId === a || this.s.stolen.cardId === b)) this.s.stolen.matched = true;
+    this.emit({ type: 'pair', by: id, kind: ca.kind });
+    this.checkOut(p);
+    if (this.s.phase === 'turn' && p.hand.length === 0) this.advance();
+    else if (this.s.phase === 'prep' && this.active().length <= 1) this.finish();
+    return ok;
+  }
+
+  private pushPair(kind: string) {
+    this.s.lastPairs.push(kind);
+    if (this.s.lastPairs.length > 12) this.s.lastPairs.shift();
+  }
+
+  draw(id: string, force = false): Result {
+    if (this.s.phase !== 'turn' || this.s.step !== 'act' || this.s.robberId !== id) return fail('Ahora no puedes sacar de la lavadora.');
+    if (this.s.drew) return fail('Ya sacaste un calcetín de la lavadora este turno.');
+    if (this.s.stolen?.matched) return fail('Ya hiciste par con el calcetín robado: no necesitas la lavadora.');
+    if (this.s.pile.length === 0) return fail('La lavadora está vacía.');
+    const p = this.player(id)!;
+    if (!force && this.stolenHasPartner(p) && p.warningsLeft > 0) {
+      p.warningsLeft -= 1;
+      this.emit({ type: 'warn', to: id, reason: 'draw' });
+      return fail('¡Ojo! El calcetín que robaste parece tener pareja en tu cesto.', true);
+    }
+    const card = this.s.pile.shift()!;
+    p.hand.push(card);
+    this.s.drew = true;
+    this.s.drawnId = card.id;
+    this.emit({ type: 'draw', by: id, cardId: card.id, kind: card.kind });
+    return ok;
+  }
+
+  endTurn(id: string, force = false): Result {
+    if (this.s.phase !== 'turn' || this.s.step !== 'act' || this.s.robberId !== id) return fail('No es tu turno.');
+    if (this.mustDraw()) return fail('Primero saca un calcetín de la lavadora (o haz par con el que robaste).');
+    const p = this.player(id)!;
+    if (!force && findPair(p.hand) && p.warningsLeft > 0) {
+      p.warningsLeft -= 1;
+      this.emit({ type: 'warn', to: id, reason: 'end' });
+      return fail('¡Ojo! Parece que aún tienes un par en tu cesto.', true);
+    }
+    this.advance();
+    return ok;
+  }
+
+  /** Pasa el turno: el que robó ahora es robado por su otro vecino. */
+  private advance() {
+    const r = this.player(this.s.robberId)!;
+    if (this.active().length <= 1) return this.finish();
+    if (r.hand.length === 0 || r.left) {
+      // El que robó salió: quien le iba a robar pierde su turno de robar y pasa a ser robado.
+      const e = this.nextActive(r.id, (-this.s.dir) as Dir)!;
+      this.emit({ type: 'skip', id: e.id });
+      const next = this.nextActive(e.id, (-this.s.dir) as Dir);
+      if (!next) return this.finish();
+      return this.beginTurn(next.id);
+    }
+    const next = this.nextActive(r.id, (-this.s.dir) as Dir);
+    if (!next) return this.finish();
+    this.beginTurn(next.id);
+  }
+
+  private checkOut(p: PlayerState) {
+    if (this.s.phase !== 'prep' && this.s.phase !== 'turn') return;
+    if (!p.out && !p.left && p.hand.length === 0) {
+      p.out = true;
+      p.place = this.s.nextPlace++;
+      this.emit({ type: 'out', id: p.id, place: p.place });
+    }
+  }
+
+  private finish() {
+    if (this.s.phase === 'over') return;
+    const last = this.active();
+    const loser = last.length === 1 ? last[0] : null;
+    if (loser) {
+      loser.place = this.s.nextPlace++;
+      this.s.loserId = loser.id;
+    }
+    this.s.phase = 'over';
+    this.s.deadline = null;
+    this.s.robberId = null;
+    this.s.victimId = null;
+    this.s.stolen = null;
+    this.emit({ type: 'over', loser: loser?.id ?? null });
+  }
+
+  // ----- reloj y jugadores automáticos -----
+
+  /** Llamar periódicamente. Aplica los tiempos límite. Devuelve true si cambió algo. */
+  tick(): boolean {
+    const now = this.now();
+    if (this.s.deadline === null || now < this.s.deadline) return false;
+    if (this.s.phase === 'prep') {
+      for (const p of this.s.players) if (!p.left) p.ready = true;
+      this.startTurns();
+      return true;
+    }
+    if (this.s.phase === 'turn') {
+      const p = this.player(this.s.robberId)!;
+      this.emit({ type: 'timeout', id: p.id });
+      if (!p.bot) {
+        p.timeouts += 1;
+        if (p.timeouts >= 2) p.auto = true;
+      }
+      if (this.s.step === 'steal') {
+        const v = this.player(this.s.victimId)!;
+        this.steal(p.id, Math.floor(this.rand() * v.hand.length));
+      }
+      if (this.s.phase === 'turn' && this.s.robberId === p.id) {
+        if (this.mustDraw()) this.draw(p.id, true);
+        this.endTurn(p.id, true);
+      }
+      return true;
+    }
+    return false;
+  }
+
+  /** Quién debe jugar automáticamente ahora (bots o jugadores ausentes). */
+  pendingAuto(): string[] {
+    if (this.s.phase === 'prep') return this.s.players.filter((p) => p.auto && !p.ready && !p.left).map((p) => p.id);
+    if (this.s.phase === 'turn') {
+      const r = this.player(this.s.robberId);
+      if (r?.auto) return [r.id];
+    }
+    return [];
+  }
+
+  /** Un paso de juego automático. Devuelve true si hizo algo. */
+  autoStep(id: string): boolean {
+    const p = this.player(id);
+    if (!p) return false;
+    if (this.s.phase === 'prep') {
+      if (p.ready) return false;
+      const pr = findPair(p.hand);
+      if (pr) return this.pair(id, pr[0].id, pr[1].id).ok;
+      return this.ready(id, true).ok;
+    }
+    if (this.s.phase !== 'turn' || this.s.robberId !== id) return false;
+    if (this.s.step === 'steal') {
+      const v = this.player(this.s.victimId)!;
+      return this.steal(id, Math.floor(this.rand() * v.hand.length)).ok;
+    }
+    const pr = findPair(p.hand);
+    if (pr) return this.pair(id, pr[0].id, pr[1].id).ok;
+    if (this.mustDraw()) return this.draw(id, true).ok;
+    return this.endTurn(id, true).ok;
+  }
+
+  /** Expulsa a quien lleva desconectado más de `graceMs`. */
+  expireDisconnected(graceMs: number): boolean {
+    const now = this.now();
+    let changed = false;
+    for (const p of [...this.s.players, ...this.s.spectators]) {
+      if (!p.bot && !p.connected && !p.left && p.disconnectedAt !== null && now - p.disconnectedAt >= graceMs) {
+        this.leave(p.id);
+        changed = true;
+      }
+    }
+    return changed;
+  }
+
+  nextWakeup(graceMs: number): number | null {
+    const times: number[] = [];
+    if (this.s.deadline !== null) times.push(this.s.deadline);
+    for (const p of [...this.s.players, ...this.s.spectators]) {
+      if (!p.bot && !p.connected && !p.left && p.disconnectedAt !== null) times.push(p.disconnectedAt + graceMs);
+    }
+    return times.length ? Math.min(...times) : null;
+  }
+
+  // ----- vista -----
+
+  viewFor(id: string): PublicView {
+    const s = this.s;
+    const me = this.player(id);
+    const isSpectator = !me;
+    const events = s.events.map((e) => {
+      if (e.type === 'steal' && e.robber !== id && e.victim !== id) {
+        const { kind: _k, ...rest } = e;
+        return rest as GameEvent;
+      }
+      if (e.type === 'draw' && e.by !== id) {
+        const { kind: _k, ...rest } = e;
+        return rest as GameEvent;
+      }
+      return e;
+    });
+    return {
+      code: s.code,
+      phase: s.phase,
+      step: s.step,
+      you: id,
+      spectator: isSpectator,
+      hostId: s.hostId,
+      settings: s.settings,
+      players: s.players.map((p) => ({
+        id: p.id,
+        name: p.name,
+        avatar: p.avatar,
+        cosmetics: p.cosmetics,
+        bot: p.bot,
+        connected: p.connected,
+        count: p.hand.length,
+        out: p.out,
+        left: p.left,
+        place: p.place,
+        ready: p.ready,
+        pairs: p.pairs,
+        auto: p.auto && !p.bot,
+        layout: p.layout,
+        layoutSeed: p.layoutSeed,
+        offer: p.offer !== null && p.offer < p.hand.length ? p.offer : null,
+      })),
+      spectators: s.spectators.map((p) => ({ id: p.id, name: p.name, avatar: p.avatar })),
+      hand: me ? me.hand : [],
+      warningsLeft: me ? me.warningsLeft : 0,
+      pileCount: s.pile.length,
+      dir: s.dir,
+      robberId: s.robberId,
+      victimId: s.victimId,
+      stolen: s.robberId === id ? s.stolen : null,
+      drew: s.drew,
+      drawnId: s.robberId === id ? s.drawnId : null,
+      aim: s.aim,
+      deadline: s.deadline,
+      events,
+      loserId: s.loserId,
+      round: s.round,
+      lastPairs: s.lastPairs,
+      deckSize: DECK_TABLE[Math.max(2, Math.min(8, s.players.length))]?.kinds ?? 0,
+    };
+  }
+}
+
+export { getSock };

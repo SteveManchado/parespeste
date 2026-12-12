@@ -1,0 +1,20 @@
+name = "parespeste-server"
+main = "src/index.ts"
+compatibility_date = "2025-09-01"
+compatibility_flags = ["nodejs_compat"]
+
+[[durable_objects.bindings]]
+name = "Room"
+class_name = "Room"
+
+[[durable_objects.bindings]]
+name = "RoomList"
+class_name = "RoomList"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Room", "RoomList"]
+
+[vars]
+# Orígenes permitidos para la API (separados por coma). Vacío = todos.
+ALLOWED_ORIGINS = ""

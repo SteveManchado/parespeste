@@ -1,0 +1,175 @@
+'use client';
+
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { useEffect, useRef } from 'react';
+import { PESTE_ID } from '@pp/engine';
+import { Sock, sockName } from './Sock';
+import { avatarEmoji, levelOf, useProfile } from '@/lib/profile';
+import { useSettings } from '@/lib/settings';
+
+export function Avatar({ emoji, frame = 'none', size = 48 }: { emoji: string; frame?: string; size?: number }) {
+  return (
+    <div className={`avatar f-${frame}`} style={{ ['--size' as string]: `${size}px` }}>
+      {emoji}
+    </div>
+  );
+}
+
+export function CardFace({
+  kind,
+  skin,
+  className = '',
+  onClick,
+  ...rest
+}: {
+  kind: string;
+  skin?: string;
+  className?: string;
+  onClick?: () => void;
+  ref?: React.Ref<HTMLDivElement>;
+} & React.HTMLAttributes<HTMLDivElement>) {
+  const settings = useSettings();
+  const peste = kind === PESTE_ID;
+  return (
+    <div className={`card ${peste ? `peste-card skin-${skin}` : ''} ${className}`} onClick={onClick} {...rest}>
+      <Sock kind={kind} skin={skin} />
+      {settings.showNames && <span className="label">{sockName(kind)}</span>}
+    </div>
+  );
+}
+
+export function CardBack({ back = 'cesto', className = '', ...rest }: { back?: string; className?: string } & React.HTMLAttributes<HTMLDivElement>) {
+  return <div className={`card back back-${back} ${className}`} {...rest} />;
+}
+
+export function Logo({ small }: { small?: boolean }) {
+  return (
+    <Link href="/" className="logo" style={small ? { fontSize: '1.2rem' } : undefined}>
+      <span style={{ display: 'inline-block', width: small ? 26 : 34 }}>
+        <Sock kind={PESTE_ID} />
+      </span>
+      <span>
+        Pares<b>Peste</b>
+      </span>
+    </Link>
+  );
+}
+
+const NAV = [
+  { href: '/', label: 'Jugar', icon: '🎮' },
+  { href: '/tienda', label: 'Tienda', icon: '🛍️' },
+  { href: '/cuenta', label: 'Perfil', icon: '🧦' },
+  { href: '/ajustes', label: 'Ajustes', icon: '⚙️' },
+  { href: '/reglas', label: 'Reglas', icon: '📖' },
+];
+
+export function TopNav() {
+  const path = usePathname();
+  const profile = useProfile();
+  const lvl = profile ? levelOf(profile.xp).level : 1;
+  return (
+    <>
+      <header className="topnav">
+        <Logo />
+        <nav>
+          {NAV.map((n) => (
+            <Link key={n.href} href={n.href} className={path === n.href ? 'on' : ''}>
+              {n.label}
+            </Link>
+          ))}
+        </nav>
+        <Link href="/cuenta" className="chip-profile" title="Tu perfil">
+          <Avatar emoji={avatarEmoji(profile)} frame={profile?.equipped.frame.split(':')[1]} size={32} />
+          <span>{profile?.name ?? '…'}</span>
+          <span className="tag butter">Nv {lvl}</span>
+        </Link>
+      </header>
+      <nav className="bottomnav">
+        {NAV.map((n) => (
+          <Link key={n.href} href={n.href} className={path === n.href ? 'on' : ''}>
+            <span>{n.icon}</span>
+            {n.label}
+          </Link>
+        ))}
+      </nav>
+    </>
+  );
+}
+
+export function Footer() {
+  return (
+    <footer className="footer">
+      <span>© {new Date().getFullYear()} ParesPeste</span>
+      <Link href="/reglas">Cómo jugar</Link>
+      <Link href="/privacidad">Privacidad</Link>
+      <Link href="/terminos">Términos</Link>
+      <Link href="/contacto">Contacto</Link>
+    </footer>
+  );
+}
+
+/** Espacio publicitario. Sin AdSense configurado muestra un recuadro (o nada en producción). */
+export function AdSlot({ slot, variant = 'banner' }: { slot?: string; variant?: 'banner' | 'rail' }) {
+  const client = process.env.NEXT_PUBLIC_ADSENSE_CLIENT;
+  const showPlaceholder = process.env.NEXT_PUBLIC_SHOW_AD_PLACEHOLDERS === '1';
+  const ref = useRef<HTMLModElement>(null);
+  useEffect(() => {
+    if (!client || !slot || !ref.current) return;
+    try {
+      ((window as unknown as { adsbygoogle: unknown[] }).adsbygoogle ||= []).push({});
+    } catch {
+      /* bloqueador de anuncios */
+    }
+  }, [client, slot]);
+
+  if (!client || !slot) {
+    if (!showPlaceholder) return null;
+    return (
+      <div className={`ad-slot ${variant}`}>
+        <div className="ad-placeholder">Espacio publicitario · {variant === 'rail' ? '300×250' : '728×90 / adaptable'}</div>
+      </div>
+    );
+  }
+  return (
+    <div className={`ad-slot ${variant}`}>
+      <ins
+        ref={ref}
+        className="adsbygoogle"
+        style={{ display: 'block' }}
+        data-ad-client={client}
+        data-ad-slot={slot}
+        data-ad-format={variant === 'rail' ? 'rectangle' : 'auto'}
+        data-full-width-responsive="true"
+      />
+    </div>
+  );
+}
+
+export function Switch({ on, onChange, label }: { on: boolean; onChange: (v: boolean) => void; label: string }) {
+  return <button type="button" aria-label={label} aria-pressed={on} className={`switch ${on ? 'on' : ''}`} onClick={() => onChange(!on)} />;
+}
+
+export function Seg<T extends string | number>({
+  options,
+  value,
+  onChange,
+  disabled,
+  format,
+}: {
+  options: T[];
+  value: T;
+  onChange: (v: T) => void;
+  disabled?: boolean;
+  format?: (v: T) => string;
+}) {
+  return (
+    <div className="seg">
+      {options.map((o) => (
+        <button key={String(o)} type="button" className={o === value ? 'on' : ''} disabled={disabled} onClick={() => onChange(o)}>
+          {format ? format(o) : String(o)}
+        </button>
+      ))}
+    </div>
+  );
+}

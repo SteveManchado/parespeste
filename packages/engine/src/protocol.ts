@@ -1,0 +1,61 @@
+import type { Cosmetics, Layout, PublicView, Phase, Settings } from './game';
+
+export type ClientMsg =
+  | { t: 'hello'; name: string; avatar: string; cosmetics: Cosmetics; layout?: Layout }
+  | { t: 'settings'; patch: Partial<Settings> }
+  | { t: 'addBot' }
+  | { t: 'kick'; id: string }
+  | { t: 'start' }
+  | { t: 'ready' }
+  | { t: 'steal'; index: number }
+  | { t: 'aim'; index: number | null }
+  | { t: 'pair'; a: string; b: string }
+  | { t: 'draw' }
+  | { t: 'end' }
+  | { t: 'reorder'; order: string[] }
+  | { t: 'shuffle' }
+  | { t: 'layout'; layout: Layout }
+  | { t: 'offer'; index: number | null }
+  | { t: 'chat'; text: string }
+  | { t: 'emote'; emote: string }
+  | { t: 'leave' };
+
+export interface ChatMsg {
+  id: number;
+  from: string;
+  name: string;
+  avatar: string;
+  text: string;
+  at: number;
+  system?: boolean;
+}
+
+export type ServerMsg =
+  | { t: 'state'; view: PublicView; serverNow: number }
+  | { t: 'chat'; msgs: ChatMsg[] }
+  | { t: 'error'; error: string; warn?: boolean }
+  | { t: 'emote'; from: string; emote: string }
+  | { t: 'peek'; room: RoomPeek }
+  | { t: 'joinError'; error: string };
+
+/** Lo que ve quien todavía no entró (para elegir nombre e ícono). */
+export interface RoomPeek {
+  phase: Phase;
+  players: number;
+  max: number;
+  taken: { avatar: string; name: string }[];
+}
+
+export const EMOTES = ['😂', '🤢', '😱', '😏', '🧦', '👏', '😭', '🔥'];
+/** Emotes que se desbloquean en la tienda (pack "Peste Total"). */
+export const PREMIUM_EMOTES = ['🤮', '💀', '👑', '🧼', '🦨', '🫠'];
+export const ALL_EMOTES = [...EMOTES, ...PREMIUM_EMOTES];
+
+export interface RoomSummary {
+  code: string;
+  host: string;
+  players: number;
+  max: number;
+  phase: string;
+  updatedAt: number;
+}

@@ -1,0 +1,186 @@
+'use client';
+
+import { useSyncExternalStore } from 'react';
+import { DEFAULT_EQUIPPED, ITEMS, getItem, type Equipped, type Item } from './cosmetics';
+
+// Perfil de invitado guardado en el navegador.
+// Cuando se active el login (ver README), este perfil se sube a la cuenta.
+
+export interface Profile {
+  secret: string; // identifica tu conexión; no se comparte con nadie
+  name: string;
+  xp: number;
+  pelusas: number;
+  owned: string[];
+  equipped: Equipped;
+  stats: { games: number; firsts: number; pestes: number; pairs: number };
+  rewarded: string[];
+  createdAt: number;
+}
+
+const KEY = 'pp_profile_v1';
+
+function uuid() {
+  if (typeof crypto !== 'undefined' && 'randomUUID' in crypto) return crypto.randomUUID();
+  return Math.random().toString(36).slice(2) + Date.now().toString(36);
+}
+
+const NAMES = ['Calcetín', 'Pelusa', 'Talón', 'Tobillo', 'Puntilla', 'Lavandín', 'Remiendo', 'Ovillo'];
+
+function fresh(): Profile {
+  return {
+    secret: uuid(),
+    name: `${NAMES[Math.floor(Math.random() * NAMES.length)]}${Math.floor(Math.random() * 90 + 10)}`,
+    xp: 0,
+    pelusas: 150,
+    owned: [],
+    equipped: { ...DEFAULT_EQUIPPED },
+    stats: { games: 0, firsts: 0, pestes: 0, pairs: 0 },
+    rewarded: [],
+    createdAt: Date.now(),
+  };
+}
+
+let cache: Profile | null = null;
+const listeners = new Set<() => void>();
+
+function load(): Profile {
+  if (cache) return cache;
+  if (typeof window === 'undefined') return fresh();
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (raw) {
+      const p = JSON.parse(raw) as Profile;
+      cache = { ...fresh(), ...p, equipped: { ...DEFAULT_EQUIPPED, ...p.equipped }, stats: { ...fresh().stats, ...p.stats } };
+      return cache;
+    }
+  } catch {
+    /* perfil corrupto: empezamos de nuevo */
+  }
+  cache = fresh();
+  localStorage.setItem(KEY, JSON.stringify(cache));
+  return cache;
+}
+
+function save(p: Profile) {
+  cache = p;
+  try {
+    localStorage.setItem(KEY, JSON.stringify(p));
+  } catch {
+    /* sin almacenamiento */
+  }
+  listeners.forEach((l) => l());
+}
+
+export function updateProfile(fn: (p: Profile) => Profile) {
+  save(fn(load()));
+}
+
+const SERVER_SNAPSHOT = null;
+export function useProfile(): Profile | null {
+  return useSyncExternalStore(
+    (cb) => {
+      listeners.add(cb);
+      const onStorage = (e: StorageEvent) => {
+        if (e.key === KEY) {
+          cache = null;
+          cb();
+        }
+      };
+      window.addEventListener('storage', onStorage);
+      return () => {
+        listeners.delete(cb);
+        window.removeEventListener('storage', onStorage);
+      };
+    },
+    () => load(),
+    () => SERVER_SNAPSHOT,
+  );
+}
+
+export function getProfile() {
+  return load();
+}
+
+// ---------- niveles ----------
+export function levelOf(xp: number) {
+  const level = Math.floor(Math.sqrt(xp / 120)) + 1;
+  const cur = (level - 1) ** 2 * 120;
+  const next = level ** 2 * 120;
+  return { level, progress: (xp - cur) / (next - cur), toNext: next - xp };
+}
+
+// ---------- propiedad de cosméticos ----------
+export function owns(p: Profile, item: Item) {
+  if (item.price.type === 'free') return true;
+  if (item.price.type === 'level') return levelOf(p.xp).level >= item.price.level;
+  return p.owned.includes(item.id);
+}
+
+export function buyWithPelusas(item: Item): { ok: boolean; error?: string } {
+  const p = load();
+  if (item.price.type !== 'pelusas') return { ok: false, error: 'Este objeto no se compra con pelusas.' };
+  if (owns(p, item)) return { ok: true };
+  if (p.pelusas < item.price.amount) return { ok: false, error: 'Te faltan pelusas. ¡Juega unas rondas más!' };
+  const amount = item.price.amount;
+  save({ ...p, pelusas: p.pelusas - amount, owned: [...p.owned, item.id] });
+  return { ok: true };
+}
+
+export function equip(item: Item) {
+  const p = load();
+  if (!owns(p, item) || item.category === 'emotes') return;
+  save({ ...p, equipped: { ...p.equipped, [item.category]: item.id } });
+}
+
+export function grantItems(ids: string[], pelusas = 0) {
+  const p = load();
+  const owned = Array.from(new Set([...p.owned, ...ids.filter((id) => ITEMS.some((i) => i.id === id))]));
+  save({ ...p, owned, pelusas: p.pelusas + pelusas });
+}
+
+export function equippedKey(p: Profile | null, cat: keyof Equipped): string {
+  const id = p?.equipped[cat] ?? DEFAULT_EQUIPPED[cat];
+  return getItem(id)?.key ?? DEFAULT_EQUIPPED[cat].split(':')[1];
+}
+
+export function avatarEmoji(p: Profile | null): string {
+  const id = p?.equipped.avatar ?? DEFAULT_EQUIPPED.avatar;
+  return getItem(id)?.emoji ?? '🧦';
+}
+
+// ---------- recompensas por partida ----------
+export interface Reward {
+  pelusas: number;
+  xp: number;
+}
+
+export function rewardFor(place: number | null, players: number, pairs: number, loser: boolean): Reward {
+  if (loser) return { pelusas: 10 + pairs * 3, xp: 25 + pairs * 2 };
+  const pos = place ?? players;
+  const bonus = Math.max(0, players - pos) * 12;
+  return { pelusas: 20 + bonus + pairs * 3 + (pos === 1 ? 25 : 0), xp: 40 + bonus + pairs * 2 };
+}
+
+export function claimReward(key: string, r: Reward, first: boolean, peste: boolean, pairs: number) {
+  const p = load();
+  if (p.rewarded.includes(key)) return false;
+  save({
+    ...p,
+    pelusas: p.pelusas + r.pelusas,
+    xp: p.xp + r.xp,
+    rewarded: [...p.rewarded.slice(-40), key],
+    stats: {
+      games: p.stats.games + 1,
+      firsts: p.stats.firsts + (first ? 1 : 0),
+      pestes: p.stats.pestes + (peste ? 1 : 0),
+      pairs: p.stats.pairs + pairs,
+    },
+  });
+  return true;
+}
+
+export function resetProfile() {
+  const p = fresh();
+  save(p);
+}

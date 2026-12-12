@@ -1,0 +1,137 @@
+import { describe, expect, it } from 'vitest';
+import { Game, DECK_TABLE, PESTE_ID, findPair } from './index';
+
+function rng(seed: number) {
+  let s = seed >>> 0;
+  return () => {
+    s = (s * 1664525 + 1013904223) >>> 0;
+    return s / 4294967296;
+  };
+}
+
+const cos = { back: 'cesto', frame: 'none', peste: 'clasica' };
+
+function setup(n: number, seed = 1) {
+  let t = 0;
+  const g = new Game('TEST', rng(seed), () => t);
+  for (let i = 0; i < n; i++) {
+    g.join({ id: `p${i}`, name: `P${i}`, avatar: '🧦', cosmetics: cos });
+    if (i === 0) g.updateSettings('p0', { maxPlayers: 8 });
+  }
+  return { g, advance: (ms: number) => (t += ms) };
+}
+
+function totalCards(g: Game) {
+  return g.s.players.reduce((a, p) => a + p.hand.length + p.pairs * 2, 0) + g.s.pile.length;
+}
+
+describe('reparto', () => {
+  for (let n = 2; n <= 8; n++) {
+    it(`reparte bien con ${n} jugadores`, () => {
+      const { g } = setup(n);
+      expect(g.start('p0').ok).toBe(true);
+      const cfg = DECK_TABLE[n];
+      for (const p of g.s.players) {
+        expect(p.hand.length).toBe(cfg.hand);
+        expect(p.hand.length % 2).toBe(1);
+      }
+      expect(g.s.pile.length).toBe(n);
+      expect(totalCards(g)).toBe((cfg.kinds + 1) * 2);
+    });
+  }
+});
+
+describe('partidas completas con jugadores automáticos', () => {
+  for (let seed = 1; seed <= 300; seed++) {
+    const n = 2 + (seed % 7);
+    it(`semilla ${seed} (${n} jugadores) termina y el perdedor tiene la Peste`, () => {
+      const { g } = setup(n, seed);
+      g.start('p0');
+      g.s.players.forEach((p) => (p.auto = true));
+      const total = totalCards(g);
+      let guard = 0;
+      while (g.s.phase !== 'over' && guard++ < 20000) {
+        const ids = g.pendingAuto();
+        expect(ids.length).toBeGreaterThan(0);
+        g.autoStep(ids[0]);
+        expect(totalCards(g)).toBe(total);
+      }
+      expect(g.s.phase).toBe('over');
+      const loser = g.player(g.s.loserId)!;
+      expect(loser).toBeTruthy();
+      // Las 2 Pestes quedan en el cesto del perdedor (o alguna sin salir de la lavadora).
+      const pestes = [...loser.hand, ...g.s.pile].filter((c) => c.kind === PESTE_ID).length;
+      expect(pestes).toBe(2);
+      const places = g.s.players.map((p) => p.place).sort();
+      expect(new Set(places).size).toBe(n);
+    });
+  }
+});
+
+describe('reglas de turno', () => {
+  it('el que robó es robado por su otro vecino (cadena)', () => {
+    const { g } = setup(5, 7);
+    g.start('p0');
+    g.s.players.forEach((p) => {
+      while (findPair(p.hand)) {
+        const pr = findPair(p.hand)!;
+        g.pair(p.id, pr[0].id, pr[1].id);
+      }
+      g.ready(p.id, true);
+    });
+    expect(g.s.phase).toBe('turn');
+    const robber = g.s.robberId!;
+    const victim = g.s.victimId!;
+    g.steal(robber, 0);
+    const pr = findPair(g.player(robber)!.hand);
+    if (pr) g.pair(robber, pr[0].id, pr[1].id);
+    if (g.mustDraw()) g.draw(robber, true);
+    g.endTurn(robber, true);
+    if (g.player(robber)!.hand.length > 0) {
+      expect(g.s.victimId).toBe(robber);
+      expect(g.s.robberId).not.toBe(victim);
+    }
+  });
+
+  it('avisa una sola vez si intentas pasar con pares', () => {
+    const { g } = setup(3, 3);
+    g.updateSettings('p0', { warnings: 1 });
+    g.start('p0');
+    const p = g.s.players.find((x) => findPair(x.hand))!;
+    const r1 = g.ready(p.id);
+    expect(r1.ok).toBe(false);
+    expect(p.warningsLeft).toBe(0);
+    const r2 = g.ready(p.id);
+    expect(r2.ok).toBe(true);
+  });
+
+  it('si el ladrón sale, quien le iba a robar pierde su turno', () => {
+    const { g } = setup(4, 11);
+    g.start('p0');
+    g.s.players.forEach((p) => g.ready(p.id, true));
+    // Forzamos: el ladrón tiene 1 carta y le roba su pareja.
+    const r = g.player(g.s.robberId)!;
+    const v = g.player(g.s.victimId)!;
+    const kind = v.hand.find((c) => c.kind !== PESTE_ID)!.kind;
+    r.hand = [{ id: 'x1', kind }];
+    v.hand = [...v.hand.filter((c) => c.kind !== kind), { id: 'x2', kind }];
+    g.steal(r.id, v.hand.length - 1);
+    g.pair(r.id, 'x1', 'x2');
+    expect(r.out).toBe(true);
+    const skipped = g.s.events.find((e) => e.type === 'skip');
+    expect(skipped).toBeTruthy();
+    // el que pierde su turno ahora es la víctima
+    expect(g.s.victimId).toBe((skipped as { id: string }).id);
+  });
+
+  it('si alguien abandona, sus cartas se reparten', () => {
+    const { g } = setup(4, 5);
+    g.start('p0');
+    g.s.players.forEach((p) => g.ready(p.id, true));
+    const total = totalCards(g);
+    const leaver = g.s.players[2];
+    g.leave(leaver.id);
+    expect(leaver.hand.length).toBe(0);
+    expect(totalCards(g)).toBe(total);
+  });
+});

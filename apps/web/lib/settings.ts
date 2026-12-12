@@ -1,0 +1,66 @@
+'use client';
+
+import { useSyncExternalStore } from 'react';
+import type { Layout } from '@pp/engine';
+
+export interface ClientSettings {
+  sound: boolean;
+  volume: number;
+  vibration: boolean;
+  reducedMotion: boolean;
+  showNames: boolean;
+  bigCards: boolean;
+  chatOn: boolean;
+  layout: Layout;
+}
+
+export const DEFAULT_CLIENT_SETTINGS: ClientSettings = {
+  sound: true,
+  volume: 0.6,
+  vibration: true,
+  reducedMotion: false,
+  showNames: true,
+  bigCards: false,
+  chatOn: true,
+  layout: 'fila',
+};
+
+const KEY = 'pp_settings_v1';
+let cache: ClientSettings | null = null;
+const listeners = new Set<() => void>();
+
+function load(): ClientSettings {
+  if (cache) return cache;
+  if (typeof window === 'undefined') return DEFAULT_CLIENT_SETTINGS;
+  try {
+    cache = { ...DEFAULT_CLIENT_SETTINGS, ...JSON.parse(localStorage.getItem(KEY) || '{}') };
+  } catch {
+    cache = { ...DEFAULT_CLIENT_SETTINGS };
+  }
+  return cache!;
+}
+
+export function getSettings() {
+  return load();
+}
+
+export function setSettings(patch: Partial<ClientSettings>) {
+  cache = { ...load(), ...patch };
+  try {
+    localStorage.setItem(KEY, JSON.stringify(cache));
+  } catch {
+    /* nada */
+  }
+  listeners.forEach((l) => l());
+}
+
+export function useSettings(): ClientSettings {
+  return useSyncExternalStore(
+    (cb) => {
+      listeners.add(cb);
+      return () => listeners.delete(cb);
+    },
+    () => load(),
+    () => DEFAULT_CLIENT_SETTINGS,
+  );
+}
