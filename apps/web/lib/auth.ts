@@ -5,6 +5,8 @@ import { createClient, type SupabaseClient, type User } from '@supabase/supabase
 import { SUPABASE_ANON_KEY, SUPABASE_URL } from './config';
 import { ITEMS, bundleItems } from './cosmetics';
 import { ADMIN_PASS, getProfile, onProfileSaved, replaceProfile, type Profile } from './profile';
+import { resolveLang } from './i18n';
+import { getSettings } from './settings';
 
 // Cuentas con Supabase. El perfil (nivel, pelusas, cosméticos…) se guarda en la tabla
 // `profiles` y las compras premium en `purchases` (solo el servidor de pagos puede escribirla).
@@ -131,7 +133,7 @@ const redirect = () => `${window.location.origin}/cuenta`;
 export async function signUp(email: string, password: string, name: string) {
   const sb = supa();
   if (!sb) return { error: 'off' };
-  const { data, error } = await sb.auth.signUp({ email, password, options: { emailRedirectTo: redirect(), data: { name } } });
+  const { data, error } = await sb.auth.signUp({ email, password, options: { emailRedirectTo: redirect(), data: { name, lang: resolveLang(getSettings().lang) } } });
   return { error: error?.message ?? null, needsConfirm: !data.session };
 }
 

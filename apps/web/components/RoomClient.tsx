@@ -706,8 +706,15 @@ function GameView({
       <div className="table-main">
         {/* asientos */}
         <div className="seats">
-          {seats.map((p) => (
-            <Seat key={p.id} p={p} view={view} fx={fx.filter((f) => f.from === p.id)} bubble={bubbles[p.id]} />
+          {seats.map((p, i) => (
+            <Seat
+              key={p.id}
+              p={p}
+              view={view}
+              fx={fx.filter((f) => f.from === p.id)}
+              bubble={bubbles[p.id]}
+              arc={seats.length <= 2 ? 1 : Math.sin((Math.PI * (i + 0.5)) / seats.length)}
+            />
           ))}
         </div>
 
@@ -1030,13 +1037,26 @@ function StatusLine({ t, robber, victim, stealing }: { t: T; robber: string | nu
   );
 }
 
-function Seat({ p, view, fx, bubble }: { p: PublicPlayer; view: PublicView; fx: { id: number; emote: string }[]; bubble?: { id: number; text: string } }) {
+function Seat({
+  p,
+  view,
+  fx,
+  bubble,
+  arc = 1,
+}: {
+  p: PublicPlayer;
+  view: PublicView;
+  fx: { id: number; emote: string }[];
+  bubble?: { id: number; text: string };
+  /** 0–1: altura en el arco alrededor de la mesa (en computador) */
+  arc?: number;
+}) {
   const t = useT();
   const isR = view.robberId === p.id;
   const isV = view.victimId === p.id;
   const cls = ['seat', isR ? 'robber' : '', isV ? 'victim' : '', p.out ? 'out' : '', p.id === view.you ? 'me' : ''].join(' ');
   return (
-    <div className={cls}>
+    <div className={cls} style={{ ['--arc' as string]: arc.toFixed(3) }}>
       {view.phase === 'turn' && isR && <span className="role">{t('🫳 Roba')}</span>}
       {view.phase === 'turn' && isV && <span className="role">{t('😬 Le roban')}</span>}
       {view.phase === 'prep' && p.ready && <span className="role">{t('✓ Listo')}</span>}
@@ -1162,8 +1182,13 @@ function Chat({ chat, send, view, autoFocus = false }: { chat: ChatMsg[]; send: 
   const [tab, setTab] = useState<'chat' | 'log'>('chat');
   const [text, setText] = useState('');
   const box = useRef<HTMLDivElement>(null);
+  const input = useRef<HTMLInputElement>(null);
   const t = useT();
   const name = (id: string) => view.players.find((p) => p.id === id)?.name ?? t('Alguien');
+  // Solo con teclado físico: en el celular, enfocar abre el teclado y hace saltar la página.
+  useEffect(() => {
+    if (autoFocus && window.matchMedia('(hover: hover) and (pointer: fine)').matches) input.current?.focus({ preventScroll: true });
+  }, [autoFocus]);
   useEffect(() => {
     box.current?.scrollTo({ top: box.current.scrollHeight });
   }, [chat.length, tab, view.events.length]);
@@ -1210,7 +1235,7 @@ function Chat({ chat, send, view, autoFocus = false }: { chat: ChatMsg[]; send: 
           setText('');
         }}
       >
-        <input value={text} maxLength={200} autoFocus={autoFocus} onChange={(e) => setText(e.target.value)} placeholder={t('Escribe algo…')} aria-label={t('Mensaje')} />
+        <input ref={input} value={text} maxLength={200} onChange={(e) => setText(e.target.value)} placeholder={t('Escribe algo…')} aria-label={t('Mensaje')} />
         <button className="btn small">{t('Enviar')}</button>
       </form>
     </div>
@@ -1440,6 +1465,19 @@ function ChatDock({ chat, send, view, paused = false }: { chat: ChatMsg[]; send:
       setPops([]);
     }
   }, [open, chat]);
+
+  // con el chat abierto la página de atrás no se mueve (y al cerrar sigue donde estaba)
+  useEffect(() => {
+    if (!sheet) return;
+    const y = window.scrollY;
+    const body = document.body.style;
+    const prev = { position: body.position, top: body.top, width: body.width };
+    Object.assign(body, { position: 'fixed', top: `-${y}px`, width: '100%' });
+    return () => {
+      Object.assign(body, prev);
+      window.scrollTo({ top: y, behavior: 'instant' });
+    };
+  }, [sheet]);
 
   const unread = chat.filter((m) => m.id > seenId && !m.system && m.from !== view.you).length;
 
