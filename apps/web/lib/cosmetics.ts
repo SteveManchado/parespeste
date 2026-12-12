@@ -56,6 +56,18 @@ export const ITEMS: Item[] = [
   it('avatar', 'zorrillo', 'Zorrillo', 'El rey de la peste', prem('peste-total'), '🦨'),
   it('avatar', 'flamenco', 'Flamenco', 'Elegancia en una pata', prem('fiesta'), '🦩'),
   it('avatar', 'pulpo', 'Pulpo', 'Ocho calcetines a la vez', prem('fiesta'), '🐙'),
+  it('avatar', 'pollito', 'Pollito', 'Recién salido del cascarón', pel(150), '🐥'),
+  it('avatar', 'pinguino', 'Pingüino', 'Siempre de etiqueta', pel(200), '🐧'),
+  it('avatar', 'hamster', 'Hámster', 'Guarda calcetines en los cachetes', pel(200), '🐹'),
+  it('avatar', 'tortuga', 'Tortuga', 'Lenta pero segura', pel(250), '🐢'),
+  it('avatar', 'erizo', 'Erizo', 'Suave por dentro', pel(300), '🦔'),
+  it('avatar', 'buho', 'Búho', 'Juega de noche', pel(350), '🦉'),
+  it('avatar', 'perezoso', 'Perezoso', 'Ya robará… mañana', pel(400), '🦥'),
+  it('avatar', 'ballena', 'Ballena', 'Lava a lo grande', pel(450), '🐳'),
+  it('avatar', 'cactus', 'Cactus', 'No lo abraces', pel(500), '🌵'),
+  it('avatar', 'fantasma', 'Fantasma', 'El calcetín perdido', pel(600), '👻'),
+  it('avatar', 'capibara', 'Capibara', 'Tranquilidad total', lvl(6), '🦫'),
+  it('avatar', 'ajolote', 'Ajolote', 'Sonríe siempre', lvl(12), '🦎'),
 
   // Dorsos (los ven los demás cuando te roban)
   it('back', 'cesto', 'Cesto de mimbre', 'El dorso clásico', free),
@@ -85,9 +97,10 @@ export const ITEMS: Item[] = [
   it('peste', 'clasica', 'Peste clásica', 'Verde y con moscas', free),
   it('peste', 'zombi', 'Peste zombi', 'No muere ni lavándola', pel(1200)),
   it('peste', 'radiactiva', 'Peste radiactiva', 'Brilla en la oscuridad', prem('peste-total')),
+  it('peste', 'dorada', 'Peste dorada', 'Apesta, pero con clase', lvl(15)),
 
   // Reacciones
-  it('emotes', 'basicas', 'Reacciones básicas', '😂 🤢 😱 😏 🧦 👏 😭 🔥', free),
+  it('emotes', 'basicas', 'Reacciones básicas', '😂 🤢 😱 😏 🧦 👏 😭 🔥 🪰 💞', free),
   it('emotes', 'peste-total', 'Pack Peste Total', '🤮 💀 👑 🧼 🦨 🫠', prem('peste-total')),
 ];
 

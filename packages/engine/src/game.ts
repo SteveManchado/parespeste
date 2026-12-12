@@ -205,7 +205,8 @@ export function findPair(hand: Card[]): [Card, Card] | null {
 }
 
 const BOT_NAMES = ['Pelusa', 'Tufito', 'Don Talón', 'Lavandina', 'Sr. Pelotitas', 'Calcetina', 'Bolita', 'Tío Hilo'];
-const BOT_AVATARS = ['🤖', '👾', '🦉', '🦔', '🐞', '🦦', '🐳', '🦕', '🐌', '🦀'];
+// Bots: animales con ilustración que no se venden como gratuitos.
+const BOT_AVATARS = ['🤖', '🦉', '🦔', '🐳', '🐧', '🐹', '🦥', '🐥', '🐢', '👽'];
 
 // ---------- Juego ----------
 

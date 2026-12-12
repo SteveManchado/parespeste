@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { itemsOf } from '@/lib/cosmetics';
 import { avatarEmoji, equip, owns, updateProfile, useProfile } from '@/lib/profile';
 import { sfx } from '@/lib/sound';
-import { Avatar } from './bits';
+import { Avatar, AvatarInline } from './bits';
 import { trServer, useT } from '@/lib/i18n';
 import { useAuth } from '@/lib/auth';
 
@@ -104,7 +104,7 @@ export function JoinModal({ code, taken, info, error, busy, mine, onJoin, onCanc
                   sfx.select();
                 }}
               >
-                {e}
+                <AvatarInline emoji={e} />
                 {by && <small>{by}</small>}
               </button>
             );

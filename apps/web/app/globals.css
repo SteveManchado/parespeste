@@ -2840,3 +2840,135 @@ a,
   position: absolute;
   --table-img: inherit;
 }
+
+/* ---------- Avatares, marcos y reacciones ilustrados ---------- */
+.avatar.has-art {
+  background: none;
+  border: 0;
+  font-size: 0;
+}
+.avatar-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  border-radius: 50%;
+  pointer-events: none;
+  user-select: none;
+  filter: drop-shadow(0 2px 2px rgba(59, 47, 74, 0.18));
+}
+.avatar.has-frame {
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+.avatar.has-frame::after {
+  content: none !important;
+}
+.frame-img {
+  position: absolute;
+  left: -20%;
+  top: -20%;
+  width: 140%;
+  height: 140%;
+  object-fit: contain;
+  pointer-events: none;
+  z-index: 1;
+}
+/* la corona tiene la joya arriba: el aro va abajo */
+.frame-img.fr-corona {
+  top: auto;
+  bottom: -20%;
+  height: auto;
+}
+.avatar.f-neon.has-frame {
+  background: none;
+}
+.avatar-inline {
+  width: 1.25em;
+  height: 1.25em;
+  vertical-align: -0.28em;
+  display: inline-block;
+}
+.avatar-pick button .avatar-inline {
+  width: 82%;
+  height: 82%;
+}
+
+.emote-img {
+  display: block;
+  width: 1em;
+  height: 1em;
+  object-fit: contain;
+  pointer-events: none;
+}
+.emote-bubble .emote-img {
+  width: 46px;
+  height: 46px;
+  filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.2));
+}
+.emote-bar button {
+  display: grid;
+  place-items: center;
+  padding: 4px;
+  transition: transform 0.15s;
+}
+.emote-bar button .emote-img {
+  width: 34px;
+  height: 34px;
+}
+.emote-preview {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  justify-content: center;
+  padding: 6px;
+}
+
+/* ---------- Dorsos ilustrados ---------- */
+.card.back[class*='back-'] {
+  background-color: transparent !important;
+  background-size: 100% 100% !important;
+  background-position: center !important;
+  background-repeat: no-repeat !important;
+  border: 0 !important;
+  border-radius: 9% / 6.5%;
+  box-shadow: 0 4px 0 rgba(59, 47, 74, 0.14);
+}
+.card.back[class*='back-']::after {
+  content: none !important;
+}
+.back-cesto {
+  background-image: url('/art/backs/cesto.webp') !important;
+}
+.back-cuadros {
+  background-image: url('/art/backs/cuadros.webp') !important;
+}
+.back-lunares {
+  background-image: url('/art/backs/lunares.webp') !important;
+}
+.back-galaxia {
+  background-image: url('/art/backs/galaxia.webp') !important;
+}
+.back-pixel {
+  background-image: url('/art/backs/pixel.webp') !important;
+}
+.back-arcoiris {
+  background-image: url('/art/backs/arcoiris.webp') !important;
+}
+.back-dorado {
+  background-image: url('/art/backs/dorado.webp') !important;
+  box-shadow: 0 0 10px rgba(243, 194, 77, 0.7), 0 4px 0 rgba(59, 47, 74, 0.14) !important;
+}
+/* Peste dorada */
+.card.peste-card.skin-dorada {
+  background: linear-gradient(160deg, #fff4cf, #f6d77a);
+  border-color: #d4a52a;
+  box-shadow: 0 0 12px rgba(243, 194, 77, 0.6), 0 4px 0 rgba(59, 47, 74, 0.14);
+}
+.card.peste-card.skin-radiactiva .sock {
+  filter: drop-shadow(0 0 8px rgba(212, 255, 58, 0.8));
+}
+
+.emote-preview .emote-img {
+  width: 30px;
+  height: 30px;
+}

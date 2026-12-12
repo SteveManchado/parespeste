@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { PESTE_ID } from '@pp/engine';
-import { AdSlot, Avatar, CardBack, CardFace, Footer, TopNav } from '@/components/bits';
+import { AdSlot, Avatar, CardBack, CardFace, Emote, Footer, TopNav } from '@/components/bits';
 import { BUNDLES, CATEGORY_LABEL, bundleItems, itemsOf, type Category, type Item } from '@/lib/cosmetics';
 import { buyWithPelusas, equip, levelOf, owns, useProfile } from '@/lib/profile';
 import { sfx } from '@/lib/sound';
@@ -29,7 +29,13 @@ function Preview({ item }: { item: Item }) {
     case 'peste':
       return <CardFace kind={PESTE_ID} skin={item.key} style={{ ['--card-w' as string]: '58px' }} />;
     case 'emotes':
-      return <span style={{ fontSize: '1.4rem', lineHeight: 1.4, padding: 6 }}>{item.desc}</span>;
+      return (
+        <span className="emote-preview">
+          {item.desc.split(' ').map((e) => (
+            <Emote key={e} e={e} size={30} />
+          ))}
+        </span>
+      );
   }
 }
 

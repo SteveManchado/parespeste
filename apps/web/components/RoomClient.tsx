@@ -25,7 +25,7 @@ import { setSettings, useSettings } from '@/lib/settings';
 import { buzz, sfx } from '@/lib/sound';
 import { Rich, trServer, useT, type T } from '@/lib/i18n';
 import { burst, confetti, flyPair, pulse } from '@/lib/fx';
-import { AdSlot, Avatar, LangPicker, Seg, Switch, ThemeToggle } from './bits';
+import { AdSlot, Avatar, AvatarInline, Emote, LangPicker, Seg, Switch, ThemeToggle } from './bits';
 import { Hand } from './Hand';
 import { BacksLayout, LAYOUT_INFO } from './BacksLayout';
 import { JoinModal } from './JoinModal';
@@ -425,7 +425,7 @@ function LobbyView({
                     .filter((f) => f.from === p.id)
                     .map((f) => (
                       <span key={f.id} className="emote-bubble">
-                        {f.emote}
+                        <Emote e={f.emote} />
                       </span>
                     ))}
                 </div>
@@ -888,7 +888,7 @@ function Seat({ p, view, fx }: { p: PublicPlayer; view: PublicView; fx: { id: nu
       {p.auto && p.connected && <span className="tag">{t('auto')}</span>}
       {fx.map((f) => (
         <span key={f.id} className="emote-bubble">
-          {f.emote}
+          <Emote e={f.emote} />
         </span>
       ))}
     </div>
@@ -933,7 +933,7 @@ function EmoteBar({ send }: { send: Send }) {
     <div className="emote-bar" style={{ marginTop: 8 }}>
       {[...EMOTES, ...premium].map((e) => (
         <button key={e} onClick={() => send({ t: 'emote', emote: e })} aria-label={t('Reacción {e}', { e })}>
-          {e}
+          <Emote e={e} />
         </button>
       ))}
     </div>
@@ -997,7 +997,7 @@ function Chat({ chat, send, view }: { chat: ChatMsg[]; send: Send; view: PublicV
                 ) : (
                   <>
                     <b>
-                      {m.avatar} {m.name}:
+                      <AvatarInline emoji={m.avatar} /> {m.name}:
                     </b>
                     {m.text}
                   </>

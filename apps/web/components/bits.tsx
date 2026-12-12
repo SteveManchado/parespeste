@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 import { useEffect, useRef } from 'react';
 import { getSock, PESTE_ID } from '@pp/engine';
 import { SOCK_TINT } from '@/lib/sockTint';
+import { AVATAR_ART, FRAME_ART, REACTION_ART } from '@/lib/art';
 import { Sock, sockName } from './Sock';
 import { avatarEmoji, levelOf, useProfile } from '@/lib/profile';
 import { setSettings, useSettings } from '@/lib/settings';
@@ -12,11 +13,30 @@ import { LANGS, resolveLang, useT } from '@/lib/i18n';
 import { useAuth } from '@/lib/auth';
 
 export function Avatar({ emoji, frame = 'none', size = 48 }: { emoji: string; frame?: string; size?: number }) {
+  const art = AVATAR_ART[emoji];
+  const framed = FRAME_ART.has(frame);
   return (
-    <div className={`avatar f-${frame}`} style={{ ['--size' as string]: `${size}px` }}>
-      {emoji}
+    <div className={`avatar f-${frame} ${art ? 'has-art' : ''} ${framed ? 'has-frame' : ''}`} style={{ ['--size' as string]: `${size}px` }}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      {art ? <img className="avatar-img" src={`/art/avatars/${art}.webp`} alt="" draggable={false} /> : emoji}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      {framed && <img className={`frame-img fr-${frame}`} src={`/art/frames/${frame}.webp`} alt="" draggable={false} />}
     </div>
   );
+}
+
+/** Avatar pequeño en línea (p. ej. en el chat). */
+export function AvatarInline({ emoji }: { emoji: string }) {
+  const art = AVATAR_ART[emoji];
+  // eslint-disable-next-line @next/next/no-img-element
+  return art ? <img className="avatar-inline" src={`/art/avatars/${art}.webp`} alt="" draggable={false} /> : <>{emoji}</>;
+}
+
+/** Reacción ilustrada (o el emoji si no tiene dibujo). */
+export function Emote({ e, size }: { e: string; size?: number }) {
+  const art = REACTION_ART[e];
+  // eslint-disable-next-line @next/next/no-img-element
+  return art ? <img className="emote-img" src={`/art/reactions/${art}.webp`} alt={e} width={size} height={size} draggable={false} /> : <>{e}</>;
 }
 
 export function CardFace({

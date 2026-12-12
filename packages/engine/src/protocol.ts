@@ -47,7 +47,7 @@ export interface RoomPeek {
   taken: { avatar: string; name: string }[];
 }
 
-export const EMOTES = ['😂', '🤢', '😱', '😏', '🧦', '👏', '😭', '🔥'];
+export const EMOTES = ['😂', '🤢', '😱', '😏', '🧦', '👏', '😭', '🔥', '🪰', '💞'];
 /** Emotes que se desbloquean en la tienda (pack "Peste Total"). */
 export const PREMIUM_EMOTES = ['🤮', '💀', '👑', '🧼', '🦨', '🫠'];
 export const ALL_EMOTES = [...EMOTES, ...PREMIUM_EMOTES];
