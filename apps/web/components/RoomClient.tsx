@@ -29,7 +29,7 @@ import { AdSlot, Avatar, LangPicker, Seg, Switch, ThemeToggle } from './bits';
 import { Hand } from './Hand';
 import { BacksLayout, LAYOUT_INFO } from './BacksLayout';
 import { JoinModal } from './JoinModal';
-import { Sock, sockName } from './Sock';
+import { Art, Sock, sockName } from './Sock';
 
 type Send = (m: ClientMsg) => void;
 interface Toast {
@@ -232,7 +232,7 @@ export function RoomClient({ code }: { code: string }) {
     return (
       <div className="table" data-table={equippedKey(profile, 'table')}>
         <div style={{ margin: 'auto', textAlign: 'center' }}>
-          <div className="spin-sock">🧦</div>
+          <Art name="fly-happy" size={120} className="bob" />
           <h2>{t('Entrando a la lavandería {code}…', { code })}</h2>
           <p className="muted">{room.connected ? t('Conectado, preparando la sala…') : t('Conectando con el servidor…')}</p>
           <Link href="/" className="btn ghost small">
@@ -690,7 +690,8 @@ function GameView({
               aria-label={t('Lavadora: sacar un calcetín')}
             >
               <span className="n">{view.pileCount}</span>
-              <span className="door">{view.pileCount ? '🧦' : '💨'}</span>
+              <Art name="washer" className="washer-art" />
+              {view.pileCount === 0 && <span className="empty-puff">💨</span>}
               <span className="lbl">{t('Lavadora')}</span>
             </button>
             <div className="drawer" title={t('Últimos pares guardados')}>
@@ -1069,8 +1070,17 @@ function Results({ view, reward, send, onClose }: { view: PublicView; reward: Re
     <div className="modal-backdrop">
       <div className="panel modal results">
         <div className="center">
-          <div style={{ width: 110, margin: '0 auto' }}>
-            <Sock kind={PESTE_ID} skin={equippedKey(profile, 'peste')} />
+          <div className="results-art">
+            {iLost ? (
+              <>
+                <Sock kind={PESTE_ID} skin={equippedKey(profile, 'peste')} />
+                <Art name="fly-laugh" className="results-fly" />
+              </>
+            ) : view.players.find((p) => p.id === view.you)?.place === 1 ? (
+              <Art name="trophy" />
+            ) : (
+              <Art name="fly-laugh" />
+            )}
           </div>
           <h2 style={{ fontSize: '1.8rem' }}>{iLost ? t('¡Te quedaste con La Peste! 🤢') : loser ? t('{name} se quedó con La Peste', { name: loser.name }) : t('¡Fin de la ronda!')}</h2>
         </div>

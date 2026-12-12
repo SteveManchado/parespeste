@@ -570,7 +570,7 @@ select:focus {
   transition: transform 0.15s, box-shadow 0.15s, border-color 0.15s;
   flex: none;
 }
-.card svg {
+.card .sock {
   width: 82%;
   height: auto;
 }
@@ -1029,7 +1029,7 @@ select:focus {
   align-content: flex-start;
   position: relative;
 }
-.drawer svg {
+.drawer .sock {
   width: 22px;
 }
 .drawer .lbl {
@@ -1673,7 +1673,7 @@ select:focus {
     min-height: 64px;
     max-width: 170px;
   }
-  .drawer svg {
+  .drawer .sock {
     width: 16px;
   }
   .my-area {
@@ -2385,4 +2385,140 @@ hr.soft {
   white-space: normal;
   line-height: 1.15;
   text-align: center;
+}
+
+/* ---------- Ilustraciones (public/art) ---------- */
+.sock,
+.art {
+  display: block;
+  height: auto;
+  max-width: 100%;
+  user-select: none;
+  -webkit-user-drag: none;
+  pointer-events: none;
+}
+.sock {
+  width: 100%;
+  filter: drop-shadow(0 2px 0 rgba(59, 47, 74, 0.12));
+}
+.card .sock {
+  width: 84%;
+  height: 76%;
+  object-fit: contain;
+  margin-bottom: 8%;
+}
+.drawer .sock {
+  width: 19px;
+  filter: none;
+}
+.logo .sock {
+  filter: none;
+}
+
+/* lavadora ilustrada */
+.washer {
+  width: 112px;
+  height: 128px;
+  background: none;
+  border: 0;
+  box-shadow: none;
+  padding: 0;
+  justify-content: flex-end;
+}
+.washer .washer-art {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 6px 6px rgba(59, 47, 74, 0.18));
+  transition: transform 0.2s, filter 0.2s;
+}
+.washer.can-draw {
+  border: 0;
+  box-shadow: none;
+}
+.washer.can-draw .washer-art {
+  filter: drop-shadow(0 0 10px rgba(79, 196, 166, 0.9)) drop-shadow(0 6px 6px rgba(59, 47, 74, 0.18));
+}
+.washer.can-draw:hover .washer-art {
+  transform: scale(1.05);
+}
+.washer .empty-puff {
+  position: absolute;
+  top: 46%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 1.4rem;
+}
+.washer .n {
+  z-index: 2;
+}
+@media (max-width: 640px) {
+  .washer {
+    width: 88px;
+    height: 100px;
+  }
+}
+
+/* portada */
+.hero-fly {
+  position: absolute;
+  right: 2%;
+  top: 30%;
+  width: 92px;
+  animation: fly-loop 6s ease-in-out infinite;
+  z-index: 2;
+}
+@keyframes fly-loop {
+  0%,
+  100% {
+    transform: translate(0, 0) rotate(-6deg);
+  }
+  25% {
+    transform: translate(-18px, -14px) rotate(4deg);
+  }
+  50% {
+    transform: translate(-30px, 6px) rotate(-3deg);
+  }
+  75% {
+    transform: translate(-8px, 12px) rotate(6deg);
+  }
+}
+.bob {
+  margin: 0 auto 6px;
+  animation: fly-loop 4s ease-in-out infinite;
+}
+.rooms-empty {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.rooms-empty .art {
+  flex: none;
+  opacity: 0.95;
+}
+
+/* resultados */
+.results-art {
+  position: relative;
+  width: 120px;
+  margin: 0 auto;
+}
+.results-art .results-fly {
+  position: absolute;
+  width: 62px;
+  right: -46px;
+  top: -10px;
+  animation: fly-loop 4s ease-in-out infinite;
+}
+
+[data-theme='night'] .sock,
+[data-theme='night'] .art {
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.35));
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-fly,
+  .bob,
+  .results-art .results-fly {
+    animation: none;
+  }
 }

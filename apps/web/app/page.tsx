@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import type { RoomSummary } from '@pp/engine';
 import { AdSlot, Footer, TopNav } from '@/components/bits';
-import { Sock } from '@/components/Sock';
+import { Art, Sock } from '@/components/Sock';
 import { apiUrl, newRoomCode, normalizeCode } from '@/lib/config';
 import { updateProfile, useProfile } from '@/lib/profile';
 import { Rich, useT } from '@/lib/i18n';
@@ -109,6 +109,9 @@ export default function Home() {
                 <Sock kind={s.k} />
               </div>
             ))}
+            <div className="hero-fly">
+              <Art name="fly-happy" />
+            </div>
           </div>
         </section>
 
@@ -125,7 +128,10 @@ export default function Home() {
             <div className="rooms-list">
               {rooms === null && <p className="muted">{t('Buscando lavanderías abiertas…')}</p>}
               {rooms?.length === 0 && (
-                <p className="muted">{t('No hay salas públicas ahora mismo. ¡Crea una y comparte el código! (Puedes jugar contra bots mientras llegan tus amigos)')}</p>
+                <div className="rooms-empty">
+                  <Art name="fly-sleep" size={110} />
+                  <p className="muted">{t('No hay salas públicas ahora mismo. ¡Crea una y comparte el código! (Puedes jugar contra bots mientras llegan tus amigos)')}</p>
+                </div>
               )}
               {rooms?.map((r) => (
                 <div className="room-row" key={r.code}>
