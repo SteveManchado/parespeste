@@ -1,5 +1,8 @@
-export const PARTY_HOST = process.env.NEXT_PUBLIC_PARTY_HOST || '127.0.0.1:1999';
-export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000';
+// Valores públicos (no son secretos): en producción ya vienen puestos y no hace falta
+// configurar variables en Vercel. Se pueden sobreescribir con NEXT_PUBLIC_PARTY_HOST / NEXT_PUBLIC_SITE_URL.
+const isProd = process.env.NODE_ENV === 'production';
+export const PARTY_HOST = process.env.NEXT_PUBLIC_PARTY_HOST || (isProd ? 'parespeste-salas.v3d1.com' : '127.0.0.1:1999');
+export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || (isProd ? 'https://parespeste.v3d1.com' : 'http://localhost:3000');
 export const GAME_NAME = 'ParesPeste';
 
 export function isLocalHost(host: string) {

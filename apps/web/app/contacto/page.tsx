@@ -19,7 +19,7 @@ export default function Contacto() {
               </a>
             </p>
           ) : (
-            <p className="muted">(Configura NEXT_PUBLIC_CONTACT_EMAIL para mostrar tu correo aquí).</p>
+            <p className="muted">Muy pronto pondremos aquí un correo de contacto. Mientras tanto, ¡nos vemos en las salas! 🧦</p>
           )}
         </article>
       </main>

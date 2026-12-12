@@ -1,6 +1,7 @@
+import { SITE_URL } from '@/lib/config';
 import type { MetadataRoute } from 'next';
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const site = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000';
+  const site = SITE_URL;
   return ['', '/reglas', '/tienda', '/privacidad', '/terminos', '/contacto'].map((p) => ({ url: `${site}${p}`, changeFrequency: 'weekly' }));
 }

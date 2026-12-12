@@ -3,6 +3,10 @@ main = "src/index.ts"
 compatibility_date = "2025-09-01"
 compatibility_flags = ["nodejs_compat"]
 
+# Dominio propio del servidor de salas (Cloudflare crea el DNS y el certificado)
+workers_dev = false
+routes = [{ pattern = "parespeste-salas.v3d1.com", custom_domain = true }]
+
 [[durable_objects.bindings]]
 name = "Room"
 class_name = "Room"
@@ -17,4 +21,4 @@ new_sqlite_classes = ["Room", "RoomList"]
 
 [vars]
 # Orígenes permitidos para la API (separados por coma). Vacío = todos.
-ALLOWED_ORIGINS = ""
+ALLOWED_ORIGINS = "https://parespeste.v3d1.com,https://pasapeste.v3d1.com"

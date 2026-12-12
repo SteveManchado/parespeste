@@ -1,3 +1,4 @@
+import { SITE_URL } from '@/lib/config';
 import type { Metadata, Viewport } from 'next';
 import Script from 'next/script';
 import { Fredoka, Nunito } from 'next/font/google';
@@ -7,7 +8,7 @@ import './globals.css';
 const fredoka = Fredoka({ subsets: ['latin'], variable: '--font-fredoka', weight: ['500', '600', '700'] });
 const nunito = Nunito({ subsets: ['latin'], variable: '--font-nunito', weight: ['600', '700', '800', '900'] });
 
-const site = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000';
+const site = SITE_URL;
 
 export const metadata: Metadata = {
   metadataBase: new URL(site),
