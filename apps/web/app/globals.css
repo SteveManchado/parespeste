@@ -4337,7 +4337,23 @@ a,
   flex-direction: column;
   align-items: center;
   gap: 10px;
-  max-width: 380px;
+  max-width: 440px;
+}
+/* durante la pausa se sigue chateando */
+.pause-modal .chat {
+  align-self: stretch;
+  min-height: 200px;
+  max-height: 42dvh;
+  margin-top: 4px;
+  text-align: left;
+}
+@media (max-height: 640px) {
+  .pause-modal .pause-icon {
+    display: none;
+  }
+  .pause-modal .pause-clock {
+    font-size: 2.2rem;
+  }
 }
 .pause-icon {
   font-size: 3rem;

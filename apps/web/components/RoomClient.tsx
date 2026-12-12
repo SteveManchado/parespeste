@@ -346,10 +346,10 @@ export function RoomClient({ code }: { code: string }) {
         <LobbyView view={view} send={send} fx={allFx} bubbles={bubbles} onEditMe={() => setEditing(true)} />
       )}
 
-      {settings.chatOn && <ChatDock chat={room.chat} send={send} view={view} />}
+      {settings.chatOn && <ChatDock chat={room.chat} send={send} view={view} paused={!!view.pause && inGame} />}
 
       {view.startAt !== null && !inGame && <Countdown view={view} send={send} serverNow={room.serverNow} />}
-      {view.pause && inGame && <PauseOverlay view={view} send={send} serverNow={room.serverNow} />}
+      {view.pause && inGame && <PauseOverlay view={view} send={send} serverNow={room.serverNow} chat={settings.chatOn ? room.chat : null} />}
 
       {editing && (
         <JoinModal
@@ -1395,9 +1395,11 @@ function Results({ view, reward, send, onClose }: { view: PublicView; reward: Re
 // ======================================================================
 // Chat en burbuja: botón flotante con mensajes sin leer y avisos con sonido
 
-function ChatDock({ chat, send, view }: { chat: ChatMsg[]; send: Send; view: PublicView }) {
+/** `paused`: el chat se muestra dentro del aviso de pausa, así que aquí no se anuncia nada. */
+function ChatDock({ chat, send, view, paused = false }: { chat: ChatMsg[]; send: Send; view: PublicView; paused?: boolean }) {
   const t = useT();
-  const [open, setOpen] = useState(false);
+  const [sheet, setOpen] = useState(false);
+  const open = sheet || paused;
   const [pops, setPops] = useState<ChatMsg[]>([]);
   const [seenId, setSeenId] = useState(0);
   const lastId = useRef<number | null>(null);
@@ -1439,6 +1441,7 @@ function ChatDock({ chat, send, view }: { chat: ChatMsg[]; send: Send; view: Pub
 
   const unread = chat.filter((m) => m.id > seenId && !m.system && m.from !== view.you).length;
 
+  if (paused) return null;
   return (
     <>
       {!open && pops.length > 0 && (
@@ -1570,7 +1573,7 @@ function PauseButton({ me, send }: { me: PublicPlayer; send: Send }) {
 }
 
 /** El juego está detenido: lo ven todos; quien pausó (o el anfitrión) puede reanudar. */
-function PauseOverlay({ view, send, serverNow }: { view: PublicView; send: Send; serverNow: () => number }) {
+function PauseOverlay({ view, send, serverNow, chat }: { view: PublicView; send: Send; serverNow: () => number; chat: ChatMsg[] | null }) {
   useTicker(250);
   const t = useT();
   const pz = view.pause!;
@@ -1592,6 +1595,7 @@ function PauseOverlay({ view, send, serverNow }: { view: PublicView; send: Send;
             {t('▶ Reanudar')}
           </button>
         )}
+        {chat && <Chat chat={chat} send={send} view={view} />}
       </div>
     </div>
   );
