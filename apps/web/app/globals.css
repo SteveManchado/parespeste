@@ -2972,3 +2972,97 @@ a,
   width: 30px;
   height: 30px;
 }
+
+/* ---------- Contraste: miniaturas, notificaciones y paneles sobre la mesa ---------- */
+/* dorsos en miniatura bajo cada jugador: la ilustración se ajusta a la carta */
+.mini-fan {
+  height: 24px;
+  align-items: flex-end;
+}
+.mini-fan .mini {
+  width: 16px;
+  height: 22px;
+  margin-left: -8px;
+  border: 0;
+  border-radius: 3px;
+  box-shadow: -1px 1px 2px rgba(0, 0, 0, 0.18) !important;
+}
+.mini[class*='back-'] {
+  background-color: transparent !important;
+  background-size: 100% 100% !important;
+  background-position: center !important;
+  background-repeat: no-repeat !important;
+}
+
+/* notificaciones: siempre fondo oscuro sólido y letra blanca, de día y de noche */
+.toast {
+  background: #3b2f4a;
+  color: #fff;
+  border: 2px solid rgba(255, 255, 255, 0.14);
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.25);
+}
+.toast.warn {
+  background: #d4523f;
+}
+.toast.good {
+  background: #23876f;
+}
+[data-theme='night'] .toast {
+  background: #4a3d66;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+}
+[data-theme='night'] .toast.warn {
+  background: #c8473a;
+}
+[data-theme='night'] .toast.good {
+  background: #1f7a64;
+}
+
+/* asientos: panel casi opaco del tema, así se leen sobre cualquier mesa */
+.seat,
+.table[data-table='noche'] .seat,
+.table[data-table='neon'] .seat {
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  color: var(--ink);
+  border-color: color-mix(in srgb, var(--ink) 10%, transparent);
+}
+.seat .count,
+.seat .name {
+  color: var(--ink);
+}
+/* panel de mi zona y ayuda: siempre con la tinta del tema */
+.my-area,
+.my-area .hint,
+.free-hint,
+.layout-picker .lbl {
+  color: var(--ink);
+}
+.my-area {
+  background: color-mix(in srgb, var(--surface) 90%, transparent);
+}
+
+/* letra blanca solo sobre fondos oscuros fijos (no cambian con el tema) */
+.washer .n {
+  background: #3b2f4a;
+  color: #fff;
+  border: 2px solid #fff;
+}
+.seat .role {
+  background: #23876f;
+  color: #fff;
+}
+.seat.victim .role {
+  background: #d4523f;
+}
+.timer.low {
+  background: #d4523f;
+  color: #fff;
+}
+.aim-tag {
+  background: #d4523f;
+  border-color: #d4523f;
+}
+.modal-x:hover {
+  background: #d4523f;
+  color: #fff;
+}
