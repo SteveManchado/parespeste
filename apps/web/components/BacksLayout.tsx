@@ -141,13 +141,16 @@ interface Props {
   aim: number | null;
   free?: (FreePos | null)[] | null;
   pickable?: boolean;
+  /** Etiqueta sobre el calcetín al que se apunta / el ofrecido. */
+  aimLabel?: string;
+  offerLabel?: string;
   onAim?: (i: number | null) => void;
   onPick?: (i: number) => void;
   maxWidth?: number;
 }
 
 /** Los calcetines de alguien boca abajo, colocados según la forma que eligió. */
-export function BacksLayout({ count, back, layout, seed, offer, aim, free, pickable, onAim, onPick, maxWidth = 620 }: Props) {
+export function BacksLayout({ count, back, layout, seed, offer, aim, free, pickable, aimLabel, offerLabel, onAim, onPick, maxWidth = 620 }: Props) {
   const { cw, ch, height, pos } = computeLayout(layout, count, seed, free);
   return (
     <div className="backs-wrap" style={{ maxWidth }} onMouseLeave={() => onAim?.(null)}>
@@ -167,7 +170,13 @@ export function BacksLayout({ count, back, layout, seed, offer, aim, free, picka
             }}
             onMouseEnter={pickable ? () => onAim?.(i) : undefined}
             onClick={pickable ? () => onPick?.(i) : undefined}
-          />
+          >
+            {aim === i && aimLabel ? (
+              <span className="card-tag aim-tag">{aimLabel}</span>
+            ) : offer === i && offerLabel ? (
+              <span className="card-tag offer-tag">{offerLabel}</span>
+            ) : null}
+          </CardBack>
         ))}
       </div>
     </div>

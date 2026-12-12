@@ -24,7 +24,7 @@ import { getItem } from '@/lib/cosmetics';
 import { setSettings, useSettings } from '@/lib/settings';
 import { buzz, sfx } from '@/lib/sound';
 import { Rich, trServer, useT, type T } from '@/lib/i18n';
-import { burst, confetti } from '@/lib/fx';
+import { burst, confetti, flyPair, pulse } from '@/lib/fx';
 import { AdSlot, Avatar, LangPicker, Seg, Switch, ThemeToggle } from './bits';
 import { Hand } from './Hand';
 import { BacksLayout, LAYOUT_INFO } from './BacksLayout';
@@ -137,8 +137,8 @@ export function RoomClient({ code }: { code: string }) {
         case 'pair': {
           if (e.by === me) {
             sfx.pair();
-            burst('.drawer', ['✨', '🧦', '⭐', '💫'], 16);
-          }
+            buzz(25);
+          } else pulse('.drawer');
           const id = Math.random();
           setFx((f) => [...f, { id, from: e.by, emote: '✨' }]);
           setTimeout(() => setFx((f) => f.filter((x) => x.id !== id)), 1600);
@@ -562,6 +562,9 @@ function GameView({
     setSelected((s) => s.filter((id) => view.hand.some((c) => c.id === id)));
   }, [view.hand]);
 
+  const selKind = selected.length === 1 ? view.hand.find((c) => c.id === selected[0])?.kind : undefined;
+  const twinKind = settings.pairHelp && canPair && selKind && selKind !== PESTE_ID ? selKind : null;
+
   const arrange = useCallback((pos: Record<string, [number, number]>) => send({ t: 'arrange', pos }), [send]);
 
   const shake = (ids: string[]) => {
@@ -583,6 +586,7 @@ function GameView({
     if (selected.includes(c.id)) return setSelected(selected.filter((x) => x !== c.id));
     if (selected.length === 0) {
       sfx.select();
+      buzz(8);
       return setSelected([c.id]);
     }
     const a = view.hand.find((x) => x.id === selected[0]);
@@ -593,6 +597,7 @@ function GameView({
       setSelected([]);
       return;
     }
+    flyPair(a.id, c.id);
     send({ t: 'pair', a: a.id, b: c.id });
     setSelected([]);
   };
@@ -664,6 +669,8 @@ function GameView({
                 seed={victim.layoutSeed}
                 offer={victim.offer}
                 aim={view.aim}
+                aimLabel={isRobber ? (window.matchMedia('(hover: hover)').matches ? t('🎯 Clic para robar') : t('🎯 Toca otra vez')) : t('🎯 {name} apunta', { name: robber?.name })}
+                offerLabel={isRobber ? t('🎣 {name} te lo ofrece', { name: victim.name }) : t('🎣 Ofrecido')}
                 free={victim.free}
                 pickable={isRobber}
                 onAim={(i) => isRobber && send({ t: 'aim', index: i })}
@@ -726,6 +733,9 @@ function GameView({
               shaking={shaking}
               targetIndex={isVictim && view.step === 'steal' ? view.aim : null}
               offerIndex={me.offer}
+              twinKind={twinKind}
+              targetLabel={t('👀 {name} apunta aquí', { name: robber?.name })}
+              offering={isVictim && view.step === 'steal'}
               canSelect={canPair}
               onTap={tapCard}
               onReorder={(order) => send({ t: 'reorder', order })}
@@ -1069,6 +1079,9 @@ function Results({ view, reward, send, onClose }: { view: PublicView; reward: Re
   return (
     <div className="modal-backdrop">
       <div className="panel modal results">
+        <button type="button" className="modal-x" onClick={onClose} aria-label={t('Cerrar')}>
+          ✕
+        </button>
         <div className="center">
           <div className="results-art">
             {iLost ? (

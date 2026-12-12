@@ -19,6 +19,12 @@ interface Props {
   free?: boolean;
   /** Tapados: se ven al pasar el ratón o al mantenerlos pulsados. */
   cover?: boolean;
+  /** Tipo del calcetín elegido: su pareja brilla. */
+  twinKind?: string | null;
+  /** Texto sobre el calcetín al que apunta quien te roba. */
+  targetLabel?: string;
+  /** Estás eligiendo qué calcetín ofrecer al ladrón. */
+  offering?: boolean;
   onTap: (card: Card) => void;
   onReorder: (order: string[]) => void;
   onArrange?: (pos: Record<string, FreePos>) => void;
@@ -45,7 +51,7 @@ function freeSpot(taken: FreePos[], i: number): FreePos {
 }
 
 /** Tu cesto: toca para elegir, arrastra para reordenar (o para colocar libremente). */
-export function Hand({ cards, skin, back, selected, fresh, shaking, targetIndex, offerIndex = null, canSelect, free = false, cover = false, onTap, onReorder, onArrange }: Props) {
+export function Hand({ cards, skin, back, selected, fresh, shaking, targetIndex, offerIndex = null, canSelect, free = false, cover = false, twinKind = null, targetLabel, offering = false, onTap, onReorder, onArrange }: Props) {
   const t = useT();
   const [order, setOrder] = useState<Card[]>(cards);
   const refs = useRef(new Map<string, HTMLDivElement>());
@@ -171,7 +177,7 @@ export function Hand({ cards, skin, back, selected, fresh, shaking, targetIndex,
   return (
     <div
       ref={board}
-      className={`hand ${free ? 'free' : ''} ${cover ? 'covered' : ''}`}
+      className={`hand ${free ? 'free' : ''} ${cover ? 'covered' : ''} ${offering ? 'offering' : ''}`}
       onPointerMove={onMove}
       onPointerUp={onUp}
       onPointerCancel={endDrag}
@@ -189,6 +195,7 @@ export function Hand({ cards, skin, back, selected, fresh, shaking, targetIndex,
           targetIndex === i ? 'targeted' : '',
           offerIndex === i && targetIndex !== i ? 'offered' : '',
           isDrag ? 'dragging' : '',
+          twinKind && c.kind === twinKind && !selected.includes(c.id) ? 'twin' : '',
           hidden ? 'hidden-face' : '',
         ].join(' ');
         const p = positions?.[c.id];
@@ -200,8 +207,15 @@ export function Hand({ cards, skin, back, selected, fresh, shaking, targetIndex,
           style.zIndex = isDrag ? 60 : i + 1;
         }
         if (isDrag) style.transform = `translate(${dragPos!.dx}px, ${dragPos!.dy}px) scale(1.08) rotate(${Math.max(-8, Math.min(8, dragPos!.dx / 12))}deg)`;
+        const tag =
+          targetIndex === i ? (
+            <span className="card-tag aim-tag">{targetLabel ?? '🎯'}</span>
+          ) : offerIndex === i ? (
+            <span className="card-tag offer-tag">{t('🎣 Ofrecido')}</span>
+          ) : null;
         const common = {
           className: cls,
+          'data-id': c.id,
           ref: (el: HTMLDivElement | null) => {
             if (el) refs.current.set(c.id, el);
             else refs.current.delete(c.id);
@@ -211,7 +225,15 @@ export function Hand({ cards, skin, back, selected, fresh, shaking, targetIndex,
           onPointerLeave: (e: React.PointerEvent) => cover && e.pointerType === 'mouse' && !drag.current && setPeek(null),
           style,
         };
-        return hidden ? <CardBack key={c.id} back={back} {...common} /> : <CardFace key={c.id} kind={c.kind} skin={skin} {...common} />;
+        return hidden ? (
+          <CardBack key={c.id} back={back} {...common}>
+            {tag}
+          </CardBack>
+        ) : (
+          <CardFace key={c.id} kind={c.kind} skin={skin} {...common}>
+            {tag}
+          </CardFace>
+        );
       })}
     </div>
   );

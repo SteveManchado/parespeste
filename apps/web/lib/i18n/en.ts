@@ -491,4 +491,12 @@ export const EN: Record<string, string> = {
   "alguien": "someone",
   "desconectado": "disconnected",
   "ausente": "away",
+  "🎣 Ofrecido": "🎣 Offered",
+  "👀 {name} apunta aquí": "👀 {name} is aiming here",
+  "🎯 Clic para robar": "🎯 Click to steal",
+  "🎯 Toca otra vez": "🎯 Tap again",
+  "🎯 {name} apunta": "🎯 {name} is aiming",
+  "🎣 {name} te lo ofrece": "🎣 {name} offers you this one",
+  "Ayuda para encontrar pares": "Pair-finding help",
+  "Al tocar un calcetín, su pareja en tu cesto brilla": "When you tap a sock, its twin in your basket glows",
 };

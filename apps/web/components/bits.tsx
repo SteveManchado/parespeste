@@ -3,7 +3,8 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef } from 'react';
-import { PESTE_ID } from '@pp/engine';
+import { getSock, PESTE_ID } from '@pp/engine';
+import { SOCK_TINT } from '@/lib/sockTint';
 import { Sock, sockName } from './Sock';
 import { avatarEmoji, levelOf, useProfile } from '@/lib/profile';
 import { setSettings, useSettings } from '@/lib/settings';
@@ -34,10 +35,19 @@ export function CardFace({
   const settings = useSettings();
   const t = useT();
   const peste = kind === PESTE_ID;
+  const s = getSock(kind);
+  const { style, children, ...other } = rest;
   return (
-    <div className={`card ${peste ? `peste-card skin-${skin}` : ''} ${className}`} onClick={onClick} {...rest}>
+    <div
+      className={`card face ${peste ? `peste-card skin-${skin}` : ''} ${className}`}
+      onClick={onClick}
+      data-kind={kind}
+      style={{ ['--sock' as string]: SOCK_TINT[kind] ?? s.base, ...style }}
+      {...other}
+    >
       <Sock kind={kind} skin={skin} />
       {settings.showNames && <span className="label">{t(sockName(kind))}</span>}
+      {children}
     </div>
   );
 }

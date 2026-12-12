@@ -22,6 +22,8 @@ export const metadata: Metadata = {
     type: 'website',
   },
   icons: { icon: '/icon.svg' },
+  appleWebApp: { capable: true, title: 'ParesPeste', statusBarStyle: 'default' },
+  formatDetection: { telephone: false },
 };
 
 export const viewport: Viewport = {
@@ -29,6 +31,7 @@ export const viewport: Viewport = {
   initialScale: 1,
   themeColor: '#fff6ea',
   colorScheme: 'light dark',
+  viewportFit: 'cover',
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

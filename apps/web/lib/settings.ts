@@ -14,6 +14,8 @@ export interface ClientSettings {
   layout: Layout;
   /** Tapar tus calcetines (se ven al mantenerlos pulsados o al pasar el ratón). */
   cover: boolean;
+  /** Al tocar un calcetín, la pareja que tienes brilla. */
+  pairHelp: boolean;
   /** Idioma: 'auto' usa el del navegador. */
   lang: 'auto' | 'es' | 'en' | 'fr';
   /** Tema: día, noche o el del sistema. */
@@ -30,6 +32,7 @@ export const DEFAULT_CLIENT_SETTINGS: ClientSettings = {
   chatOn: true,
   layout: 'fila',
   cover: false,
+  pairHelp: true,
   lang: 'auto',
   theme: 'auto',
 };

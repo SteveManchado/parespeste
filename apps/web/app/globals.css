@@ -2522,3 +2522,226 @@ hr.soft {
     animation: none;
   }
 }
+
+/* ---------- Cartas de color (cada calcetín tiñe su carta) ---------- */
+.card.face:not(.peste-card) {
+  --tint-a: color-mix(in srgb, var(--sock) 34%, #fffdf8);
+  --tint-b: color-mix(in srgb, var(--sock) 72%, #fffdf8);
+  background:
+    radial-gradient(120% 70% at 50% 0%, rgba(255, 255, 255, 0.75), transparent 60%),
+    linear-gradient(165deg, var(--tint-a), var(--tint-b));
+  border-color: color-mix(in srgb, var(--sock) 70%, #3b2f4a);
+  border-width: 3px;
+}
+.card.face .sock {
+  filter: saturate(1.35) contrast(1.04) drop-shadow(0 2px 0 rgba(59, 47, 74, 0.15));
+}
+[data-theme='night'] .card.face:not(.peste-card) {
+  --tint-a: color-mix(in srgb, var(--sock) 38%, #2a2340);
+  --tint-b: color-mix(in srgb, var(--sock) 62%, #2a2340);
+  border-color: color-mix(in srgb, var(--sock) 80%, #fff);
+}
+.card.face .label {
+  left: 4px;
+  right: 4px;
+  bottom: 4px;
+  border-radius: 999px;
+  padding: 1px 4px;
+  background: rgba(255, 255, 255, 0.82);
+  color: #3b2f4a;
+}
+.card.peste-card .label {
+  bottom: 4px;
+}
+
+/* su pareja brilla */
+.card.twin {
+  border-color: #fff;
+  translate: 0 -6px;
+  animation: twin-glow 1s ease-in-out infinite;
+  z-index: 5;
+}
+@keyframes twin-glow {
+  0%,
+  100% {
+    box-shadow: 0 0 0 4px var(--sock), 0 0 18px 6px color-mix(in srgb, var(--sock) 80%, transparent), 0 4px 0 rgba(59, 47, 74, 0.14);
+  }
+  50% {
+    box-shadow: 0 0 0 4px #fff, 0 0 0 8px var(--sock), 0 0 30px 12px color-mix(in srgb, var(--sock) 90%, transparent), 0 4px 0 rgba(59, 47, 74, 0.14);
+  }
+}
+.card.twin::before {
+  content: '✨';
+  position: absolute;
+  top: -12px;
+  left: -8px;
+  font-size: 1.05rem;
+  animation: twin-spark 1s ease-in-out infinite;
+}
+@keyframes twin-spark {
+  50% {
+    transform: scale(1.3) rotate(15deg);
+  }
+}
+.reduced .card.twin {
+  animation: none;
+  box-shadow: 0 0 0 4px var(--sock), 0 0 16px 6px color-mix(in srgb, var(--sock) 70%, transparent);
+}
+
+/* etiquetas: «apunta aquí», «ofrecido» */
+.card-tag {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 6px);
+  transform: translateX(-50%) rotate(calc(var(--r, 0deg) * -1));
+  white-space: nowrap;
+  font-size: 0.72rem;
+  font-weight: 900;
+  padding: 3px 9px;
+  border-radius: 999px;
+  color: #fff;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.15);
+  z-index: 70;
+  pointer-events: none;
+  animation: tag-bob 1s ease-in-out infinite;
+}
+.card-tag::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  translate: -50% -1px;
+  border: 6px solid transparent;
+  border-top-color: inherit;
+}
+.aim-tag {
+  background: var(--coral);
+  border-color: var(--coral);
+}
+.offer-tag {
+  background: var(--butter-d);
+  border-color: var(--butter-d);
+  color: #3b2f4a;
+}
+.card-tag::after {
+  border-top-color: currentColor;
+}
+.aim-tag::after {
+  border-top-color: var(--coral);
+}
+.offer-tag::after {
+  border-top-color: var(--butter-d);
+}
+@keyframes tag-bob {
+  50% {
+    translate: 0 -3px;
+  }
+}
+.backs .card-tag {
+  font-size: max(0.62rem, 2.2cqw);
+}
+.hand .card.offered::after {
+  content: none;
+}
+.backs .card.offered {
+  animation: offer-pulse 1.1s ease-in-out infinite;
+}
+@keyframes offer-pulse {
+  50% {
+    box-shadow: 0 0 0 1.4cqw rgba(255, 211, 110, 0.35), 0 4px 0 rgba(59, 47, 74, 0.14);
+  }
+}
+/* cuando te roban, tu cesto invita a ofrecer */
+.hand.offering {
+  outline: 2px dashed color-mix(in srgb, var(--butter-d) 70%, transparent);
+  outline-offset: 6px;
+  border-radius: 16px;
+}
+.hand.offering .card {
+  cursor: pointer;
+}
+
+/* par volando al cajón */
+.fx-card {
+  pointer-events: none;
+  box-shadow: 0 10px 24px rgba(59, 47, 74, 0.3) !important;
+  will-change: transform;
+}
+.drawer.got {
+  animation: drawer-got 0.6s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+@keyframes drawer-got {
+  40% {
+    transform: scale(1.1);
+    box-shadow: 0 0 0 6px rgba(79, 196, 166, 0.35);
+  }
+}
+
+/* X para cerrar ventanas */
+.modal {
+  position: relative;
+}
+.modal-x {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 0;
+  background: var(--glass-3);
+  color: var(--ink);
+  font-size: 1.05rem;
+  font-weight: 900;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  z-index: 2;
+  transition: transform 0.15s, background 0.15s;
+}
+.modal-x:hover {
+  background: var(--coral);
+  color: #fff;
+  transform: rotate(90deg);
+}
+
+/* ---------- Sensación de app ---------- */
+html,
+body {
+  overscroll-behavior-y: none;
+}
+button,
+a,
+.card,
+.washer {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.btn:active,
+.washer:active,
+.modal-x:active,
+.chip:active {
+  transform: scale(0.95);
+}
+.table,
+.seats,
+.hand,
+.piles,
+.btn {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+@media (display-mode: standalone) {
+  .topnav {
+    padding-top: env(safe-area-inset-top);
+  }
+  .table-top {
+    padding-top: calc(8px + env(safe-area-inset-top));
+  }
+}
+
+/* las etiquetas sobresalen del dorso */
+.card.back {
+  overflow: visible;
+}
