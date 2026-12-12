@@ -1,33 +1,60 @@
 'use client';
 
 import { Footer, Seg, Switch, TopNav } from '@/components/bits';
-import { setSettings, useSettings } from '@/lib/settings';
+import { setSettings, useSettings, type ClientSettings } from '@/lib/settings';
+import { LANGS, useT } from '@/lib/i18n';
 import { sfx } from '@/lib/sound';
 
 export default function Ajustes() {
   const s = useSettings();
-  const rows: { label: string; help: string; on: boolean; key: keyof typeof s }[] = [
-    { label: 'Sonidos', help: 'Efectos al robar, guardar pares y en tu turno.', on: s.sound, key: 'sound' },
-    { label: 'Vibración', help: 'En el celular, vibra cuando te toca o te roban.', on: s.vibration, key: 'vibration' },
-    { label: 'Nombres en los calcetines', help: 'Muestra el nombre debajo de cada calcetín.', on: s.showNames, key: 'showNames' },
-    { label: 'Cartas grandes', help: 'Calcetines más grandes, ideal para pantallas pequeñas o mejor lectura.', on: s.bigCards, key: 'bigCards' },
-    { label: 'Menos animaciones', help: 'Reduce movimientos y efectos.', on: s.reducedMotion, key: 'reducedMotion' },
-    { label: 'Botón de chat en partida', help: 'En el celular, muestra el botón flotante del chat.', on: s.chatOn, key: 'chatOn' },
+  const t = useT();
+  const rows: { label: string; help: string; on: boolean; key: keyof ClientSettings }[] = [
+    { label: 'Sonidos', help: 'Efectos al robar, guardar pares y en tu turno', on: s.sound, key: 'sound' },
+    { label: 'Vibración', help: 'En el celular, vibra cuando te toca o te roban', on: s.vibration, key: 'vibration' },
+    { label: 'Nombres en los calcetines', help: 'Muestra el nombre debajo de cada calcetín', on: s.showNames, key: 'showNames' },
+    { label: 'Cartas grandes', help: 'Calcetines más grandes, ideal para pantallas pequeñas o mejor lectura', on: s.bigCards, key: 'bigCards' },
+    { label: 'Tapar mis calcetines', help: 'Se ven solo al pasar el ratón o al mantenerlos pulsados. Útil si alguien mira tu pantalla', on: s.cover, key: 'cover' },
+    { label: 'Menos animaciones', help: 'Reduce movimientos y efectos', on: s.reducedMotion, key: 'reducedMotion' },
+    { label: 'Botón de chat en partida', help: 'En el celular, muestra el botón flotante del chat', on: s.chatOn, key: 'chatOn' },
   ];
   return (
     <>
       <TopNav />
       <main className="shell" style={{ maxWidth: 720 }}>
-        <h1 style={{ fontSize: '2.2rem' }}>⚙️ Ajustes</h1>
+        <h1 className="page-title">{t('⚙️ Ajustes')}</h1>
         <div className="panel">
+          <div className="setting-row">
+            <label>
+              {t('Idioma')}
+              <small>{t('Cambia el idioma de todo el juego')}</small>
+            </label>
+            <Seg
+              options={['auto', ...LANGS.map((l) => l.id)] as ClientSettings['lang'][]}
+              value={s.lang}
+              format={(v) => (v === 'auto' ? t('Auto') : `${LANGS.find((l) => l.id === v)!.flag} ${LANGS.find((l) => l.id === v)!.label}`)}
+              onChange={(v) => setSettings({ lang: v })}
+            />
+          </div>
+          <div className="setting-row">
+            <label>
+              {t('Tema')}
+              <small>{t('Día, noche o el mismo que tu sistema')}</small>
+            </label>
+            <Seg
+              options={['auto', 'day', 'night'] as ClientSettings['theme'][]}
+              value={s.theme}
+              format={(v) => (v === 'auto' ? t('Auto') : v === 'day' ? t('☀️ Día') : t('🌙 Noche'))}
+              onChange={(v) => setSettings({ theme: v })}
+            />
+          </div>
           {rows.map((r) => (
             <div className="setting-row" key={r.key}>
               <label>
-                {r.label}
-                <small>{r.help}</small>
+                {t(r.label)}
+                <small>{t(r.help)}</small>
               </label>
               <Switch
-                label={r.label}
+                label={t(r.label)}
                 on={r.on}
                 onChange={(v) => {
                   setSettings({ [r.key]: v });
@@ -38,7 +65,8 @@ export default function Ajustes() {
           ))}
           <div className="setting-row">
             <label>
-              Volumen<small>Para los efectos de sonido.</small>
+              {t('Volumen')}
+              <small>{t('Para los efectos de sonido')}</small>
             </label>
             <Seg
               options={[0.2, 0.4, 0.6, 0.8, 1]}
@@ -51,7 +79,7 @@ export default function Ajustes() {
             />
           </div>
         </div>
-        <p className="muted">Los ajustes de la sala (tiempo por turno, avisos, jugadores…) los cambia el anfitrión dentro de cada sala.</p>
+        <p className="muted">{t('Los ajustes de la sala (tiempo por turno, avisos, jugadores…) los cambia el anfitrión dentro de cada sala')}</p>
       </main>
       <Footer />
     </>

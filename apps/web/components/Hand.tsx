@@ -1,28 +1,59 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
-import type { Card } from '@pp/engine';
-import { CardFace } from './bits';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import type { Card, FreePos } from '@pp/engine';
+import { CardBack, CardFace } from './bits';
+import { useT } from '@/lib/i18n';
 
 interface Props {
   cards: Card[];
   skin: string;
+  back: string;
   selected: string[];
   fresh: Set<string>;
   shaking: Set<string>;
   targetIndex: number | null;
   offerIndex?: number | null;
   canSelect: boolean;
+  /** Forma «libre»: los calcetines se mueven a cualquier sitio de tu zona. */
+  free?: boolean;
+  /** Tapados: se ven al pasar el ratón o al mantenerlos pulsados. */
+  cover?: boolean;
   onTap: (card: Card) => void;
   onReorder: (order: string[]) => void;
+  onArrange?: (pos: Record<string, FreePos>) => void;
 }
 
-/** Tu cesto: toca para elegir, arrastra para reordenar. */
-export function Hand({ cards, skin, selected, fresh, shaking, targetIndex, offerIndex = null, canSelect, onTap, onReorder }: Props) {
+// Recuerda dónde dejaste cada calcetín aunque se vuelva a pintar la mesa.
+const memory = new Map<string, FreePos>();
+
+function freeSpot(taken: FreePos[], i: number): FreePos {
+  // busca el hueco más alejado de los demás en una rejilla
+  let best: FreePos = [((i * 0.37) % 1) * 0.9 + 0.05, 0.5];
+  let bestD = -1;
+  for (let gy = 0; gy <= 4; gy++) {
+    for (let gx = 0; gx <= 9; gx++) {
+      const c: FreePos = [gx / 9, 0.1 + (gy / 4) * 0.8];
+      const d = taken.length ? Math.min(...taken.map((p) => Math.hypot((p[0] - c[0]) * 2.4, p[1] - c[1]))) : 1;
+      if (d > bestD + 1e-6) {
+        bestD = d;
+        best = c;
+      }
+    }
+  }
+  return best;
+}
+
+/** Tu cesto: toca para elegir, arrastra para reordenar (o para colocar libremente). */
+export function Hand({ cards, skin, back, selected, fresh, shaking, targetIndex, offerIndex = null, canSelect, free = false, cover = false, onTap, onReorder, onArrange }: Props) {
+  const t = useT();
   const [order, setOrder] = useState<Card[]>(cards);
   const refs = useRef(new Map<string, HTMLDivElement>());
-  const drag = useRef<{ id: string; sx: number; sy: number; active: boolean } | null>(null);
+  const board = useRef<HTMLDivElement>(null);
+  const drag = useRef<{ id: string; sx: number; sy: number; ox: number; oy: number; active: boolean } | null>(null);
   const [dragPos, setDragPos] = useState<{ id: string; dx: number; dy: number } | null>(null);
+  const [peek, setPeek] = useState<string | null>(null);
+  const [, bump] = useState(0);
 
   const key = cards.map((c) => c.id).join(',');
   useEffect(() => {
@@ -30,10 +61,46 @@ export function Hand({ cards, skin, selected, fresh, shaking, targetIndex, offer
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
 
+  // posiciones libres: las que faltan se colocan en el hueco más amplio
+  const positions = useMemo(() => {
+    if (!free) return null;
+    const out: Record<string, FreePos> = {};
+    const placed: FreePos[] = [];
+    cards.forEach((c) => {
+      const m = memory.get(c.id);
+      if (m) {
+        out[c.id] = m;
+        placed.push(m);
+      }
+    });
+    cards.forEach((c, i) => {
+      if (out[c.id]) return;
+      const p = freeSpot(placed, i);
+      memory.set(c.id, p);
+      out[c.id] = p;
+      placed.push(p);
+    });
+    return out;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [free, key, dragPos === null]);
+
+  // el ladrón ve tus calcetines donde los pusiste
+  const sentKey = useRef('');
+  useEffect(() => {
+    if (!positions || !onArrange) return;
+    const k = JSON.stringify(positions);
+    if (k === sentKey.current) return;
+    sentKey.current = k;
+    onArrange(positions);
+  }, [positions, onArrange]);
+
   const onDown = (e: React.PointerEvent, id: string) => {
     if (e.button !== 0) return;
     (e.target as HTMLElement).setPointerCapture?.(e.pointerId);
-    drag.current = { id, sx: e.clientX, sy: e.clientY, active: false };
+    const el = refs.current.get(id);
+    const r = el?.getBoundingClientRect();
+    drag.current = { id, sx: e.clientX, sy: e.clientY, ox: r ? e.clientX - r.left : 0, oy: r ? e.clientY - r.top : 0, active: false };
+    if (cover) setPeek(id);
   };
 
   const onMove = (e: React.PointerEvent) => {
@@ -41,19 +108,42 @@ export function Hand({ cards, skin, selected, fresh, shaking, targetIndex, offer
     if (!d) return;
     const dx = e.clientX - d.sx;
     const dy = e.clientY - d.sy;
-    if (!d.active && Math.hypot(dx, dy) > 10) d.active = true;
+    if (!d.active && Math.hypot(dx, dy) > 8) d.active = true;
     if (d.active) setDragPos({ id: d.id, dx, dy });
+  };
+
+  const endDrag = () => {
+    drag.current = null;
+    setDragPos(null);
+    setPeek(null);
   };
 
   const onUp = (e: React.PointerEvent) => {
     const d = drag.current;
-    drag.current = null;
-    setDragPos(null);
+    endDrag();
     if (!d) return;
     const card = order.find((c) => c.id === d.id);
     if (!card) return;
     if (!d.active) return onTap(card);
-    // soltar: buscar la carta más cercana al puntero
+
+    if (free && board.current) {
+      // soltar en cualquier sitio de la zona
+      const b = board.current.getBoundingClientRect();
+      const el = refs.current.get(d.id);
+      const w = el?.offsetWidth ?? 60;
+      const h = el?.offsetHeight ?? 84;
+      const x = (e.clientX - d.ox - b.left) / Math.max(1, b.width - w);
+      const y = (e.clientY - d.oy - b.top) / Math.max(1, b.height - h);
+      memory.set(d.id, [Math.min(1, Math.max(0, x)), Math.min(1, Math.max(0, y))]);
+      // el que mueves queda encima
+      const next = [...order.filter((c) => c.id !== d.id), card];
+      setOrder(next);
+      onReorder(next.map((c) => c.id));
+      bump((n) => n + 1);
+      return;
+    }
+
+    // soltar en fila: buscar la carta más cercana al puntero
     let best = -1;
     let bestDist = Infinity;
     order.forEach((c, i) => {
@@ -79,9 +169,18 @@ export function Hand({ cards, skin, selected, fresh, shaking, targetIndex, offer
   };
 
   return (
-    <div className="hand" onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={() => (drag.current = null)}>
+    <div
+      ref={board}
+      className={`hand ${free ? 'free' : ''} ${cover ? 'covered' : ''}`}
+      onPointerMove={onMove}
+      onPointerUp={onUp}
+      onPointerCancel={endDrag}
+      aria-label={t('Tu cesto')}
+    >
+      {free && order.length > 0 && <span className="free-hint">{t('✋ Arrastra tus calcetines a donde quieras')}</span>}
       {order.map((c, i) => {
         const isDrag = dragPos?.id === c.id;
+        const hidden = cover && peek !== c.id && !selected.includes(c.id);
         const cls = [
           canSelect ? 'selectable' : '',
           selected.includes(c.id) ? 'selected' : '',
@@ -90,21 +189,29 @@ export function Hand({ cards, skin, selected, fresh, shaking, targetIndex, offer
           targetIndex === i ? 'targeted' : '',
           offerIndex === i && targetIndex !== i ? 'offered' : '',
           isDrag ? 'dragging' : '',
+          hidden ? 'hidden-face' : '',
         ].join(' ');
-        return (
-          <CardFace
-            key={c.id}
-            kind={c.kind}
-            skin={skin}
-            className={cls}
-            ref={(el: HTMLDivElement | null) => {
-              if (el) refs.current.set(c.id, el);
-              else refs.current.delete(c.id);
-            }}
-            onPointerDown={(e) => onDown(e, c.id)}
-            style={isDrag ? { transform: `translate(${dragPos!.dx}px, ${dragPos!.dy}px) scale(1.06)` } : undefined}
-          />
-        );
+        const p = positions?.[c.id];
+        const style: React.CSSProperties & Record<string, string | number> = { ['--i']: i };
+        if (p) {
+          style.position = 'absolute';
+          style.left = `calc((100% - var(--card-w)) * ${p[0]})`;
+          style.top = `calc((100% - var(--card-w) * 1.4) * ${p[1]})`;
+          style.zIndex = isDrag ? 60 : i + 1;
+        }
+        if (isDrag) style.transform = `translate(${dragPos!.dx}px, ${dragPos!.dy}px) scale(1.08) rotate(${Math.max(-8, Math.min(8, dragPos!.dx / 12))}deg)`;
+        const common = {
+          className: cls,
+          ref: (el: HTMLDivElement | null) => {
+            if (el) refs.current.set(c.id, el);
+            else refs.current.delete(c.id);
+          },
+          onPointerDown: (e: React.PointerEvent) => onDown(e, c.id),
+          onPointerEnter: (e: React.PointerEvent) => cover && e.pointerType === 'mouse' && setPeek(c.id),
+          onPointerLeave: (e: React.PointerEvent) => cover && e.pointerType === 'mouse' && !drag.current && setPeek(null),
+          style,
+        };
+        return hidden ? <CardBack key={c.id} back={back} {...common} /> : <CardFace key={c.id} kind={c.kind} skin={skin} {...common} />;
       })}
     </div>
   );

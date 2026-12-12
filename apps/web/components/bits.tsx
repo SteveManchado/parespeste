@@ -6,7 +6,9 @@ import { useEffect, useRef } from 'react';
 import { PESTE_ID } from '@pp/engine';
 import { Sock, sockName } from './Sock';
 import { avatarEmoji, levelOf, useProfile } from '@/lib/profile';
-import { useSettings } from '@/lib/settings';
+import { setSettings, useSettings } from '@/lib/settings';
+import { LANGS, resolveLang, useT } from '@/lib/i18n';
+import { useAuth } from '@/lib/auth';
 
 export function Avatar({ emoji, frame = 'none', size = 48 }: { emoji: string; frame?: string; size?: number }) {
   return (
@@ -30,16 +32,21 @@ export function CardFace({
   ref?: React.Ref<HTMLDivElement>;
 } & React.HTMLAttributes<HTMLDivElement>) {
   const settings = useSettings();
+  const t = useT();
   const peste = kind === PESTE_ID;
   return (
     <div className={`card ${peste ? `peste-card skin-${skin}` : ''} ${className}`} onClick={onClick} {...rest}>
       <Sock kind={kind} skin={skin} />
-      {settings.showNames && <span className="label">{sockName(kind)}</span>}
+      {settings.showNames && <span className="label">{t(sockName(kind))}</span>}
     </div>
   );
 }
 
-export function CardBack({ back = 'cesto', className = '', ...rest }: { back?: string; className?: string } & React.HTMLAttributes<HTMLDivElement>) {
+export function CardBack({
+  back = 'cesto',
+  className = '',
+  ...rest
+}: { back?: string; className?: string; ref?: React.Ref<HTMLDivElement> } & React.HTMLAttributes<HTMLDivElement>) {
   return <div className={`card back back-${back} ${className}`} {...rest} />;
 }
 
@@ -64,9 +71,44 @@ const NAV = [
   { href: '/reglas', label: 'Reglas', icon: '📖' },
 ];
 
+/** Botón día/noche: alterna el tema (y recuerda la elección). */
+export function ThemeToggle() {
+  const t = useT();
+  return (
+    <button
+      type="button"
+      className="icon-btn theme-btn"
+      title={t('Día / noche')}
+      aria-label={t('Día / noche')}
+      onClick={() => setSettings({ theme: document.documentElement.dataset.theme === 'night' ? 'day' : 'night' })}
+    >
+      <span className="sun">☀️</span>
+      <span className="moon">🌙</span>
+    </button>
+  );
+}
+
+/** Selector de idioma compacto. */
+export function LangPicker() {
+  const s = useSettings();
+  const t = useT();
+  const cur = resolveLang(s.lang);
+  return (
+    <select className="lang-pick" aria-label={t('Idioma')} value={cur} onChange={(e) => setSettings({ lang: e.target.value as 'es' | 'en' | 'fr' })}>
+      {LANGS.map((l) => (
+        <option key={l.id} value={l.id}>
+          {l.flag} {l.id.toUpperCase()}
+        </option>
+      ))}
+    </select>
+  );
+}
+
 export function TopNav() {
   const path = usePathname();
   const profile = useProfile();
+  const auth = useAuth();
+  const t = useT();
   const lvl = profile ? levelOf(profile.xp).level : 1;
   return (
     <>
@@ -75,21 +117,26 @@ export function TopNav() {
         <nav>
           {NAV.map((n) => (
             <Link key={n.href} href={n.href} className={path === n.href ? 'on' : ''}>
-              {n.label}
+              {t(n.label)}
             </Link>
           ))}
         </nav>
-        <Link href="/cuenta" className="chip-profile" title="Tu perfil">
-          <Avatar emoji={avatarEmoji(profile)} frame={profile?.equipped.frame.split(':')[1]} size={32} />
-          <span>{profile?.name ?? '…'}</span>
-          <span className="tag butter">Nv {lvl}</span>
-        </Link>
+        <div className="topnav-tools">
+          <LangPicker />
+          <ThemeToggle />
+          <Link href="/cuenta" className="chip-profile" title={t('Tu perfil')}>
+            <Avatar emoji={avatarEmoji(profile)} frame={profile?.equipped.frame.split(':')[1]} size={32} />
+            <span className="chip-name">{profile?.name ?? '…'}</span>
+            <span className="tag butter">{t('Nv {n}', { n: lvl })}</span>
+            {auth.user && <span className="chip-cloud" title={t('Progreso guardado en tu cuenta')}>☁️</span>}
+          </Link>
+        </div>
       </header>
       <nav className="bottomnav">
         {NAV.map((n) => (
           <Link key={n.href} href={n.href} className={path === n.href ? 'on' : ''}>
             <span>{n.icon}</span>
-            {n.label}
+            {t(n.label)}
           </Link>
         ))}
       </nav>
@@ -98,13 +145,14 @@ export function TopNav() {
 }
 
 export function Footer() {
+  const t = useT();
   return (
     <footer className="footer">
       <span>© {new Date().getFullYear()} ParesPeste</span>
-      <Link href="/reglas">Cómo jugar</Link>
-      <Link href="/privacidad">Privacidad</Link>
-      <Link href="/terminos">Términos</Link>
-      <Link href="/contacto">Contacto</Link>
+      <Link href="/reglas">{t('Cómo jugar')}</Link>
+      <Link href="/privacidad">{t('Privacidad')}</Link>
+      <Link href="/terminos">{t('Términos')}</Link>
+      <Link href="/contacto">{t('Contacto')}</Link>
     </footer>
   );
 }
@@ -114,6 +162,7 @@ export function AdSlot({ slot, variant = 'banner' }: { slot?: string; variant?: 
   const client = process.env.NEXT_PUBLIC_ADSENSE_CLIENT;
   const showPlaceholder = process.env.NEXT_PUBLIC_SHOW_AD_PLACEHOLDERS === '1';
   const ref = useRef<HTMLModElement>(null);
+  const t = useT();
   useEffect(() => {
     if (!client || !slot || !ref.current) return;
     try {
@@ -127,7 +176,7 @@ export function AdSlot({ slot, variant = 'banner' }: { slot?: string; variant?: 
     if (!showPlaceholder) return null;
     return (
       <div className={`ad-slot ${variant}`}>
-        <div className="ad-placeholder">Espacio publicitario · {variant === 'rail' ? '300×250' : '728×90 / adaptable'}</div>
+        <div className="ad-placeholder">{t('Espacio publicitario')} · {variant === 'rail' ? '300×250' : t('728×90 / adaptable')}</div>
       </div>
     );
   }

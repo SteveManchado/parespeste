@@ -8,10 +8,14 @@ import { AdSlot, Footer, TopNav } from '@/components/bits';
 import { Sock } from '@/components/Sock';
 import { apiUrl, newRoomCode, normalizeCode } from '@/lib/config';
 import { updateProfile, useProfile } from '@/lib/profile';
+import { Rich, useT } from '@/lib/i18n';
+import { useAuth } from '@/lib/auth';
 
 export default function Home() {
   const router = useRouter();
   const profile = useProfile();
+  const auth = useAuth();
+  const t = useT();
   const [code, setCode] = useState('');
   const [rooms, setRooms] = useState<RoomSummary[] | null>(null);
   const [busy, setBusy] = useState(false);
@@ -47,30 +51,35 @@ export default function Home() {
       <main className="shell">
         <section className="hero">
           <div>
-            <span className="tag peste">🪰 Juego de cartas multijugador · gratis</span>
-            <h1>
-              ¡Nadie quiere los calcetines <b>apestosos</b>!
+            <span className="tag peste">{t('🪰 Juego de cartas multijugador · gratis')}</span>
+            <h1 className="hero-title">
+              <Rich text={t('¡Nadie quiere los calcetines **apestosos**!')} />
             </h1>
             <p className="lead">
-              Junta pares de calcetines, róbale a tus amigos y pásale <b>La Peste</b> a otro antes de que se acabe la ronda. De 2 a 8
-              jugadores, en el celular o en el computador.
+              <Rich text={t('Junta pares de calcetines, róbale a tus amigos y pásale **La Peste** a otro antes de que se acabe la ronda. De 2 a 8 jugadores, en el celular o en el computador')} />
             </p>
-            <div className="hero-actions panel">
+            <div className="hero-actions panel glow-panel">
               <label className="row" style={{ fontWeight: 800 }}>
-                Tu nombre
-                <input
-                  value={profile?.name ?? ''}
-                  maxLength={16}
-                  onChange={(e) => updateProfile((p) => ({ ...p, name: e.target.value }))}
-                  style={{ flex: 1, minWidth: 0 }}
-                />
+                {t('Tu nombre')}
+                {auth.user ? (
+                  <Link href="/cuenta" className="tag mint" style={{ fontSize: '0.95rem' }}>
+                    ☁️ {profile?.name}
+                  </Link>
+                ) : (
+                  <input
+                    value={profile?.name ?? ''}
+                    maxLength={16}
+                    onChange={(e) => updateProfile((p) => ({ ...p, name: e.target.value }))}
+                    style={{ flex: 1, minWidth: 0 }}
+                  />
+                )}
               </label>
-              <button className="btn big pulse" onClick={quick} disabled={busy}>
-                🎮 Jugar rápido
+              <button className="btn big pulse shine" onClick={quick} disabled={busy}>
+                {t('🎮 Jugar rápido')}
               </button>
               <div className="grid-2" style={{ gap: 10 }}>
                 <button className="btn lav" onClick={() => router.push(`/sala/${newRoomCode()}`)}>
-                  🧺 Crear sala privada
+                  {t('🧺 Crear sala privada')}
                 </button>
                 <form
                   className="join-row"
@@ -80,9 +89,9 @@ export default function Home() {
                     if (c.length === 5) router.push(`/sala/${c}`);
                   }}
                 >
-                  <input placeholder="CÓDIGO" value={code} onChange={(e) => setCode(normalizeCode(e.target.value))} aria-label="Código de sala" />
+                  <input placeholder={t('CÓDIGO')} value={code} onChange={(e) => setCode(normalizeCode(e.target.value))} aria-label={t('Código de sala')} />
                   <button className="btn butter" disabled={code.length !== 5}>
-                    Entrar
+                    {t('Entrar')}
                   </button>
                 </form>
               </div>
@@ -108,47 +117,51 @@ export default function Home() {
         <section className="grid-2" style={{ marginTop: 16 }}>
           <div className="panel">
             <div className="row between">
-              <h2>🧺 Salas públicas</h2>
-              <span className="muted" style={{ fontSize: '0.85rem' }}>
-                se actualiza sola
+              <h2>{t('🧺 Salas públicas')}</h2>
+              <span className="muted live-dot" style={{ fontSize: '0.85rem' }}>
+                {t('se actualiza sola')}
               </span>
             </div>
             <div className="rooms-list">
-              {rooms === null && <p className="muted">Buscando lavanderías abiertas…</p>}
+              {rooms === null && <p className="muted">{t('Buscando lavanderías abiertas…')}</p>}
               {rooms?.length === 0 && (
-                <p className="muted">
-                  No hay salas públicas ahora mismo. ¡Crea una y comparte el código! (Puedes jugar contra bots mientras llegan tus amigos).
-                </p>
+                <p className="muted">{t('No hay salas públicas ahora mismo. ¡Crea una y comparte el código! (Puedes jugar contra bots mientras llegan tus amigos)')}</p>
               )}
               {rooms?.map((r) => (
                 <div className="room-row" key={r.code}>
                   <div>
                     <b style={{ letterSpacing: 2 }}>{r.code}</b>
                     <div className="muted" style={{ fontSize: '0.85rem' }}>
-                      Sala de {r.host || 'alguien'}
+                      {t('Sala de {name}', { name: r.host || t('alguien') })}
                     </div>
                   </div>
                   <span className="tag mint">
                     {r.players}/{r.max} 🧦
                   </span>
                   <Link className="btn small" href={`/sala/${r.code}`}>
-                    Unirme
+                    {t('Unirme')}
                   </Link>
                 </div>
               ))}
             </div>
           </div>
           <div className="panel">
-            <h2>📖 ¿Cómo se juega?</h2>
-            <ol style={{ paddingLeft: 20, lineHeight: 1.6, margin: 0 }}>
-              <li>Todos reciben calcetines. Cada calcetín tiene un gemelo… menos uno: los dos de <b>La Peste</b> 🪰 no se pueden guardar.</li>
-              <li>Toca dos calcetines iguales para guardarlos en el cajón.</li>
-              <li>En tu turno le robas un calcetín a tu vecino. Si no te sirve, sacas otro de la lavadora.</li>
-              <li>Después de robar, te roba tu otro vecino. ¡El que roba es robado!</li>
-              <li>Quien se queda con La Peste al final… pierde.</li>
+            <h2>{t('📖 ¿Cómo se juega?')}</h2>
+            <ol className="how-list">
+              {[
+                'Todos reciben calcetines. Cada calcetín tiene un gemelo… menos uno: los dos de **La Peste** 🪰 no se pueden guardar',
+                'Toca dos calcetines iguales para guardarlos en el cajón',
+                'En tu turno le robas un calcetín a tu vecino. Si no te sirve, sacas otro de la lavadora',
+                'Después de robar, te roba tu otro vecino. ¡El que roba es robado!',
+                'Quien se queda con La Peste al final… pierde',
+              ].map((k) => (
+                <li key={k}>
+                  <Rich text={t(k)} />
+                </li>
+              ))}
             </ol>
             <p style={{ marginBottom: 0 }}>
-              <Link href="/reglas">Ver reglas completas →</Link>
+              <Link href="/reglas">{t('Ver reglas completas →')}</Link>
             </p>
           </div>
         </section>

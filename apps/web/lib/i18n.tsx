@@ -1,0 +1,83 @@
+'use client';
+
+import { Fragment, type ReactNode } from 'react';
+import { getSettings, useSettings, type ClientSettings } from './settings';
+import { EN } from './i18n/en';
+import { FR } from './i18n/fr';
+
+// Traducciones al estilo «gettext»: la clave es el texto en español.
+// Si falta una traducción se muestra el español, así nunca queda un hueco.
+
+export type Lang = 'es' | 'en' | 'fr';
+export const LANGS: { id: Lang; label: string; flag: string }[] = [
+  { id: 'es', label: 'Español', flag: '🇪🇸' },
+  { id: 'en', label: 'English', flag: '🇬🇧' },
+  { id: 'fr', label: 'Français', flag: '🇫🇷' },
+];
+
+const DICTS: Record<Lang, Record<string, string>> = { es: {}, en: EN, fr: FR };
+
+export function resolveLang(pref: ClientSettings['lang']): Lang {
+  if (pref !== 'auto') return pref;
+  if (typeof navigator === 'undefined') return 'es';
+  const nav = (navigator.languages?.[0] ?? navigator.language ?? 'es').slice(0, 2).toLowerCase();
+  return nav === 'en' || nav === 'fr' ? nav : 'es';
+}
+
+export type Vars = Record<string, string | number | null | undefined>;
+
+export function translate(lang: Lang, text: string, vars?: Vars): string {
+  let out = DICTS[lang][text] ?? text;
+  if (vars) out = out.replace(/\{(\w+)\}/g, (m, k) => (vars[k] === undefined || vars[k] === null ? m : String(vars[k])));
+  return out;
+}
+
+/** Traduce fuera de React (usa el idioma guardado). */
+export function tr(text: string, vars?: Vars) {
+  return translate(resolveLang(getSettings().lang), text, vars);
+}
+
+export type T = (text: string, vars?: Vars) => string;
+
+/** Hook: devuelve `t()` y se vuelve a pintar al cambiar el idioma. */
+export function useT(): T & { lang: Lang } {
+  const s = useSettings();
+  const lang = resolveLang(s.lang);
+  const t = ((text: string, vars?: Vars) => translate(lang, text, vars)) as T & { lang: Lang };
+  t.lang = lang;
+  return t;
+}
+
+/** Pinta **negritas** dentro de un texto traducido. */
+export function Rich({ text }: { text: string }) {
+  const parts = text.split(/\*\*(.+?)\*\*/g);
+  return (
+    <>
+      {parts.map((p, i) => (i % 2 ? <b key={i}>{p}</b> : <Fragment key={i}>{p}</Fragment>))}
+    </>
+  );
+}
+
+/** Atajo: <Tx t={t} k="texto con **negrita**" v={{...}} /> */
+export function Tx({ t, k, v }: { t: T; k: string; v?: Vars }): ReactNode {
+  return <Rich text={t(k, v)} />;
+}
+
+// ---------- textos que llegan del servidor ----------
+const SERVER_PATTERNS: [RegExp, string, string[]][] = [
+  [/^(.+) llegó a la lavandería\.?$/, '{name} llegó a la lavandería', ['name']],
+  [/^(.+) salió de la sala\.?$/, '{name} salió de la sala', ['name']],
+  [/^¡Ronda (\d+)! A buscar pares…$/, '¡Ronda {n}! A buscar pares…', ['n']],
+  [/^(.+) se fue\.?$/, '{name} se fue', ['name']],
+];
+
+/** Traduce mensajes del servidor (errores y avisos del chat), que vienen en español. */
+export function trServer(t: T, text: string): string {
+  // sin punto final (los servidores antiguos aún lo envían)
+  text = text.replace(/(?<!\.)\.$/, '');
+  for (const [re, key, names] of SERVER_PATTERNS) {
+    const m = text.match(re);
+    if (m) return t(key, Object.fromEntries(names.map((n, i) => [n, m[i + 1]])));
+  }
+  return t(text);
+}

@@ -51,6 +51,15 @@ Cuando tengas el dominio, pon en `wrangler.toml` → `ALLOWED_ORIGINS = "https:/
 ### 4. Dominio en Cloudflare
 En Vercel → *Domains* añade `tudominio.com`. En Cloudflare DNS crea los registros que te indique Vercel (normalmente `A @ 76.76.21.21` y `CNAME www cname.vercel-dns.com`) con la **nube en gris (DNS only)** para que Vercel gestione el certificado.
 
+### 5. Cuentas de usuario → Supabase
+1. Crea un proyecto gratis en https://supabase.com (región cercana a tus jugadores).
+2. **SQL Editor → New query**: pega `supabase/schema.sql` y pulsa *Run* (crea `profiles` y `purchases` con reglas RLS).
+3. **Authentication → URL Configuration**: *Site URL* = `https://parespeste.v3d1.com` y en *Redirect URLs* añade `https://parespeste.v3d1.com/**` y `http://localhost:3000/**`.
+4. **Authentication → Sign In / Providers**: deja *Email* activo. Para Google: crea un cliente OAuth en Google Cloud (tipo *Web*, URI de redirección `https://TU-PROYECTO.supabase.co/auth/v1/callback`) y pega el Client ID y el Secret en el proveedor *Google*.
+5. **Project Settings → API**: copia la *Project URL* y la clave *anon public* en `apps/web/lib/config.ts` (o en Vercel como `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_ANON_KEY`). Son públicas por diseño: la seguridad la dan las reglas RLS. **Nunca** pongas la clave `service_role` en la web.
+
+Sin esos dos valores el juego funciona igual, solo que como invitado.
+
 ## Monetización
 
 ### Anuncios (Google AdSense)

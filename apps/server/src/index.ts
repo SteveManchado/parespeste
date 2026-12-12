@@ -117,7 +117,7 @@ export class Room extends Server<Env> {
       const isNew = !pid || !g.member(pid);
       const avatar = clean(msg.avatar, 8) || '🧦';
       if (g.avatarTaken(avatar, isNew ? undefined : pid)) {
-        this.send(conn, { t: 'joinError', error: 'Ese ícono ya lo tiene alguien en la sala. Elige otro.' });
+        this.send(conn, { t: 'joinError', error: 'Ese ícono ya lo tiene alguien en la sala. Elige otro' });
         this.send(conn, { t: 'peek', room: this.peek() });
         return;
       }
@@ -128,7 +128,7 @@ export class Room extends Server<Env> {
       const name = clean(msg.name, 16) || 'Jugador';
       const layout = LAYOUTS.includes(msg.layout as Layout) ? (msg.layout as Layout) : undefined;
       const p = g.join({ id: pid, name, avatar, cosmetics: cleanCosmetics(msg.cosmetics), layout });
-      if (isNew) this.system(`${p.name} llegó a la lavandería.`);
+      if (isNew) this.system(`${p.name} llegó a la lavandería`);
       this.send(conn, { t: 'chat', msgs: this.chat });
       return this.update();
     }
@@ -151,7 +151,7 @@ export class Room extends Server<Env> {
       case 'kick': {
         const target = g.member(msg.id);
         res = g.kick(pid, msg.id);
-        if (res.ok && target) this.system(`${target.name} salió de la sala.`);
+        if (res.ok && target) this.system(`${target.name} salió de la sala`);
         break;
       }
       case 'start':
@@ -187,6 +187,9 @@ export class Room extends Server<Env> {
       case 'layout':
         res = g.setLayout(pid, msg.layout);
         break;
+      case 'arrange':
+        res = g.arrange(pid, msg.pos && typeof msg.pos === 'object' ? msg.pos : {});
+        break;
       case 'offer':
         res = g.offerCard(pid, msg.index === null ? null : Number(msg.index));
         break;
@@ -208,7 +211,7 @@ export class Room extends Server<Env> {
       }
       case 'leave':
         g.leave(pid);
-        this.system(`${me.name} se fue.`);
+        this.system(`${me.name} se fue`);
         this.pids.delete(conn.id);
         break;
       default:
@@ -275,7 +278,7 @@ export class Room extends Server<Env> {
     const before = g.s.seq;
     g.tick();
     const expired = g.expireDisconnected(GRACE_MS);
-    if (expired) this.system('Alguien no volvió: sus calcetines se repartieron.');
+    if (expired) this.system('Alguien no volvió: sus calcetines se repartieron');
     for (const id of g.pendingAuto()) g.autoStep(id);
     if (g.s.seq !== before || expired) this.broadcastState();
     this.schedule();

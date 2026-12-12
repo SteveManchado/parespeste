@@ -2,6 +2,7 @@
 
 import { useSyncExternalStore } from 'react';
 import { DEFAULT_EQUIPPED, ITEMS, getItem, type Equipped, type Item } from './cosmetics';
+import { tr } from './i18n';
 
 // Perfil de invitado guardado en el navegador.
 // Cuando se active el login (ver README), este perfil se sube a la cuenta.
@@ -62,7 +63,14 @@ function load(): Profile {
   return cache;
 }
 
-function save(p: Profile) {
+const savedHooks = new Set<(p: Profile) => void>();
+/** Avisa cada vez que cambia el perfil (para subirlo a la cuenta). */
+export function onProfileSaved(fn: (p: Profile) => void) {
+  savedHooks.add(fn);
+  return () => savedHooks.delete(fn);
+}
+
+function save(p: Profile, notify = true) {
   cache = p;
   try {
     localStorage.setItem(KEY, JSON.stringify(p));
@@ -70,6 +78,12 @@ function save(p: Profile) {
     /* sin almacenamiento */
   }
   listeners.forEach((l) => l());
+  if (notify) savedHooks.forEach((h) => h(p));
+}
+
+/** Reemplaza el perfil con el de la nube (sin volver a subirlo). */
+export function replaceProfile(p: Profile) {
+  save({ ...fresh(), ...p, equipped: { ...DEFAULT_EQUIPPED, ...p.equipped }, stats: { ...fresh().stats, ...p.stats } }, false);
 }
 
 export function updateProfile(fn: (p: Profile) => Profile) {
@@ -119,9 +133,9 @@ export function owns(p: Profile, item: Item) {
 
 export function buyWithPelusas(item: Item): { ok: boolean; error?: string } {
   const p = load();
-  if (item.price.type !== 'pelusas') return { ok: false, error: 'Este objeto no se compra con pelusas.' };
+  if (item.price.type !== 'pelusas') return { ok: false, error: tr('Este objeto no se compra con pelusas') };
   if (owns(p, item)) return { ok: true };
-  if (p.pelusas < item.price.amount) return { ok: false, error: 'Te faltan pelusas. ¡Juega unas rondas más!' };
+  if (p.pelusas < item.price.amount) return { ok: false, error: tr('Te faltan pelusas. ¡Juega unas rondas más!') };
   const amount = item.price.amount;
   save({ ...p, pelusas: p.pelusas - amount, owned: [...p.owned, item.id] });
   return { ok: true };

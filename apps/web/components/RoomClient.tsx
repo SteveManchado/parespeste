@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import {
@@ -23,7 +23,9 @@ import { claimReward, equippedKey, rewardFor, useProfile, owns, type Reward } fr
 import { getItem } from '@/lib/cosmetics';
 import { setSettings, useSettings } from '@/lib/settings';
 import { buzz, sfx } from '@/lib/sound';
-import { AdSlot, Avatar, Seg, Switch } from './bits';
+import { Rich, trServer, useT, type T } from '@/lib/i18n';
+import { burst, confetti } from '@/lib/fx';
+import { AdSlot, Avatar, LangPicker, Seg, Switch, ThemeToggle } from './bits';
 import { Hand } from './Hand';
 import { BacksLayout, LAYOUT_INFO } from './BacksLayout';
 import { JoinModal } from './JoinModal';
@@ -64,6 +66,7 @@ export function RoomClient({ code }: { code: string }) {
   const router = useRouter();
   const profile = useProfile();
   const settings = useSettings();
+  const t = useT();
   const [toasts, setToasts] = useState<Toast[]>([]);
   const [dice, setDice] = useState<Extract<GameEvent, { type: 'dice' }>[]>([]);
   const [fx, setFx] = useState<{ id: number; from: string; emote: string }[]>([]);
@@ -84,7 +87,7 @@ export function RoomClient({ code }: { code: string }) {
   useEffect(() => {
     if (!view) return;
     const me = view.you;
-    const name = (id: string) => view.players.find((p) => p.id === id)?.name ?? 'Alguien';
+    const name = (id: string) => view.players.find((p) => p.id === id)?.name ?? t('Alguien');
     const evs = view.events;
     if (lastSeq.current === null) {
       lastSeq.current = evs.length ? evs[evs.length - 1].seq : 0;
@@ -102,7 +105,7 @@ export function RoomClient({ code }: { code: string }) {
           setShowResults(false);
           setReward(null);
           sfx.turn();
-          toast('¡Nueva ronda! Busca tus pares 🧦', 'good');
+          toast(t('¡Nueva ronda! Busca tus pares 🧦'), 'good');
           break;
         case 'dice':
           newDice.push(e);
@@ -118,18 +121,24 @@ export function RoomClient({ code }: { code: string }) {
           if (e.robber === me) {
             sfx.steal();
             setFresh(new Set([e.cardId]));
-            if (e.kind === PESTE_ID) toast('¡Uy! Te llevaste La Peste 🪰', 'warn');
+            if (e.kind === PESTE_ID) {
+              toast(t('¡Uy! Te llevaste La Peste 🪰'), 'warn');
+              burst('.hand', ['🪰', '💨', '🤢'], 10);
+            }
           } else if (e.victim === me) {
             sfx.stolen();
             buzz(60);
             toast(
-              e.kind === PESTE_ID ? `¡${name(e.robber)} se llevó La Peste! 🎉` : `${name(e.robber)} te robó: ${sockName(e.kind ?? '')}`,
+              e.kind === PESTE_ID ? t('¡{name} se llevó La Peste! 🎉', { name: name(e.robber) }) : t('{name} te robó: {sock}', { name: name(e.robber), sock: t(sockName(e.kind ?? '')) }),
               e.kind === PESTE_ID ? 'good' : undefined,
             );
           }
           break;
         case 'pair': {
-          if (e.by === me) sfx.pair();
+          if (e.by === me) {
+            sfx.pair();
+            burst('.drawer', ['✨', '🧦', '⭐', '💫'], 16);
+          }
           const id = Math.random();
           setFx((f) => [...f, { id, from: e.by, emote: '✨' }]);
           setTimeout(() => setFx((f) => f.filter((x) => x.id !== id)), 1600);
@@ -150,21 +159,27 @@ export function RoomClient({ code }: { code: string }) {
         case 'out':
           if (e.id === me) {
             sfx.out();
-            toast(`¡Saliste! Puesto #${e.place} 🎉`, 'good', 4000);
-          } else toast(`${name(e.id)} se quedó sin calcetines (#${e.place})`);
+            confetti(60);
+            toast(t('¡Saliste! Puesto #{n} 🎉', { n: e.place }), 'good', 4000);
+          } else toast(t('{name} se quedó sin calcetines (#{n})', { name: name(e.id), n: e.place }));
           break;
         case 'skip':
-          toast(`${name(e.id)} pierde su turno de robar: su vecino ya salió`);
+          toast(t('{name} pierde su turno de robar: su vecino ya salió', { name: name(e.id) }));
           break;
         case 'timeout':
-          if (e.id === me) toast('Se acabó tu tiempo ⏰', 'warn');
+          if (e.id === me) toast(t('Se acabó tu tiempo ⏰'), 'warn');
           break;
         case 'leave':
-          toast(e.given ? `${e.name} se fue: sus ${e.given} calcetines se repartieron` : `${e.name} se fue`);
+          toast(e.given ? t('{name} se fue: sus {n} calcetines se repartieron', { name: e.name, n: e.given }) : t('{name} se fue', { name: e.name }));
           break;
         case 'over':
-          if (e.loser === me) sfx.lose();
-          else sfx.win();
+          if (e.loser === me) {
+            sfx.lose();
+            burst(null, ['🪰', '🤢', '🧦', '💨'], 24, 1.8);
+          } else {
+            sfx.win();
+            confetti(90);
+          }
           setTimeout(() => setShowResults(true), 900);
           break;
       }
@@ -191,7 +206,7 @@ export function RoomClient({ code }: { code: string }) {
     const last = room.errors[room.errors.length - 1];
     if (last) {
       if (!last.warn) sfx.nope();
-      toast(last.warn ? `🔔 ${last.text}` : last.text, 'warn', last.warn ? 4500 : 2600);
+      toast(last.warn ? `🔔 ${trServer(t, last.text)}` : trServer(t, last.text), 'warn', last.warn ? 4500 : 2600);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [room.errors.length]);
@@ -202,10 +217,10 @@ export function RoomClient({ code }: { code: string }) {
     const pk = room.peek;
     const info =
       pk.phase === 'lobby'
-        ? `${pk.players}/${pk.max} jugadores esperando`
+        ? t('{n}/{max} jugadores esperando', { n: pk.players, max: pk.max })
         : pk.phase === 'over'
-          ? `${pk.players}/${pk.max} jugadores · entre rondas`
-          : `Partida en curso: entrarás mirando y juegas la siguiente ronda`;
+          ? t('{n}/{max} jugadores · entre rondas', { n: pk.players, max: pk.max })
+          : t('Partida en curso: entrarás mirando y juegas la siguiente ronda');
     return (
       <div className="table" data-table={equippedKey(profile, 'table')}>
         <JoinModal code={code} taken={pk.taken} info={info} error={room.joinError} busy={room.pending} onJoin={room.join} onCancel={() => router.push('/')} />
@@ -218,10 +233,10 @@ export function RoomClient({ code }: { code: string }) {
       <div className="table" data-table={equippedKey(profile, 'table')}>
         <div style={{ margin: 'auto', textAlign: 'center' }}>
           <div className="spin-sock">🧦</div>
-          <h2>Entrando a la lavandería {code}…</h2>
-          <p className="muted">{room.connected ? 'Conectado, preparando la sala…' : 'Conectando con el servidor…'}</p>
+          <h2>{t('Entrando a la lavandería {code}…', { code })}</h2>
+          <p className="muted">{room.connected ? t('Conectado, preparando la sala…') : t('Conectando con el servidor…')}</p>
           <Link href="/" className="btn ghost small">
-            Volver
+            {t('Volver')}
           </Link>
         </div>
       </div>
@@ -264,7 +279,7 @@ export function RoomClient({ code }: { code: string }) {
             setEditing(false);
           }}
           onCancel={() => setEditing(false)}
-          cancelLabel="Cancelar"
+          cancelLabel={t('Cancelar')}
         />
       )}
 
@@ -291,10 +306,11 @@ function TopBar({
   serverNow: () => number;
 }) {
   const [copied, setCopied] = useState(false);
+  const t = useT();
   const share = async () => {
     const url = `${window.location.origin}/sala/${view.code}`;
     try {
-      if (navigator.share) await navigator.share({ title: 'ParesPeste', text: '¡Ven a jugar ParesPeste conmigo!', url });
+      if (navigator.share) await navigator.share({ title: 'ParesPeste', text: t('¡Ven a jugar ParesPeste conmigo!'), url });
       else {
         await navigator.clipboard.writeText(url);
         setCopied(true);
@@ -313,16 +329,20 @@ function TopBar({
       </Link>
       <span className="code">#{view.code}</span>
       <button className="btn ghost small" onClick={share}>
-        {copied ? '¡Copiado!' : '🔗 Invitar'}
+        {copied ? t('¡Copiado!') : t('🔗 Invitar')}
       </button>
-      {view.round > 0 && <span className="tag">Ronda {view.round}</span>}
-      {!connected && <span className="tag coral">Reconectando…</span>}
+      {view.round > 0 && <span className="tag">{t('Ronda {n}', { n: view.round })}</span>}
+      {!connected && <span className="tag coral">{t('Reconectando…')}</span>}
       <span className="spacer" />
       {(view.phase === 'prep' || view.phase === 'turn') && <Timer deadline={view.deadline} serverNow={serverNow} mine={view.robberId === view.you || view.phase === 'prep'} />}
-      <Link href="/reglas" target="_blank" className="icon-btn" title="Reglas">
+      <span className="hide-sm">
+        <LangPicker />
+      </span>
+      <ThemeToggle />
+      <Link href="/reglas" target="_blank" className="icon-btn" title={t('Reglas')}>
         📖
       </Link>
-      <button className="icon-btn" title="Salir de la sala" onClick={onLeave}>
+      <button className="icon-btn" title={t('Salir de la sala')} aria-label={t('Salir de la sala')} onClick={onLeave}>
         🚪
       </button>
     </div>
@@ -366,13 +386,14 @@ function LobbyView({
   const n = view.players.length;
   const cfg = DECK_TABLE[Math.max(2, n)];
   const host = view.players.find((p) => p.id === view.hostId) ?? null;
+  const t = useT();
   return (
     <div className="table-body">
       <div className="table-main">
         <div className="lobby-grid">
           <div className="panel">
             <div className="row between">
-              <h2>🧺 Jugadores</h2>
+              <h2>{t('🧺 Jugadores')}</h2>
               <span className="tag mint">
                 {n}/{s.maxPlayers}
               </span>
@@ -382,21 +403,21 @@ function LobbyView({
                 <div className="player-row" key={p.id} style={{ position: 'relative' }}>
                   <Avatar emoji={p.avatar} frame={p.cosmetics.frame} size={40} />
                   <div className="grow">
-                    {p.name} {p.id === view.you && <span className="muted">(tú)</span>}
+                    {p.name} {p.id === view.you && <span className="muted">{t('(tú)')}</span>}
                     <div className="row" style={{ gap: 4 }}>
-                      {p.id === view.hostId && <span className="tag butter">👑 Anfitrión</span>}
-                      {p.bot && <span className="tag">🤖 Bot</span>}
-                      {!p.connected && !p.bot && <span className="tag coral">desconectado</span>}
+                      {p.id === view.hostId && <span className="tag butter">{t('👑 Anfitrión')}</span>}
+                      {p.bot && <span className="tag">{t('🤖 Bot')}</span>}
+                      {!p.connected && !p.bot && <span className="tag coral">{t('desconectado')}</span>}
                       {view.phase === 'over' && p.place && <span className="tag mint">#{p.place}</span>}
                     </div>
                   </div>
                   {p.id === view.you && (
-                    <button className="btn ghost small" onClick={onEditMe} title="Cambiar nombre o ícono">
+                    <button className="btn ghost small" onClick={onEditMe} title={t('Cambiar nombre o ícono')}>
                       ✏️
                     </button>
                   )}
                   {isHost && p.id !== view.you && (
-                    <button className="btn ghost small" onClick={() => send({ t: 'kick', id: p.id })} title="Sacar">
+                    <button className="btn ghost small" onClick={() => send({ t: 'kick', id: p.id })} title={t('Sacar')}>
                       ✕
                     </button>
                   )}
@@ -411,42 +432,42 @@ function LobbyView({
               ))}
               {Array.from({ length: Math.max(0, s.maxPlayers - n) }).map((_, i) => (
                 <div key={i} className="player-row empty-seat">
-                  Silla libre
+                  {t('Silla libre')}
                 </div>
               ))}
             </div>
             {view.spectators.length > 0 && (
               <p className="muted" style={{ fontSize: '0.9rem' }}>
-                👀 Mirando: {view.spectators.map((x) => x.name).join(', ')} (entran en la siguiente ronda)
+                {t('👀 Mirando: {names} (entran en la siguiente ronda)', { names: view.spectators.map((x) => x.name).join(', ') })}
               </p>
             )}
             <div className="actions" style={{ marginTop: 14 }}>
               {isHost ? (
                 <>
                   <button className="btn ghost" onClick={() => send({ t: 'addBot' })} disabled={n >= s.maxPlayers}>
-                    🤖 Añadir bot
+                    {t('🤖 Añadir bot')}
                   </button>
                   <button className="btn big pulse" onClick={() => send({ t: 'start' })} disabled={n + view.spectators.length < 2}>
-                    {view.phase === 'over' ? '🔁 Otra ronda' : '▶ Empezar'}
+                    {view.phase === 'over' ? t('🔁 Otra ronda') : t('▶ Empezar')}
                   </button>
                 </>
               ) : (
-                <p className="muted center">Esperando a que {host?.name ?? 'el anfitrión'} empiece la partida…</p>
+                <p className="muted center">{t('Esperando a que {name} empiece la partida…', { name: host?.name ?? t('el anfitrión') })}</p>
               )}
             </div>
             {view.phase === 'lobby' && n < 2 && (
               <p className="muted center" style={{ fontSize: '0.9rem' }}>
-                Comparte el código <b>{view.code}</b> o añade bots para practicar.
+                <Rich text={t('Comparte el código **{code}** o añade bots para practicar', { code: view.code })} />
               </p>
             )}
           </div>
 
           <div className="panel">
-            <h2>⚙️ Ajustes de la sala</h2>
-            {!isHost && <p className="muted" style={{ marginTop: 0 }}>Solo el anfitrión puede cambiarlos.</p>}
+            <h2>{t('⚙️ Ajustes de la sala')}</h2>
+            {!isHost && <p className="muted" style={{ marginTop: 0 }}>{t('Solo el anfitrión puede cambiarlos')}</p>}
             <div className="setting-row">
               <label>
-                Jugadores máximos<small>De 2 a 8</small>
+                {t('Jugadores máximos')}<small>{t('De 2 a 8')}</small>
               </label>
               <Seg
                 options={[2, 3, 4, 5, 6, 7, 8]}
@@ -457,31 +478,36 @@ function LobbyView({
             </div>
             <div className="setting-row">
               <label>
-                Tiempo por turno<small>Si se acaba, se juega solo</small>
+                {t('Tiempo por turno')}<small>{t('Si se acaba, se juega solo')}</small>
               </label>
               <Seg options={TURN_OPTIONS} value={s.turnSeconds} disabled={!isHost} format={(v) => `${v}s`} onChange={(v) => send({ t: 'settings', patch: { turnSeconds: v } })} />
             </div>
             <div className="setting-row">
               <label>
-                Tiempo para buscar pares<small>Al inicio de la ronda</small>
+                {t('Tiempo para buscar pares')}<small>{t('Al inicio de la ronda')}</small>
               </label>
               <Seg options={PREP_OPTIONS} value={s.prepSeconds} disabled={!isHost} format={(v) => `${v}s`} onChange={(v) => send({ t: 'settings', patch: { prepSeconds: v } })} />
             </div>
             <div className="setting-row">
               <label>
-                Avisos por partida<small>«¡Ojo, tienes un par!» antes de pasar</small>
+                {t('Avisos por partida')}<small>{t('«¡Ojo, tienes un par!» antes de pasar')}</small>
               </label>
               <Seg options={[0, 1, 2, 3]} value={s.warnings} disabled={!isHost} onChange={(v) => send({ t: 'settings', patch: { warnings: v } })} />
             </div>
             <div className="setting-row">
               <label>
-                Sala pública<small>Aparece en la lista de la portada</small>
+                {t('Sala pública')}<small>{t('Aparece en la lista de la portada')}</small>
               </label>
-              <Switch label="Sala pública" on={s.isPublic} onChange={(v) => isHost && send({ t: 'settings', patch: { isPublic: v } })} />
+              <Switch label={t('Sala pública')} on={s.isPublic} onChange={(v) => isHost && send({ t: 'settings', patch: { isPublic: v } })} />
             </div>
             <p className="muted" style={{ fontSize: '0.88rem', marginBottom: 0 }}>
-              Con {Math.max(2, n)} jugadores: <b>{cfg.hand}</b> calcetines para cada uno, <b>{Math.max(2, n)}</b> en la lavadora y{' '}
-              <b>{cfg.kinds}</b> modelos distintos + La Peste 🪰.
+              <Rich
+                text={t('Con {n} jugadores: **{hand}** calcetines para cada uno, **{n}** en la lavadora y **{kinds}** modelos distintos + La Peste 🪰', {
+                  n: Math.max(2, n),
+                  hand: cfg.hand,
+                  kinds: cfg.kinds,
+                })}
+              />
             </p>
           </div>
         </div>
@@ -514,6 +540,7 @@ function GameView({
   settings: ReturnType<typeof useSettings>;
 }) {
   const profile = useProfile();
+  const t = useT();
   const [selected, setSelected] = useState<string[]>([]);
   const [shaking, setShaking] = useState<Set<string>>(new Set());
   const [chatOpen, setChatOpen] = useState(false);
@@ -527,12 +554,15 @@ function GameView({
   const canPair = !!me && ((prep && !me.ready) || (isRobber && view.step === 'act'));
   const mustDraw = isRobber && view.step === 'act' && !!view.stolen && !view.stolen.matched && !view.drew && view.pileCount > 0;
   const skin = equippedKey(profile, 'peste');
+  const myBack = equippedKey(profile, 'back');
   const nextRobber = robber ? nextActive(view.players, robber.id, (-view.dir) as 1 | -1) : null;
 
   useEffect(() => setSelected([]), [view.phase, view.robberId, view.step]);
   useEffect(() => {
     setSelected((s) => s.filter((id) => view.hand.some((c) => c.id === id)));
   }, [view.hand]);
+
+  const arrange = useCallback((pos: Record<string, [number, number]>) => send({ t: 'arrange', pos }), [send]);
 
   const shake = (ids: string[]) => {
     setShaking(new Set(ids));
@@ -576,54 +606,29 @@ function GameView({
 
   // ---------- texto de ayuda ----------
   let hint: { em: string; text: React.ReactNode; tone?: 'go' | 'alert' } = { em: '🧦', text: '' };
-  if (view.spectator) hint = { em: '👀', text: 'Estás mirando esta ronda. Entrarás en la siguiente.' };
-  else if (me?.out) hint = { em: '🎉', text: `¡Saliste en el puesto #${me.place}! Mira cómo termina y chatea con los demás.` };
-  else if (prep && me?.ready) hint = { em: '⏳', text: 'Listo. Esperando a que los demás terminen de buscar pares…' };
+  const R = (k: string, v?: Record<string, string | number | null | undefined>) => <Rich text={t(k, v)} />;
+  if (view.spectator) hint = { em: '👀', text: t('Estás mirando esta ronda. Entrarás en la siguiente') };
+  else if (me?.out) hint = { em: '🎉', text: t('¡Saliste en el puesto #{n}! Mira cómo termina y chatea con los demás', { n: me.place }) };
+  else if (prep && me?.ready) hint = { em: '⏳', text: t('Listo. Esperando a que los demás terminen de buscar pares…') };
   else if (prep)
-    hint = {
-      em: '🔎',
-      tone: 'go',
-      text: (
-        <>
-          Toca <b>dos calcetines iguales</b> para guardarlos en el cajón. La Peste 🪰 no se puede guardar. Cuando acabes, pulsa <b>¡Listo!</b>
-        </>
-      ),
-    };
-  else if (isRobber && view.step === 'steal')
-    hint = { em: '🫳', tone: 'go', text: <>¡Tu turno! Elige un calcetín del cesto de <b>{victim?.name}</b>.</> };
+    hint = { em: '🔎', tone: 'go', text: R('Toca **dos calcetines iguales** para guardarlos en el cajón. La Peste 🪰 no se puede guardar. Cuando acabes, pulsa **¡Listo!**') };
+  else if (isRobber && view.step === 'steal') hint = { em: '🫳', tone: 'go', text: R('¡Tu turno! Elige un calcetín del cesto de **{name}**', { name: victim?.name }) };
   else if (isRobber && mustDraw)
-    hint = {
-      em: '🫧',
-      tone: 'go',
-      text: (
-        <>
-          Mira el calcetín <b>¡Nuevo!</b>: si tiene pareja en tu cesto, júntalos. Si no, saca uno de la <b>lavadora</b>.
-        </>
-      ),
-    };
+    hint = { em: '🫧', tone: 'go', text: R('Mira el calcetín **¡Nuevo!**: si tiene pareja en tu cesto, júntalos. Si no, saca uno de la **lavadora**') };
   else if (isRobber)
     hint = {
       em: '✅',
       tone: 'go',
-      text: (
-        <>
-          {view.drew ? 'Si el calcetín de la lavadora tiene pareja, guárdala. ' : ''}Cuando termines pulsa <b>Terminar turno</b>.
-        </>
-      ),
+      text: R(view.drew ? 'Si el calcetín de la lavadora tiene pareja, guárdala. Cuando termines pulsa **Terminar turno**' : 'Cuando termines pulsa **Terminar turno**'),
     };
   else if (isVictim && view.step === 'steal')
     hint = {
       em: '😬',
       tone: 'alert',
-      text: (
-        <>
-          <b>{robber?.name}</b> está eligiendo… Cambia la <b>forma</b> de mostrarlos, <b>arrástralos</b> para cambiar el orden o <b>toca uno</b> para ofrecerlo 🎣 y despistar.
-        </>
-      ),
+      text: R('**{name}** está eligiendo… Cambia la **forma** de mostrarlos, **arrástralos** o **toca uno** para ofrecerlo 🎣 y despistar', { name: robber?.name }),
     };
-  else if (nextRobber?.id === view.you)
-    hint = { em: '👀', text: <>Prepárate: cuando {robber?.name} termine, <b>te toca robarle a {robber?.name}</b>.</> };
-  else hint = { em: '☕', text: <>{robber?.name} le roba a {victim?.name}. Espera tu turno.</> };
+  else if (nextRobber?.id === view.you) hint = { em: '👀', text: R('Prepárate: cuando {name} termine, **te toca robarle a {name}**', { name: robber?.name }) };
+  else hint = { em: '☕', text: t('{a} le roba a {b}. Espera tu turno', { a: robber?.name, b: victim?.name }) };
 
   return (
     <div className="table-body">
@@ -639,15 +644,14 @@ function GameView({
         <div className="center-zone">
           {prep ? (
             <div className="status-big">
-              🔎 ¡Todos buscan sus pares!
+              {t('🔎 ¡Todos buscan sus pares!')}
               <div className="muted" style={{ fontSize: '0.9rem', fontFamily: 'var(--font-body)' }}>
-                Listos: {view.players.filter((p) => p.ready).length}/{view.players.length}
+                {t('Listos: {a}/{b}', { a: view.players.filter((p) => p.ready).length, b: view.players.length })}
               </div>
             </div>
           ) : (
-            <div className="status-big">
-              <span className="who">{isRobber ? 'Tú' : robber?.name}</span> {view.step === 'steal' ? (isRobber ? 'robas' : 'roba') : isRobber ? 'robaste' : 'robó'} a{' '}
-              <span className="who">{isVictim ? 'ti' : victim?.name}</span>
+            <div className="status-big" key={`${view.robberId}-${view.step}`}>
+              <StatusLine t={t} robber={isRobber ? null : (robber?.name ?? '')} victim={isVictim ? null : (victim?.name ?? '')} stealing={view.step === 'steal'} />
             </div>
           )}
 
@@ -660,6 +664,7 @@ function GameView({
                 seed={victim.layoutSeed}
                 offer={victim.offer}
                 aim={view.aim}
+                free={victim.free}
                 pickable={isRobber}
                 onAim={(i) => isRobber && send({ t: 'aim', index: i })}
                 onPick={(i) => {
@@ -669,10 +674,10 @@ function GameView({
               />
               <p className="muted" style={{ margin: 0, fontSize: '0.82rem', textAlign: 'center' }}>
                 {isRobber
-                  ? `${victim.name} los puso en ${LAYOUT_INFO[victim.layout].label.toLowerCase()}${victim.offer !== null ? ' y te ofrece uno 🎣… ¿será una trampa?' : ''}. En el celular: toca para apuntar y otra vez para robar.`
+                  ? `${t('{name} los puso así: {shape}', { name: victim.name, shape: t(LAYOUT_INFO[victim.layout].label).toLowerCase() })}${victim.offer !== null ? ` ${t('Te ofrece uno 🎣… ¿será una trampa?')}` : ''} ${t('En el celular: toca para apuntar y otra vez para robar')}`
                   : isVictim
-                    ? `Así te ve ${robber?.name}: ${LAYOUT_INFO[victim.layout].label.toLowerCase()}${victim.offer !== null ? ', con uno ofrecido 🎣' : ''}.`
-                    : `${victim.name} los muestra en ${LAYOUT_INFO[victim.layout].label.toLowerCase()}.`}
+                    ? `${t('Así te ve {name}: {shape}', { name: robber?.name, shape: t(LAYOUT_INFO[victim.layout].label).toLowerCase() })}${victim.offer !== null ? ` ${t('Tienes uno ofrecido 🎣')}` : ''}`
+                    : t('{name} los muestra así: {shape}', { name: victim.name, shape: t(LAYOUT_INFO[victim.layout].label).toLowerCase() })}
               </p>
             </>
           )}
@@ -682,21 +687,21 @@ function GameView({
               type="button"
               className={`washer ${mustDraw ? 'can-draw' : ''}`}
               onClick={() => mustDraw && send({ t: 'draw' })}
-              aria-label="Lavadora: sacar un calcetín"
+              aria-label={t('Lavadora: sacar un calcetín')}
             >
               <span className="n">{view.pileCount}</span>
               <span className="door">{view.pileCount ? '🧦' : '💨'}</span>
-              <span className="lbl">Lavadora</span>
+              <span className="lbl">{t('Lavadora')}</span>
             </button>
-            <div className="drawer" title="Últimos pares guardados">
-              {view.lastPairs.length === 0 && <span className="muted" style={{ fontSize: '0.8rem' }}>Aún no hay pares</span>}
+            <div className="drawer" title={t('Últimos pares guardados')}>
+              {view.lastPairs.length === 0 && <span className="muted" style={{ fontSize: '0.8rem' }}>{t('Aún no hay pares')}</span>}
               {view.lastPairs.map((k, i) => (
                 <span key={i} style={{ display: 'inline-flex' }}>
                   <Sock kind={k} size={20} />
                   <Sock kind={k} size={20} />
                 </span>
               ))}
-              <span className="lbl">Cajón de pares</span>
+              <span className="lbl">{t('Cajón de pares')}</span>
             </div>
           </div>
         </div>
@@ -711,6 +716,10 @@ function GameView({
             <Hand
               cards={view.hand}
               skin={skin}
+              back={myBack}
+              free={me.layout === 'libre'}
+              cover={settings.cover}
+              onArrange={arrange}
               selected={selected}
               fresh={fresh}
               shaking={shaking}
@@ -723,34 +732,44 @@ function GameView({
             <div className="actions">
               {prep && !me.ready && (
                 <button className="btn big" onClick={() => send({ t: 'ready' })}>
-                  ✓ ¡Listo!
+                  {t('✓ ¡Listo!')}
                 </button>
               )}
               {isRobber && view.step === 'act' && (
                 <>
                   {mustDraw && (
                     <button className="btn lav" onClick={() => send({ t: 'draw' })}>
-                      🫧 Sacar de la lavadora
+                      {t('🫧 Sacar de la lavadora')}
                     </button>
                   )}
                   <button className={`btn ${mustDraw ? 'ghost' : 'pulse'}`} disabled={mustDraw} onClick={() => send({ t: 'end' })}>
-                    ✓ Terminar turno
+                    {t('✓ Terminar turno')}
                   </button>
                 </>
               )}
-              {me.count > 1 && (
-                <button className="btn ghost small" onClick={() => send({ t: 'shuffle' })} title="Barajar tu cesto">
-                  🔀 Barajar
+              {me.count > 1 && me.layout !== 'libre' && (
+                <button className="btn ghost small" onClick={() => send({ t: 'shuffle' })} title={t('Barajar tu cesto')}>
+                  {t('🔀 Barajar')}
+                </button>
+              )}
+              {me.count > 0 && (
+                <button
+                  className={`btn small ${settings.cover ? 'lav' : 'ghost'}`}
+                  aria-pressed={settings.cover}
+                  onClick={() => setSettings({ cover: !settings.cover })}
+                  title={t('Tapa tus calcetines: se ven al pasar el ratón o al mantenerlos pulsados')}
+                >
+                  {settings.cover ? t('👀 Destapar') : t('🙈 Tapar')}
                 </button>
               )}
               {view.settings.warnings > 0 && (
-                <span className="tag butter warn-pill" title="Avisos que te quedan esta partida">
-                  🔔 Avisos: {view.warningsLeft}
+                <span className="tag butter warn-pill" title={t('Avisos que te quedan esta partida')}>
+                  {t('🔔 Avisos: {n}', { n: view.warningsLeft })}
                 </span>
               )}
               {!prep && hasPair(view.hand) && !isRobber && (
-                <span className="tag" title="Solo puedes guardar pares en tu turno, después de robar">
-                  Guarda pares en tu turno
+                <span className="tag" title={t('Solo puedes guardar pares en tu turno, después de robar')}>
+                  {t('Guarda pares en tu turno')}
                 </span>
               )}
             </div>
@@ -783,7 +802,7 @@ function GameView({
           <div className="sheet" onClick={(e) => e.stopPropagation()}>
             <Chat chat={chat} send={send} view={view} />
             <button className="btn ghost small" style={{ marginTop: 8 }} onClick={() => setChatOpen(false)}>
-              Cerrar
+              {t('Cerrar')}
             </button>
           </div>
         </div>
@@ -792,24 +811,56 @@ function GameView({
   );
 }
 
+/** «Tú robas a Ana», «Ana roba a ti»… con cada caso traducido. */
+function StatusLine({ t, robber, victim, stealing }: { t: T; robber: string | null; victim: string | null; stealing: boolean }) {
+  // robber/victim null = eres tú
+  const key =
+    robber === null
+      ? stealing
+        ? 'Tú robas a **{b}**'
+        : 'Tú robaste a **{b}**'
+      : victim === null
+        ? stealing
+          ? '**{a}** te roba a ti'
+          : '**{a}** te robó'
+        : stealing
+          ? '**{a}** roba a **{b}**'
+          : '**{a}** robó a **{b}**';
+  const parts = t(key, { a: robber ?? '', b: victim ?? '' }).split(/\*\*(.+?)\*\*/g);
+  return (
+    <>
+      {parts.map((x, i) =>
+        i % 2 ? (
+          <span key={i} className="who">
+            {x}
+          </span>
+        ) : (
+          <span key={i}>{x}</span>
+        ),
+      )}
+    </>
+  );
+}
+
 function Seat({ p, view, fx }: { p: PublicPlayer; view: PublicView; fx: { id: number; emote: string }[] }) {
+  const t = useT();
   const isR = view.robberId === p.id;
   const isV = view.victimId === p.id;
   const cls = ['seat', isR ? 'robber' : '', isV ? 'victim' : '', p.out ? 'out' : '', p.id === view.you ? 'me' : ''].join(' ');
   return (
     <div className={cls}>
-      {view.phase === 'turn' && isR && <span className="role">🫳 Roba</span>}
-      {view.phase === 'turn' && isV && <span className="role">😬 Le roban</span>}
-      {view.phase === 'prep' && p.ready && <span className="role">✓ Listo</span>}
+      {view.phase === 'turn' && isR && <span className="role">{t('🫳 Roba')}</span>}
+      {view.phase === 'turn' && isV && <span className="role">{t('😬 Le roban')}</span>}
+      {view.phase === 'prep' && p.ready && <span className="role">{t('✓ Listo')}</span>}
       <Avatar emoji={p.avatar} frame={p.cosmetics.frame} size={44} />
       <span className="name">
         {p.name}
-        {p.id === view.you ? ' (tú)' : ''}
+        {p.id === view.you ? ` ${t('(tú)')}` : ''}
       </span>
       {p.left ? (
-        <span className="tag coral">se fue</span>
+        <span className="tag coral">{t('se fue')}</span>
       ) : p.out ? (
-        <span className="tag mint">Salió #{p.place}</span>
+        <span className="tag mint">{t('Salió #{n}', { n: p.place })}</span>
       ) : (
         <>
           <div className="mini-fan">
@@ -818,12 +869,12 @@ function Seat({ p, view, fx }: { p: PublicPlayer; view: PublicView; fx: { id: nu
             ))}
           </div>
           <span className="count">
-            {p.count} 🧦 · {p.pairs} pares
+            {t('{n} 🧦 · {p} pares', { n: p.count, p: p.pairs })}
           </span>
         </>
       )}
-      {!p.connected && !p.bot && !p.left && <span className="tag coral">ausente</span>}
-      {p.auto && p.connected && <span className="tag">auto</span>}
+      {!p.connected && !p.bot && !p.left && <span className="tag coral">{t('ausente')}</span>}
+      {p.auto && p.connected && <span className="tag">{t('auto')}</span>}
       {fx.map((f) => (
         <span key={f.id} className="emote-bubble">
           {f.emote}
@@ -834,9 +885,10 @@ function Seat({ p, view, fx }: { p: PublicPlayer; view: PublicView; fx: { id: nu
 }
 
 function LayoutPicker({ me, hot, send }: { me: PublicPlayer; hot: boolean; send: Send }) {
+  const t = useT();
   return (
     <div className={`layout-picker ${hot ? 'hot' : ''}`}>
-      <span className="lbl">{hot ? '¡Te están robando! ¿Cómo muestras tus calcetines?' : 'Cómo mostrarás tus calcetines cuando te roben:'}</span>
+      <span className="lbl">{hot ? t('¡Te están robando! ¿Cómo muestras tus calcetines?') : t('Cómo mostrarás tus calcetines cuando te roben:')}</span>
       {LAYOUTS.map((l) => (
         <button
           key={l}
@@ -847,14 +899,14 @@ function LayoutPicker({ me, hot, send }: { me: PublicPlayer; hot: boolean; send:
             sfx.select();
             send({ t: 'layout', layout: l });
           }}
-          title={l === 'desorden' ? 'Tócalo otra vez para revolver' : undefined}
+          title={l === 'desorden' ? t('Tócalo otra vez para revolver') : l === 'libre' ? t('Colócalos tú mismo arrastrándolos en tu zona') : undefined}
         >
-          {LAYOUT_INFO[l].icon} {LAYOUT_INFO[l].label}
+          {LAYOUT_INFO[l].icon} {t(LAYOUT_INFO[l].label)}
         </button>
       ))}
       {me.offer !== null && (
         <button type="button" onClick={() => send({ t: 'offer', index: null })}>
-          ✋ Dejar de ofrecer
+          {t('✋ Dejar de ofrecer')}
         </button>
       )}
     </div>
@@ -863,12 +915,13 @@ function LayoutPicker({ me, hot, send }: { me: PublicPlayer; hot: boolean; send:
 
 function EmoteBar({ send }: { send: Send }) {
   const profile = useProfile();
+  const t = useT();
   const pack = getItem('emotes:peste-total');
   const premium = profile && pack && owns(profile, pack) ? PREMIUM_EMOTES : [];
   return (
     <div className="emote-bar" style={{ marginTop: 8 }}>
       {[...EMOTES, ...premium].map((e) => (
-        <button key={e} onClick={() => send({ t: 'emote', emote: e })} aria-label={`Reacción ${e}`}>
+        <button key={e} onClick={() => send({ t: 'emote', emote: e })} aria-label={t('Reacción {e}', { e })}>
           {e}
         </button>
       ))}
@@ -878,28 +931,28 @@ function EmoteBar({ send }: { send: Send }) {
 
 // ======================================================================
 
-function eventText(e: GameEvent, name: (id: string) => string): string | null {
+function eventText(e: GameEvent, name: (id: string) => string, t: T): string | null {
   switch (e.type) {
     case 'start':
-      return `Nueva ronda: ${e.hand} calcetines cada uno, ${e.pile} en la lavadora.`;
+      return t('Nueva ronda: {hand} calcetines cada uno, {pile} en la lavadora', { hand: e.hand, pile: e.pile });
     case 'dice':
-      return `🎲 ${e.rolls.map((r) => `${name(r.id)} ${r.value}`).join(', ')}${e.winner ? ` → ${name(e.winner)}` : ' (empate, otra vez)'}`;
+      return `🎲 ${e.rolls.map((r) => `${name(r.id)} ${r.value}`).join(', ')}${e.winner ? ` → ${name(e.winner)}` : ` ${t('(empate, otra vez)')}`}`;
     case 'turn':
-      return `${name(e.robber)} le roba a ${name(e.victim)}.`;
+      return t('{a} le roba a {b}', { a: name(e.robber), b: name(e.victim) });
     case 'pair':
-      return `${name(e.by)} guardó un par de ${sockName(e.kind)}${e.auto ? ' (automático)' : ''}.`;
+      return t(e.auto ? '{name} guardó un par de {sock} (automático)' : '{name} guardó un par de {sock}', { name: name(e.by), sock: t(sockName(e.kind)) });
     case 'draw':
-      return `${name(e.by)} sacó un calcetín de la lavadora.`;
+      return t('{name} sacó un calcetín de la lavadora', { name: name(e.by) });
     case 'out':
-      return `🎉 ${name(e.id)} salió en el puesto #${e.place}.`;
+      return t('🎉 {name} salió en el puesto #{n}', { name: name(e.id), n: e.place });
     case 'skip':
-      return `${name(e.id)} pierde su turno de robar.`;
+      return t('{name} pierde su turno de robar', { name: name(e.id) });
     case 'timeout':
-      return `⏰ Se acabó el tiempo de ${name(e.id)}.`;
+      return t('⏰ Se acabó el tiempo de {name}', { name: name(e.id) });
     case 'leave':
-      return `🚪 ${e.name} se fue.`;
+      return t('🚪 {name} se fue', { name: e.name });
     case 'over':
-      return e.loser ? `🪰 ${name(e.loser)} se quedó con La Peste.` : 'Fin de la ronda.';
+      return e.loser ? t('🪰 {name} se quedó con La Peste', { name: name(e.loser) }) : t('Fin de la ronda');
     default:
       return null;
   }
@@ -909,7 +962,8 @@ function Chat({ chat, send, view }: { chat: ChatMsg[]; send: Send; view: PublicV
   const [tab, setTab] = useState<'chat' | 'log'>('chat');
   const [text, setText] = useState('');
   const box = useRef<HTMLDivElement>(null);
-  const name = (id: string) => view.players.find((p) => p.id === id)?.name ?? 'Alguien';
+  const t = useT();
+  const name = (id: string) => view.players.find((p) => p.id === id)?.name ?? t('Alguien');
   useEffect(() => {
     box.current?.scrollTo({ top: box.current.scrollHeight });
   }, [chat.length, tab, view.events.length]);
@@ -917,10 +971,10 @@ function Chat({ chat, send, view }: { chat: ChatMsg[]; send: Send; view: PublicV
     <div className="panel chat">
       <div className="tabs">
         <button className={tab === 'chat' ? 'on' : ''} onClick={() => setTab('chat')}>
-          💬 Chat
+          {t('💬 Chat')}
         </button>
         <button className={tab === 'log' ? 'on' : ''} onClick={() => setTab('log')}>
-          📜 Jugadas
+          {t('📜 Jugadas')}
         </button>
       </div>
       <div className="msgs" ref={box}>
@@ -928,7 +982,7 @@ function Chat({ chat, send, view }: { chat: ChatMsg[]; send: Send; view: PublicV
           ? chat.map((m) => (
               <div key={m.id} className={`msg ${m.system ? 'sys' : ''}`}>
                 {m.system ? (
-                  <>🧺 {m.text}</>
+                  <>🧺 {trServer(t, m.text)}</>
                 ) : (
                   <>
                     <b>
@@ -940,10 +994,10 @@ function Chat({ chat, send, view }: { chat: ChatMsg[]; send: Send; view: PublicV
               </div>
             ))
           : view.events.map((e) => {
-              const t = eventText(e, name);
-              return t ? (
+              const line = eventText(e, name, t);
+              return line ? (
                 <div key={e.seq} className="msg sys">
-                  {t}
+                  {line}
                 </div>
               ) : null;
             })}
@@ -956,8 +1010,8 @@ function Chat({ chat, send, view }: { chat: ChatMsg[]; send: Send; view: PublicV
           setText('');
         }}
       >
-        <input value={text} maxLength={200} onChange={(e) => setText(e.target.value)} placeholder="Escribe algo…" aria-label="Mensaje" />
-        <button className="btn small">Enviar</button>
+        <input value={text} maxLength={200} onChange={(e) => setText(e.target.value)} placeholder={t('Escribe algo…')} aria-label={t('Mensaje')} />
+        <button className="btn small">{t('Enviar')}</button>
       </form>
     </div>
   );
@@ -982,12 +1036,13 @@ function DiceOverlay({ ev, view, onDone }: { ev: Extract<GameEvent, { type: 'dic
     };
   }, [ev, onDone]);
   const name = (id: string) => view.players.find((p) => p.id === id)?.name ?? '?';
+  const t = useT();
   return (
     <div className="modal-backdrop">
       <div className="panel modal center">
-        <h2>{ev.purpose === 'start' ? '🎲 Empate: ¿quién empieza?' : '🎲 ¿A cuál vecino se le roba?'}</h2>
+        <h2>{ev.purpose === 'start' ? t('🎲 Empate: ¿quién empieza?') : t('🎲 ¿A cuál vecino se le roba?')}</h2>
         <p className="muted" style={{ margin: 0 }}>
-          {ev.purpose === 'start' ? 'Empieza quien tiene menos calcetines. Hay empate, así que deciden los dados.' : 'Los dos vecinos tienen los mismos calcetines.'}
+          {ev.purpose === 'start' ? t('Empieza quien tiene menos calcetines. Hay empate, así que deciden los dados') : t('Los dos vecinos tienen los mismos calcetines')}
         </p>
         <div className="dice-row">
           {ev.rolls.map((r, i) => (
@@ -997,7 +1052,7 @@ function DiceOverlay({ ev, view, onDone }: { ev: Extract<GameEvent, { type: 'dic
             </div>
           ))}
         </div>
-        {!rolling && <b>{ev.winner ? `¡Gana ${name(ev.winner)}!` : '¡Empate otra vez! Se repite…'}</b>}
+        {!rolling && <b>{ev.winner ? t('¡Gana {name}!', { name: name(ev.winner) }) : t('¡Empate otra vez! Se repite…')}</b>}
       </div>
     </div>
   );
@@ -1009,14 +1064,15 @@ function Results({ view, reward, send, onClose }: { view: PublicView; reward: Re
   const iLost = view.loserId === view.you;
   const loser = view.players.find((p) => p.id === view.loserId);
   const isHost = view.hostId === view.you;
+  const t = useT();
   return (
     <div className="modal-backdrop">
-      <div className="panel modal">
+      <div className="panel modal results">
         <div className="center">
           <div style={{ width: 110, margin: '0 auto' }}>
             <Sock kind={PESTE_ID} skin={equippedKey(profile, 'peste')} />
           </div>
-          <h2 style={{ fontSize: '1.8rem' }}>{iLost ? '¡Te quedaste con La Peste! 🤢' : loser ? `${loser.name} se quedó con La Peste` : '¡Fin de la ronda!'}</h2>
+          <h2 style={{ fontSize: '1.8rem' }}>{iLost ? t('¡Te quedaste con La Peste! 🤢') : loser ? t('{name} se quedó con La Peste', { name: loser.name }) : t('¡Fin de la ronda!')}</h2>
         </div>
         <div className="podium">
           {sorted.map((p) => (
@@ -1025,15 +1081,15 @@ function Results({ view, reward, send, onClose }: { view: PublicView; reward: Re
               <Avatar emoji={p.avatar} frame={p.cosmetics.frame} size={36} />
               <b style={{ flex: 1 }}>
                 {p.name}
-                {p.id === view.you ? ' (tú)' : ''}
+                {p.id === view.you ? ` ${t('(tú)')}` : ''}
               </b>
-              <span className="muted">{p.left ? 'se fue' : `${p.pairs} pares`}</span>
+              <span className="muted">{p.left ? t('se fue') : t('{n} pares', { n: p.pairs })}</span>
             </div>
           ))}
         </div>
         {reward && (
           <div className="row" style={{ justifyContent: 'center', marginBottom: 10 }}>
-            <span className="currency">+{reward.pelusas} ☁️ pelusas</span>
+            <span className="currency">{t('+{n} ☁️ pelusas', { n: reward.pelusas })}</span>
             <span className="currency">+{reward.xp} XP</span>
           </div>
         )}
@@ -1041,17 +1097,17 @@ function Results({ view, reward, send, onClose }: { view: PublicView; reward: Re
         <div className="actions">
           {isHost && (
             <button className="btn big" onClick={() => send({ t: 'start' })}>
-              🔁 Otra ronda
+              {t('🔁 Otra ronda')}
             </button>
           )}
           <button className="btn ghost" onClick={onClose}>
-            {isHost ? 'Cambiar ajustes' : 'Cerrar'}
+            {isHost ? t('Cambiar ajustes') : t('Cerrar')}
           </button>
           <Link href="/tienda" className="btn butter">
-            🛍️ Tienda
+            {t('🛍️ Tienda')}
           </Link>
         </div>
-        {!isHost && <p className="muted center">El anfitrión decide cuándo empieza la siguiente ronda.</p>}
+        {!isHost && <p className="muted center">{t('El anfitrión decide cuándo empieza la siguiente ronda')}</p>}
       </div>
     </div>
   );

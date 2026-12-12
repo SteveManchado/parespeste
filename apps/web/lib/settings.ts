@@ -12,6 +12,12 @@ export interface ClientSettings {
   bigCards: boolean;
   chatOn: boolean;
   layout: Layout;
+  /** Tapar tus calcetines (se ven al mantenerlos pulsados o al pasar el ratón). */
+  cover: boolean;
+  /** Idioma: 'auto' usa el del navegador. */
+  lang: 'auto' | 'es' | 'en' | 'fr';
+  /** Tema: día, noche o el del sistema. */
+  theme: 'auto' | 'day' | 'night';
 }
 
 export const DEFAULT_CLIENT_SETTINGS: ClientSettings = {
@@ -23,6 +29,9 @@ export const DEFAULT_CLIENT_SETTINGS: ClientSettings = {
   bigCards: false,
   chatOn: true,
   layout: 'fila',
+  cover: false,
+  lang: 'auto',
+  theme: 'auto',
 };
 
 const KEY = 'pp_settings_v1';

@@ -5,6 +5,11 @@ export const PARTY_HOST = process.env.NEXT_PUBLIC_PARTY_HOST || (isProd ? 'pares
 export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || (isProd ? 'https://parespeste.v3d1.com' : 'http://localhost:3000');
 export const GAME_NAME = 'ParesPeste';
 
+// Supabase (cuentas). La URL y la clave «anon» son públicas por diseño: la seguridad la dan las
+// reglas RLS de supabase/schema.sql. Vacías = cuentas desactivadas (se juega como invitado).
+export const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://sjrpaskhurethlwfjoai.supabase.co';
+export const SUPABASE_ANON_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || 'sb_publishable_E5NzqC8C7ApIycoP9LF_Cg_VH_17DGf';
+
 export function isLocalHost(host: string) {
   return /^(localhost|127\.0\.0\.1|\[::1\]|192\.168\.|10\.)/.test(host);
 }

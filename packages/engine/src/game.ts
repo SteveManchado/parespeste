@@ -7,8 +7,10 @@ export type Step = 'steal' | 'act';
 export type Dir = 1 | -1;
 
 /** Cómo le muestras tus calcetines (boca abajo) a quien te roba. */
-export type Layout = 'fila' | 'abanico' | 'escalera' | 'circulo' | 'monton' | 'desorden';
-export const LAYOUTS: Layout[] = ['fila', 'abanico', 'escalera', 'circulo', 'monton', 'desorden'];
+export type Layout = 'fila' | 'abanico' | 'escalera' | 'circulo' | 'monton' | 'desorden' | 'libre';
+export const LAYOUTS: Layout[] = ['fila', 'abanico', 'escalera', 'circulo', 'monton', 'desorden', 'libre'];
+/** Posición libre de un calcetín: x, y entre 0 y 1 dentro de la zona del jugador. */
+export type FreePos = [number, number];
 
 export interface Card {
   id: string;
@@ -79,6 +81,8 @@ export interface PlayerState extends PlayerInfo {
   layout: Layout;
   layoutSeed: number;
   offer: number | null;
+  /** Posiciones elegidas a mano (forma «libre»), por id de carta. */
+  free: Record<string, FreePos>;
 }
 
 export type GameEvent =
@@ -147,6 +151,8 @@ export interface PublicPlayer {
   layout: Layout;
   layoutSeed: number;
   offer: number | null;
+  /** Solo con forma «libre»: posición de cada calcetín, en el orden del cesto (null = sin colocar). */
+  free: (FreePos | null)[] | null;
 }
 
 export interface PublicView {
@@ -321,6 +327,7 @@ export class Game {
       layout: info.layout && LAYOUTS.includes(info.layout) ? info.layout : 'fila',
       layoutSeed: 1,
       offer: null,
+      free: {},
     };
     if ((this.s.phase === 'lobby' || this.s.phase === 'over') && this.s.players.length < this.s.settings.maxPlayers) {
       this.s.players.push(p);
@@ -332,9 +339,9 @@ export class Game {
   }
 
   addBot(by: string): Result {
-    if (by !== this.s.hostId) return fail('Solo el anfitrión puede añadir bots.');
-    if (this.s.phase !== 'lobby' && this.s.phase !== 'over') return fail('Solo se pueden añadir bots entre rondas.');
-    if (this.s.players.length >= this.s.settings.maxPlayers) return fail('La sala está llena.');
+    if (by !== this.s.hostId) return fail('Solo el anfitrión puede añadir bots');
+    if (this.s.phase !== 'lobby' && this.s.phase !== 'over') return fail('Solo se pueden añadir bots entre rondas');
+    if (this.s.players.length >= this.s.settings.maxPlayers) return fail('La sala está llena');
     const used = new Set(this.s.players.map((p) => p.name));
     const free = BOT_NAMES.filter((n) => !used.has(`Bot ${n}`));
     const idx = Math.floor(this.rand() * free.length);
@@ -343,7 +350,7 @@ export class Game {
       id: `bot-${Math.floor(this.rand() * 1e9).toString(36)}`,
       name,
       avatar: shuffle([...BOT_AVATARS], this.rand).find((a) => !this.avatarTaken(a)) ?? '🤖',
-      layout: LAYOUTS[Math.floor(this.rand() * LAYOUTS.length)],
+      layout: LAYOUTS[Math.floor(this.rand() * (LAYOUTS.length - 1))],
       cosmetics: { back: 'cesto', frame: 'none', peste: 'clasica' },
       bot: true,
     });
@@ -351,16 +358,16 @@ export class Game {
   }
 
   kick(by: string, id: string): Result {
-    if (by !== this.s.hostId) return fail('Solo el anfitrión puede sacar jugadores.');
-    if (id === by) return fail('No te puedes sacar a ti mismo.');
-    if (!this.member(id)) return fail('Ese jugador no está.');
+    if (by !== this.s.hostId) return fail('Solo el anfitrión puede sacar jugadores');
+    if (id === by) return fail('No te puedes sacar a ti mismo');
+    if (!this.member(id)) return fail('Ese jugador no está');
     this.leave(id);
     return ok;
   }
 
   updateSettings(by: string, patch: Partial<Settings>): Result {
-    if (by !== this.s.hostId) return fail('Solo el anfitrión puede cambiar los ajustes.');
-    if (this.s.phase !== 'lobby' && this.s.phase !== 'over') return fail('No se pueden cambiar los ajustes en plena partida.');
+    if (by !== this.s.hostId) return fail('Solo el anfitrión puede cambiar los ajustes');
+    if (this.s.phase !== 'lobby' && this.s.phase !== 'over') return fail('No se pueden cambiar los ajustes en plena partida');
     const st = this.s.settings;
     if (patch.maxPlayers !== undefined) {
       const n = Math.max(MIN_PLAYERS, Math.min(MAX_PLAYERS, Math.round(patch.maxPlayers)));
@@ -479,8 +486,8 @@ export class Game {
   // ----- inicio -----
 
   start(by: string): Result {
-    if (by !== this.s.hostId) return fail('Solo el anfitrión puede empezar.');
-    if (this.s.phase !== 'lobby' && this.s.phase !== 'over') return fail('La partida ya está en curso.');
+    if (by !== this.s.hostId) return fail('Solo el anfitrión puede empezar');
+    if (this.s.phase !== 'lobby' && this.s.phase !== 'over') return fail('La partida ya está en curso');
 
     // limpiar jugadores que se fueron y sentar espectadores
     this.s.players = this.s.players.filter((p) => !p.left);
@@ -488,7 +495,7 @@ export class Game {
       this.s.players.push(this.s.spectators.shift()!);
     }
     const n = this.s.players.length;
-    if (n < MIN_PLAYERS) return fail('Se necesitan al menos 2 jugadores (puedes añadir bots).');
+    if (n < MIN_PLAYERS) return fail('Se necesitan al menos 2 jugadores (puedes añadir bots)');
     const cfg = DECK_TABLE[n];
 
     const kinds = shuffle(SOCKS.map((s) => s.id), this.rand).slice(0, cfg.kinds);
@@ -509,6 +516,7 @@ export class Game {
       p.auto = p.bot;
       p.warningsLeft = this.s.settings.warnings;
       p.offer = null;
+      p.free = {};
     }
     this.s.pile = deck;
     this.s.phase = 'prep';
@@ -534,14 +542,14 @@ export class Game {
   }
 
   ready(id: string, force = false): Result {
-    if (this.s.phase !== 'prep') return fail('Ahora no es la preparación.');
+    if (this.s.phase !== 'prep') return fail('Ahora no es la preparación');
     const p = this.player(id);
-    if (!p || p.left) return fail('No estás en la partida.');
+    if (!p || p.left) return fail('No estás en la partida');
     if (p.ready) return ok;
     if (!force && findPair(p.hand) && p.warningsLeft > 0) {
       p.warningsLeft -= 1;
       this.emit({ type: 'warn', to: id, reason: 'ready' });
-      return fail('¡Ojo! Todavía tienes al menos un par en tu cesto.', true);
+      return fail('¡Ojo! Todavía tienes al menos un par en tu cesto', true);
     }
     p.ready = true;
     this.maybeStartTurns();
@@ -619,13 +627,13 @@ export class Game {
 
   reorder(id: string, order: string[]): Result {
     const p = this.player(id);
-    if (!p) return fail('No estás en la partida.');
-    if (order.length !== p.hand.length) return fail('Orden inválido.');
+    if (!p) return fail('No estás en la partida');
+    if (order.length !== p.hand.length) return fail('Orden inválido');
     const map = new Map(p.hand.map((c) => [c.id, c]));
     const next: Card[] = [];
     for (const cid of order) {
       const c = map.get(cid);
-      if (!c) return fail('Orden inválido.');
+      if (!c) return fail('Orden inválido');
       map.delete(cid);
       next.push(c);
     }
@@ -635,7 +643,7 @@ export class Game {
 
   shuffleHand(id: string): Result {
     const p = this.player(id);
-    if (!p) return fail('No estás en la partida.');
+    if (!p) return fail('No estás en la partida');
     shuffle(p.hand, this.rand);
     p.layoutSeed += 1;
     return ok;
@@ -648,17 +656,34 @@ export class Game {
 
   setLayout(id: string, layout: Layout): Result {
     const p = this.member(id);
-    if (!p) return fail('No estás en la sala.');
-    if (!LAYOUTS.includes(layout)) return fail('Forma desconocida.');
+    if (!p) return fail('No estás en la sala');
+    if (!LAYOUTS.includes(layout)) return fail('Forma desconocida');
     if (p.layout === layout) p.layoutSeed += 1; // repetir «desorden» vuelve a revolver
     p.layout = layout;
+    return ok;
+  }
+
+  /** Forma «libre»: guarda dónde puso cada calcetín (solo los que tiene en el cesto). */
+  arrange(id: string, pos: Record<string, unknown>): Result {
+    const p = this.member(id);
+    if (!p) return fail('No estás en la sala');
+    const ids = new Set(p.hand.map((c) => c.id));
+    const next: Record<string, FreePos> = {};
+    for (const [cid, v] of Object.entries(pos ?? {}).slice(0, 64)) {
+      if (!ids.has(cid) || !Array.isArray(v)) continue;
+      const x = Number(v[0]);
+      const y = Number(v[1]);
+      if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
+      next[cid] = [Math.round(Math.min(1, Math.max(0, x)) * 1000) / 1000, Math.round(Math.min(1, Math.max(0, y)) * 1000) / 1000];
+    }
+    p.free = next;
     return ok;
   }
 
   /** «Tentar»: levanta uno de tus calcetines para que el ladrón lo vea. */
   offerCard(id: string, index: number | null): Result {
     const p = this.player(id);
-    if (!p || p.hand.length === 0) return fail('No tienes calcetines.');
+    if (!p || p.hand.length === 0) return fail('No tienes calcetines');
     if (index === null || index < 0 || index >= p.hand.length) {
       p.offer = null;
       return ok;
@@ -668,11 +693,11 @@ export class Game {
   }
 
   steal(id: string, index: number): Result {
-    if (this.s.phase !== 'turn' || this.s.step !== 'steal') return fail('Ahora no se puede robar.');
-    if (this.s.robberId !== id) return fail('No es tu turno de robar.');
+    if (this.s.phase !== 'turn' || this.s.step !== 'steal') return fail('Ahora no se puede robar');
+    if (this.s.robberId !== id) return fail('No es tu turno de robar');
     const robber = this.player(id)!;
     const victim = this.player(this.s.victimId)!;
-    if (!victim || victim.hand.length === 0) return fail('No hay cartas que robar.');
+    if (!victim || victim.hand.length === 0) return fail('No hay cartas que robar');
     const i = Math.max(0, Math.min(victim.hand.length - 1, Math.floor(index)));
     const [card] = victim.hand.splice(i, 1);
     robber.hand.push(card);
@@ -689,16 +714,16 @@ export class Game {
 
   pair(id: string, a: string, b: string): Result {
     const p = this.player(id);
-    if (!p || p.left) return fail('No estás en la partida.');
+    if (!p || p.left) return fail('No estás en la partida');
     if (this.s.phase === 'turn') {
-      if (this.s.robberId !== id || this.s.step !== 'act') return fail('Solo puedes guardar pares en tu turno, después de robar.');
+      if (this.s.robberId !== id || this.s.step !== 'act') return fail('Solo puedes guardar pares en tu turno, después de robar');
     } else if (this.s.phase !== 'prep') {
-      return fail('Ahora no se pueden guardar pares.');
+      return fail('Ahora no se pueden guardar pares');
     }
-    if (a === b) return fail('Elige dos calcetines distintos.');
+    if (a === b) return fail('Elige dos calcetines distintos');
     const ca = p.hand.find((c) => c.id === a);
     const cb = p.hand.find((c) => c.id === b);
-    if (!ca || !cb) return fail('Esos calcetines no están en tu cesto.');
+    if (!ca || !cb) return fail('Esos calcetines no están en tu cesto');
     if (ca.kind !== cb.kind) return fail('¡Esos no son pareja!');
     if (ca.kind === PESTE_ID) return fail('¡La Peste no se puede guardar! Pásasela a alguien…');
     p.hand = p.hand.filter((c) => c.id !== a && c.id !== b);
@@ -718,15 +743,15 @@ export class Game {
   }
 
   draw(id: string, force = false): Result {
-    if (this.s.phase !== 'turn' || this.s.step !== 'act' || this.s.robberId !== id) return fail('Ahora no puedes sacar de la lavadora.');
-    if (this.s.drew) return fail('Ya sacaste un calcetín de la lavadora este turno.');
-    if (this.s.stolen?.matched) return fail('Ya hiciste par con el calcetín robado: no necesitas la lavadora.');
-    if (this.s.pile.length === 0) return fail('La lavadora está vacía.');
+    if (this.s.phase !== 'turn' || this.s.step !== 'act' || this.s.robberId !== id) return fail('Ahora no puedes sacar de la lavadora');
+    if (this.s.drew) return fail('Ya sacaste un calcetín de la lavadora este turno');
+    if (this.s.stolen?.matched) return fail('Ya hiciste par con el calcetín robado: no necesitas la lavadora');
+    if (this.s.pile.length === 0) return fail('La lavadora está vacía');
     const p = this.player(id)!;
     if (!force && this.stolenHasPartner(p) && p.warningsLeft > 0) {
       p.warningsLeft -= 1;
       this.emit({ type: 'warn', to: id, reason: 'draw' });
-      return fail('¡Ojo! El calcetín que robaste parece tener pareja en tu cesto.', true);
+      return fail('¡Ojo! El calcetín que robaste parece tener pareja en tu cesto', true);
     }
     const card = this.s.pile.shift()!;
     p.hand.push(card);
@@ -737,13 +762,13 @@ export class Game {
   }
 
   endTurn(id: string, force = false): Result {
-    if (this.s.phase !== 'turn' || this.s.step !== 'act' || this.s.robberId !== id) return fail('No es tu turno.');
-    if (this.mustDraw()) return fail('Primero saca un calcetín de la lavadora (o haz par con el que robaste).');
+    if (this.s.phase !== 'turn' || this.s.step !== 'act' || this.s.robberId !== id) return fail('No es tu turno');
+    if (this.mustDraw()) return fail('Primero saca un calcetín de la lavadora (o haz par con el que robaste)');
     const p = this.player(id)!;
     if (!force && findPair(p.hand) && p.warningsLeft > 0) {
       p.warningsLeft -= 1;
       this.emit({ type: 'warn', to: id, reason: 'end' });
-      return fail('¡Ojo! Parece que aún tienes un par en tu cesto.', true);
+      return fail('¡Ojo! Parece que aún tienes un par en tu cesto', true);
     }
     this.advance();
     return ok;
@@ -917,6 +942,7 @@ export class Game {
         layout: p.layout,
         layoutSeed: p.layoutSeed,
         offer: p.offer !== null && p.offer < p.hand.length ? p.offer : null,
+        free: p.layout === 'libre' ? p.hand.map((c) => p.free?.[c.id] ?? null) : null,
       })),
       spectators: s.spectators.map((p) => ({ id: p.id, name: p.name, avatar: p.avatar })),
       hand: me ? me.hand : [],

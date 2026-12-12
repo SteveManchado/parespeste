@@ -46,45 +46,45 @@ const prem = (bundle: string): Price => ({ type: 'premium', bundle });
 export const ITEMS: Item[] = [
   // Avatares
   ...['🧦', '🐱', '🐶', '🦊', '🐸', '🐼', '🐵', '🦝', '🐻', '🐰', '🐨', '🐷'].map((e, i) =>
-    it('avatar', `a${i}`, 'Avatar', 'Gratis para todos.', free, e),
+    it('avatar', `a${i}`, 'Avatar', 'Gratis para todos', free, e),
   ),
-  it('avatar', 'robot', 'Robot', 'Bip bup, calcetines.', pel(250), '🤖'),
-  it('avatar', 'alien', 'Alien', 'Vino por los pares.', pel(400), '👽'),
-  it('avatar', 'unicornio', 'Unicornio', 'Brillante y apestoso.', pel(500), '🦄'),
-  it('avatar', 'dragon', 'Dragón', 'Seca la ropa con fuego.', pel(800), '🐲'),
-  it('avatar', 'mapache', 'Mapache Ninja', 'Roba sin que lo veas.', lvl(5), '🥷'),
-  it('avatar', 'zorrillo', 'Zorrillo', 'El rey de la peste.', prem('peste-total'), '🦨'),
-  it('avatar', 'flamenco', 'Flamenco', 'Elegancia en una pata.', prem('fiesta'), '🦩'),
-  it('avatar', 'pulpo', 'Pulpo', 'Ocho calcetines a la vez.', prem('fiesta'), '🐙'),
+  it('avatar', 'robot', 'Robot', 'Bip bup, calcetines', pel(250), '🤖'),
+  it('avatar', 'alien', 'Alien', 'Vino por los pares', pel(400), '👽'),
+  it('avatar', 'unicornio', 'Unicornio', 'Brillante y apestoso', pel(500), '🦄'),
+  it('avatar', 'dragon', 'Dragón', 'Seca la ropa con fuego', pel(800), '🐲'),
+  it('avatar', 'mapache', 'Mapache Ninja', 'Roba sin que lo veas', lvl(5), '🥷'),
+  it('avatar', 'zorrillo', 'Zorrillo', 'El rey de la peste', prem('peste-total'), '🦨'),
+  it('avatar', 'flamenco', 'Flamenco', 'Elegancia en una pata', prem('fiesta'), '🦩'),
+  it('avatar', 'pulpo', 'Pulpo', 'Ocho calcetines a la vez', prem('fiesta'), '🐙'),
 
   // Dorsos (los ven los demás cuando te roban)
-  it('back', 'cesto', 'Cesto de mimbre', 'El dorso clásico.', free),
-  it('back', 'cuadros', 'Mantel de picnic', 'Cuadritos coral.', pel(300)),
-  it('back', 'lunares', 'Lunares lavanda', 'Dulce y suave.', pel(300)),
-  it('back', 'galaxia', 'Galaxia', 'Calcetines del espacio.', pel(900)),
-  it('back', 'pixel', 'Pixel gamer', 'Modo retro activado.', lvl(4)),
-  it('back', 'arcoiris', 'Arcoíris', 'Todos los colores.', prem('fiesta')),
-  it('back', 'dorado', 'Oro puro', 'Para presumir en cada robo.', prem('dorado')),
+  it('back', 'cesto', 'Cesto de mimbre', 'El dorso clásico', free),
+  it('back', 'cuadros', 'Mantel de picnic', 'Cuadritos coral', pel(300)),
+  it('back', 'lunares', 'Lunares lavanda', 'Dulce y suave', pel(300)),
+  it('back', 'galaxia', 'Galaxia', 'Calcetines del espacio', pel(900)),
+  it('back', 'pixel', 'Pixel gamer', 'Modo retro activado', lvl(4)),
+  it('back', 'arcoiris', 'Arcoíris', 'Todos los colores', prem('fiesta')),
+  it('back', 'dorado', 'Oro puro', 'Para presumir en cada robo', prem('dorado')),
 
   // Marcos de avatar
-  it('frame', 'none', 'Sin marco', 'Simple y limpio.', free),
-  it('frame', 'madera', 'Madera', 'Cálido como una cabaña.', pel(200)),
-  it('frame', 'burbujas', 'Burbujas', 'Recién lavado.', pel(450)),
-  it('frame', 'arcoiris', 'Arcoíris', 'Brilla en la mesa.', pel(800)),
-  it('frame', 'corona', 'Corona', 'Solo para veteranos.', lvl(10)),
-  it('frame', 'neon', 'Neón', 'Estilo gamer.', prem('neon')),
+  it('frame', 'none', 'Sin marco', 'Simple y limpio', free),
+  it('frame', 'madera', 'Madera', 'Cálido como una cabaña', pel(200)),
+  it('frame', 'burbujas', 'Burbujas', 'Recién lavado', pel(450)),
+  it('frame', 'arcoiris', 'Arcoíris', 'Brilla en la mesa', pel(800)),
+  it('frame', 'corona', 'Corona', 'Solo para veteranos', lvl(10)),
+  it('frame', 'neon', 'Neón', 'Estilo gamer', prem('neon')),
 
   // Mesas (solo las ves tú)
-  it('table', 'lavanderia', 'Lavandería', 'Crema, cálida y cozy.', free),
-  it('table', 'noche', 'Noche de pijamas', 'Lavanda y estrellas.', pel(500)),
-  it('table', 'cabana', 'Cabaña', 'Madera y chimenea.', pel(700)),
-  it('table', 'nieve', 'Día de nieve', 'Fresquito.', lvl(8)),
-  it('table', 'neon', 'Arcade neón', 'Luces y cuadrícula.', prem('neon')),
+  it('table', 'lavanderia', 'Lavandería', 'Crema, cálida y cozy', free),
+  it('table', 'noche', 'Noche de pijamas', 'Lavanda y estrellas', pel(500)),
+  it('table', 'cabana', 'Cabaña', 'Madera y chimenea', pel(700)),
+  it('table', 'nieve', 'Día de nieve', 'Fresquito', lvl(8)),
+  it('table', 'neon', 'Arcade neón', 'Luces y cuadrícula', prem('neon')),
 
   // Estilo de La Peste (en tu cesto)
-  it('peste', 'clasica', 'Peste clásica', 'Verde y con moscas.', free),
-  it('peste', 'zombi', 'Peste zombi', 'No muere ni lavándola.', pel(1200)),
-  it('peste', 'radiactiva', 'Peste radiactiva', 'Brilla en la oscuridad.', prem('peste-total')),
+  it('peste', 'clasica', 'Peste clásica', 'Verde y con moscas', free),
+  it('peste', 'zombi', 'Peste zombi', 'No muere ni lavándola', pel(1200)),
+  it('peste', 'radiactiva', 'Peste radiactiva', 'Brilla en la oscuridad', prem('peste-total')),
 
   // Reacciones
   it('emotes', 'basicas', 'Reacciones básicas', '😂 🤢 😱 😏 🧦 👏 😭 🔥', free),
@@ -102,12 +102,12 @@ export interface Bundle {
 
 /** Paquetes que se compran con dinero real. */
 export const BUNDLES: Bundle[] = [
-  { id: 'peste-total', name: 'Pack Peste Total', desc: 'Peste radiactiva + avatar Zorrillo + 6 reacciones.', usd: 2.99, emoji: '🦨' },
-  { id: 'neon', name: 'Pack Arcade Neón', desc: 'Mesa neón + marco neón.', usd: 2.99, emoji: '🕹️' },
-  { id: 'fiesta', name: 'Pack Fiesta', desc: 'Dorso arcoíris + Flamenco + Pulpo.', usd: 1.99, emoji: '🎉' },
-  { id: 'dorado', name: 'Dorso de Oro', desc: 'El dorso más brillante de la lavandería.', usd: 1.49, emoji: '✨' },
-  { id: 'pelusas-2000', name: 'Bolsa de pelusas', desc: '2.000 pelusas para la tienda.', usd: 1.99, emoji: '🧺', pelusas: 2000 },
-  { id: 'apoyo', name: 'Invítame un café', desc: 'Apoya el juego + insignia de Mecenas.', usd: 3.99, emoji: '☕' },
+  { id: 'peste-total', name: 'Pack Peste Total', desc: 'Peste radiactiva + avatar Zorrillo + 6 reacciones', usd: 2.99, emoji: '🦨' },
+  { id: 'neon', name: 'Pack Arcade Neón', desc: 'Mesa neón + marco neón', usd: 2.99, emoji: '🕹️' },
+  { id: 'fiesta', name: 'Pack Fiesta', desc: 'Dorso arcoíris + Flamenco + Pulpo', usd: 1.99, emoji: '🎉' },
+  { id: 'dorado', name: 'Dorso de Oro', desc: 'El dorso más brillante de la lavandería', usd: 1.49, emoji: '✨' },
+  { id: 'pelusas-2000', name: 'Bolsa de pelusas', desc: '2.000 pelusas para la tienda', usd: 1.99, emoji: '🧺', pelusas: 2000 },
+  { id: 'apoyo', name: 'Invítame un café', desc: 'Apoya el juego + insignia de Mecenas', usd: 3.99, emoji: '☕' },
 ];
 
 export function itemsOf(category: Category) {

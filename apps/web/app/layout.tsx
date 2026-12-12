@@ -28,12 +28,21 @@ export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   themeColor: '#fff6ea',
+  colorScheme: 'light dark',
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   const adClient = process.env.NEXT_PUBLIC_ADSENSE_CLIENT;
   return (
-    <html lang="es" className={`${fredoka.variable} ${nunito.variable}`}>
+    <html lang="es" className={`${fredoka.variable} ${nunito.variable}`} suppressHydrationWarning>
+      <head>
+        {/* aplica el tema antes de pintar para que no parpadee */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `try{var s=JSON.parse(localStorage.getItem('pp_settings_v1')||'{}');var t=s.theme||'auto';var n=t==='night'||(t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.dataset.theme=n?'night':'day';if(s.reducedMotion)document.documentElement.classList.add('reduced')}catch(e){}`,
+          }}
+        />
+      </head>
       <body>
         {adClient && (
           <Script

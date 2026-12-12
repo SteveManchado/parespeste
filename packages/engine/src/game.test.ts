@@ -135,3 +135,23 @@ describe('reglas de turno', () => {
     expect(totalCards(g)).toBe(total);
   });
 });
+
+describe('forma libre', () => {
+  it('guarda posiciones válidas y el ladrón las ve en orden', () => {
+    const { g } = setup(3);
+    g.start('p0');
+    const p1 = g.s.players[1];
+    const [a, b] = p1.hand;
+    expect(g.setLayout('p1', 'libre').ok).toBe(true);
+    g.arrange('p1', { [a.id]: [0.2, 0.5], [b.id]: [5, -1], intruso: [0.1, 0.1], [p1.hand[2].id]: ['x', 1] as unknown as [number, number] });
+    expect(p1.free).toEqual({ [a.id]: [0.2, 0.5], [b.id]: [1, 0] });
+    const seen = g.viewFor('p0').players.find((p) => p.id === 'p1')!;
+    expect(seen.free![0]).toEqual([0.2, 0.5]);
+    expect(seen.free![1]).toEqual([1, 0]);
+    expect(seen.free![2]).toBeNull();
+    expect(seen.free!.length).toBe(p1.hand.length);
+    // con otra forma no se comparten posiciones
+    g.setLayout('p1', 'fila');
+    expect(g.viewFor('p0').players.find((p) => p.id === 'p1')!.free).toBeNull();
+  });
+});

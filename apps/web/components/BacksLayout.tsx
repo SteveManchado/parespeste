@@ -1,9 +1,10 @@
 'use client';
 
-import type { Layout } from '@pp/engine';
+import type { FreePos, Layout } from '@pp/engine';
 import { CardBack } from './bits';
 
 export const LAYOUT_INFO: Record<Layout, { label: string; icon: string }> = {
+  libre: { label: 'Libre', icon: '✋' },
   fila: { label: 'Fila', icon: '▭' },
   abanico: { label: 'Abanico', icon: '🪭' },
   escalera: { label: 'Escalera', icon: '📶' },
@@ -29,7 +30,7 @@ function rng(seed: number) {
 }
 
 /** Calcula dónde va cada calcetín según la forma elegida. Todo en unidades del ancho del contenedor. */
-export function computeLayout(layout: Layout, n: number, seed: number) {
+export function computeLayout(layout: Layout, n: number, seed: number, free?: (FreePos | null)[] | null) {
   const pos: Pos[] = [];
   let cw = 11;
   let height = 30;
@@ -104,6 +105,18 @@ export function computeLayout(layout: Layout, n: number, seed: number) {
       height = lift + ch + 8;
       break;
     }
+    case 'libre': {
+      // como los colocó su dueño (x, y entre 0 y 1)
+      cw = n > 12 ? 9 : 10;
+      const ch = cw * 1.4;
+      const h = 30;
+      for (let i = 0; i < n; i++) {
+        const f = free?.[i] ?? [n === 1 ? 0.5 : i / (n - 1), 0.5];
+        pos.push({ x: cw / 2 + 2 + f[0] * (100 - cw - 4), y: lift + ch / 2 + f[1] * h, r: 0 });
+      }
+      height = lift + ch + h + 3;
+      break;
+    }
     case 'desorden': {
       cw = 10;
       const ch = cw * 1.4;
@@ -126,6 +139,7 @@ interface Props {
   seed: number;
   offer: number | null;
   aim: number | null;
+  free?: (FreePos | null)[] | null;
   pickable?: boolean;
   onAim?: (i: number | null) => void;
   onPick?: (i: number) => void;
@@ -133,8 +147,8 @@ interface Props {
 }
 
 /** Los calcetines de alguien boca abajo, colocados según la forma que eligió. */
-export function BacksLayout({ count, back, layout, seed, offer, aim, pickable, onAim, onPick, maxWidth = 620 }: Props) {
-  const { cw, ch, height, pos } = computeLayout(layout, count, seed);
+export function BacksLayout({ count, back, layout, seed, offer, aim, free, pickable, onAim, onPick, maxWidth = 620 }: Props) {
+  const { cw, ch, height, pos } = computeLayout(layout, count, seed, free);
   return (
     <div className="backs-wrap" style={{ maxWidth }} onMouseLeave={() => onAim?.(null)}>
       <div className="backs" style={{ height: `${height}cqw` }}>

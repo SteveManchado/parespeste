@@ -1,4 +1,5 @@
 import { getSock, PESTE_ID, type SockDef } from '@pp/engine';
+import { tr } from '@/lib/i18n';
 
 // Calcetín dibujado en SVG a partir de su definición (color, patrón y motivo).
 const SOCK_PATH =
@@ -75,7 +76,7 @@ export function Sock({ kind, skin = 'clasica', size }: { kind: string; skin?: st
   const pid = `p-${kind}-${skin}`;
   const cid = `c-${kind}-${skin}`;
   return (
-    <svg viewBox="0 0 100 120" width={size} aria-label={s.name} role="img">
+    <svg viewBox="0 0 100 120" width={size} aria-label={tr(s.name)} role="img">
       <defs>
         <Pattern s={s} pid={pid} />
         <clipPath id={cid}>
