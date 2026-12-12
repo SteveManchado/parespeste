@@ -33,6 +33,8 @@ export interface Settings {
   isPublic: boolean;
   /** Pares de calcetines en el mazo (sin contar La Peste). 0 = automático según jugadores. */
   pairs: number;
+  /** Tiempo de pausa que tiene cada jugador por ronda, en segundos (0 = sin pausas). */
+  pauseSeconds: number;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -42,12 +44,19 @@ export const DEFAULT_SETTINGS: Settings = {
   warnings: 1,
   isPublic: true,
   pairs: 0,
+  pauseSeconds: 120,
 };
 
 export const TURN_OPTIONS = [15, 20, 30, 45, 60];
 export const PREP_OPTIONS = [30, 45, 60, 90, 120];
 /** Cantidad de pares que puede elegir el anfitrión (0 = automático). */
 export const PAIR_OPTIONS = [0, 10, 15, 20, 25, 31];
+/** Tiempo de pausa por jugador que puede elegir el anfitrión (0 = sin pausas). */
+export const PAUSE_OPTIONS = [0, 60, 120, 180, 300];
+/** Pausas que puede pedir cada jugador por ronda. */
+export const MAX_PAUSES = 3;
+/** Cuenta regresiva antes de repartir (ms). */
+export const START_COUNTDOWN_MS = 3000;
 /** Máximo de calcetines por jugador al repartir (para que quepan en pantalla). */
 export const MAX_HAND = 17;
 export const MIN_PLAYERS = 2;
@@ -113,6 +122,20 @@ export interface PlayerState extends PlayerInfo {
   offer: number | null;
   /** Posiciones elegidas a mano (forma «libre»), por id de carta. */
   free: Record<string, FreePos>;
+  /** Marcó «Listo» en la sala de espera. */
+  lobbyReady: boolean;
+  /** Pausa que le queda esta ronda (ms) y cuántas veces más puede pausar. */
+  pauseMsLeft: number;
+  pausesLeft: number;
+  /** En esta sala: rondas jugadas y veces que se quedó con La Peste. */
+  games: number;
+  losses: number;
+}
+
+export interface Pause {
+  by: string;
+  since: number;
+  until: number;
 }
 
 export type GameEvent =
@@ -127,7 +150,9 @@ export type GameEvent =
   | { seq: number; type: 'skip'; id: string }
   | { seq: number; type: 'timeout'; id: string }
   | { seq: number; type: 'leave'; id: string; name: string; given: number }
-  | { seq: number; type: 'over'; loser: string | null };
+  | { seq: number; type: 'over'; loser: string | null }
+  | { seq: number; type: 'pause'; by: string }
+  | { seq: number; type: 'resume'; by: string; auto?: boolean };
 
 type NoSeq<T> = T extends unknown ? Omit<T, 'seq'> : never;
 export type NewEvent = NoSeq<GameEvent>;
@@ -157,6 +182,10 @@ export interface GameState {
   nextPlace: number;
   round: number;
   lastPairs: string[];
+  /** Juego detenido por un jugador. */
+  pause: Pause | null;
+  /** Cuenta regresiva para repartir (hora en que empieza la ronda). */
+  startAt: number | null;
 }
 
 export type Result = { ok: true } | { ok: false; error: string; warn?: boolean };
@@ -185,6 +214,11 @@ export interface PublicPlayer {
   offer: number | null;
   /** Solo con forma «libre»: posición de cada calcetín, en el orden del cesto (null = sin colocar). */
   free: (FreePos | null)[] | null;
+  lobbyReady: boolean;
+  pauseMsLeft: number;
+  pausesLeft: number;
+  games: number;
+  losses: number;
 }
 
 export interface PublicView {
@@ -213,6 +247,8 @@ export interface PublicView {
   round: number;
   lastPairs: string[];
   deckSize: number;
+  pause: Pause | null;
+  startAt: number | null;
 }
 
 // ---------- Utilidades ----------
@@ -275,6 +311,8 @@ export class Game {
       nextPlace: 1,
       round: 0,
       lastPairs: [],
+      pause: null,
+      startAt: null,
     };
   }
 
@@ -362,6 +400,11 @@ export class Game {
       layoutSeed: 1,
       offer: null,
       free: {},
+      lobbyReady: !!info.bot,
+      pauseMsLeft: this.s.settings.pauseSeconds * 1000,
+      pausesLeft: MAX_PAUSES,
+      games: 0,
+      losses: 0,
     };
     if ((this.s.phase === 'lobby' || this.s.phase === 'over') && this.s.players.length < this.s.settings.maxPlayers) {
       this.s.players.push(p);
@@ -412,6 +455,7 @@ export class Game {
     if (patch.warnings !== undefined) st.warnings = Math.max(0, Math.min(3, Math.round(patch.warnings)));
     if (patch.isPublic !== undefined) st.isPublic = !!patch.isPublic;
     if (patch.pairs !== undefined && PAIR_OPTIONS.includes(patch.pairs)) st.pairs = patch.pairs;
+    if (patch.pauseSeconds !== undefined && PAUSE_OPTIONS.includes(patch.pauseSeconds)) st.pauseSeconds = patch.pauseSeconds;
     return ok;
   }
 
@@ -448,6 +492,7 @@ export class Game {
     }
 
     // En plena partida: se reparten sus cartas entre los activos.
+    if (this.s.pause?.by === id) this.endPause(true);
     const wasRobber = this.s.robberId === id;
     const cards = p.hand.splice(0);
     p.left = true;
@@ -553,8 +598,14 @@ export class Game {
       p.warningsLeft = this.s.settings.warnings;
       p.offer = null;
       p.free = {};
+      p.lobbyReady = p.bot;
+      p.pauseMsLeft = this.s.settings.pauseSeconds * 1000;
+      p.pausesLeft = MAX_PAUSES;
     }
+    for (const p of this.s.spectators) p.lobbyReady = false;
     this.s.pile = deck;
+    this.s.pause = null;
+    this.s.startAt = null;
     this.s.phase = 'prep';
     this.s.round += 1;
     this.s.loserId = null;
@@ -583,6 +634,7 @@ export class Game {
   }
 
   ready(id: string, force = false): Result {
+    if (this.s.pause) return fail('El juego está en pausa');
     if (this.s.phase !== 'prep') return fail('Ahora no es la preparación');
     const p = this.player(id);
     if (!p || p.left) return fail('No estás en la partida');
@@ -673,6 +725,7 @@ export class Game {
   // ----- acciones -----
 
   aimAt(id: string, index: number | null): Result {
+    if (this.s.pause) return fail('');
     if (this.s.phase !== 'turn' || this.s.step !== 'steal' || this.s.robberId !== id) return fail('');
     this.s.aim = index;
     return ok;
@@ -746,6 +799,7 @@ export class Game {
   }
 
   steal(id: string, index: number): Result {
+    if (this.s.pause) return fail('El juego está en pausa');
     if (this.holding()) return fail('Espera a que terminen los dados');
     if (this.s.phase !== 'turn' || this.s.step !== 'steal') return fail('Ahora no se puede robar');
     if (this.s.robberId !== id) return fail('No es tu turno de robar');
@@ -767,6 +821,7 @@ export class Game {
   }
 
   pair(id: string, a: string, b: string): Result {
+    if (this.s.pause) return fail('El juego está en pausa');
     const p = this.player(id);
     if (!p || p.left) return fail('No estás en la partida');
     if (this.s.phase === 'turn') {
@@ -797,6 +852,7 @@ export class Game {
   }
 
   draw(id: string, force = false): Result {
+    if (this.s.pause) return fail('El juego está en pausa');
     if (this.s.phase !== 'turn' || this.s.step !== 'act' || this.s.robberId !== id) return fail('Ahora no puedes sacar de la lavadora');
     if (this.s.drew) return fail('Ya sacaste un calcetín de la lavadora este turno');
     if (this.s.stolen?.matched) return fail('Ya hiciste par con el calcetín robado: no necesitas la lavadora');
@@ -817,6 +873,7 @@ export class Game {
   }
 
   endTurn(id: string, force = false): Result {
+    if (this.s.pause) return fail('El juego está en pausa');
     if (this.s.phase !== 'turn' || this.s.step !== 'act' || this.s.robberId !== id) return fail('No es tu turno');
     if (this.mustDraw()) return fail('Primero saca un calcetín de la lavadora (o haz par con el que robaste)');
     const p = this.player(id)!;
@@ -863,7 +920,10 @@ export class Game {
       loser.place = this.s.nextPlace++;
       this.s.loserId = loser.id;
     }
+    for (const p of this.s.players) if (!p.left) p.games += 1;
+    if (loser) loser.losses += 1;
     this.s.phase = 'over';
+    this.s.pause = null;
     this.s.deadline = null;
     this.s.robberId = null;
     this.s.victimId = null;
@@ -871,11 +931,96 @@ export class Game {
     this.emit({ type: 'over', loser: loser?.id ?? null });
   }
 
+  // ----- sala de espera: «Listo» y cuenta regresiva -----
+
+  /** Quiénes faltan por marcar «Listo» (el anfitrión no cuenta: él empieza). */
+  notReady(): PlayerState[] {
+    // Los que miran entran solos en la siguiente ronda: no hace falta que marquen.
+    return this.s.players.filter((p) => !p.bot && !p.left && p.connected && p.id !== this.s.hostId && !p.lobbyReady);
+  }
+
+  setLobbyReady(id: string, on: boolean): Result {
+    if (this.s.phase !== 'lobby' && this.s.phase !== 'over') return fail('La ronda ya empezó');
+    const p = this.member(id);
+    if (!p) return fail('No estás en la sala');
+    p.lobbyReady = on;
+    if (!on && this.s.startAt !== null) this.s.startAt = null;
+    return ok;
+  }
+
+  /** El anfitrión pide empezar: si todos están listos, arranca la cuenta regresiva. */
+  requestStart(by: string): Result {
+    if (by !== this.s.hostId) return fail('Solo el anfitrión puede empezar');
+    if (this.s.phase !== 'lobby' && this.s.phase !== 'over') return fail('La partida ya está en curso');
+    if (this.s.startAt !== null) return ok;
+    const seats = this.s.players.filter((p) => !p.left).length + this.s.spectators.length;
+    if (seats < MIN_PLAYERS) return fail('Se necesitan al menos 2 jugadores (puedes añadir bots)');
+    if (this.notReady().length) return fail('Faltan jugadores por marcar «Listo»');
+    this.s.startAt = this.now() + START_COUNTDOWN_MS;
+    return ok;
+  }
+
+  cancelStart(by: string): Result {
+    if (by !== this.s.hostId) return fail('Solo el anfitrión puede empezar');
+    this.s.startAt = null;
+    return ok;
+  }
+
+  // ----- pausa -----
+
+  requestPause(id: string): Result {
+    if (this.s.phase !== 'prep' && this.s.phase !== 'turn') return fail('Solo se puede pausar durante la ronda');
+    if (!this.s.settings.pauseSeconds) return fail('En esta sala no hay pausas');
+    if (this.s.pause) return fail('El juego ya está en pausa');
+    const p = this.player(id);
+    if (!p || p.left || p.bot) return fail('No estás en la partida');
+    if (p.pausesLeft <= 0) return fail('Ya usaste tus 3 pausas');
+    if (p.pauseMsLeft < 1000) return fail('Ya no te queda tiempo de pausa');
+    const now = this.now();
+    this.s.pause = { by: id, since: now, until: now + p.pauseMsLeft };
+    p.pausesLeft -= 1;
+    this.emit({ type: 'pause', by: id });
+    return ok;
+  }
+
+  resume(id: string): Result {
+    const pz = this.s.pause;
+    if (!pz) return ok;
+    if (pz.by !== id && id !== this.s.hostId) return fail('Solo quien pausó puede reanudar');
+    this.endPause(false);
+    return ok;
+  }
+
+  /** Termina la pausa: se descuenta el tiempo usado y los relojes se corren lo que duró. */
+  private endPause(auto: boolean) {
+    const pz = this.s.pause;
+    if (!pz) return;
+    const now = this.now();
+    const used = Math.max(0, Math.min(now, pz.until) - pz.since);
+    const p = this.member(pz.by);
+    if (p) p.pauseMsLeft = Math.max(0, p.pauseMsLeft - used);
+    if (this.s.deadline !== null) this.s.deadline += used;
+    if (this.s.holdUntil !== null) this.s.holdUntil += used;
+    this.s.pause = null;
+    this.emit({ type: 'resume', by: pz.by, auto: auto || undefined });
+  }
+
   // ----- reloj y jugadores automáticos -----
 
   /** Llamar periódicamente. Aplica los tiempos límite. Devuelve true si cambió algo. */
   tick(): boolean {
     const now = this.now();
+    if (this.s.pause) {
+      if (now < this.s.pause.until) return false;
+      this.endPause(true);
+      return true;
+    }
+    if (this.s.startAt !== null && (this.s.phase === 'lobby' || this.s.phase === 'over')) {
+      if (now < this.s.startAt) return false;
+      this.s.startAt = null;
+      if (this.notReady().length) return true; // alguien se desmarcó a último momento
+      return this.start(this.s.hostId ?? '').ok || true;
+    }
     if (this.s.deadline === null || now < this.s.deadline) return false;
     if (this.s.phase === 'prep') {
       for (const p of this.s.players) if (!p.left) p.ready = true;
@@ -904,7 +1049,7 @@ export class Game {
 
   /** Quién debe jugar automáticamente ahora (bots o jugadores ausentes). */
   pendingAuto(): string[] {
-    if (this.holding()) return [];
+    if (this.holding() || this.s.pause) return [];
     if (this.s.phase === 'prep') return this.s.players.filter((p) => p.auto && !p.ready && !p.left).map((p) => p.id);
     if (this.s.phase === 'turn') {
       const r = this.player(this.s.robberId);
@@ -949,7 +1094,9 @@ export class Game {
 
   nextWakeup(graceMs: number): number | null {
     const times: number[] = [];
-    if (this.s.deadline !== null) times.push(this.s.deadline);
+    if (this.s.pause) times.push(this.s.pause.until);
+    else if (this.s.deadline !== null) times.push(this.s.deadline);
+    if (this.s.startAt !== null) times.push(this.s.startAt);
     if (this.holding()) times.push(this.s.holdUntil!);
     for (const p of [...this.s.players, ...this.s.spectators]) {
       if (!p.bot && !p.connected && !p.left && p.disconnectedAt !== null) times.push(p.disconnectedAt + graceMs);
@@ -1000,6 +1147,11 @@ export class Game {
         layoutSeed: p.layoutSeed,
         offer: p.offer !== null && p.offer < p.hand.length ? p.offer : null,
         free: p.layout === 'libre' ? p.hand.map((c) => p.free?.[c.id] ?? null) : null,
+        lobbyReady: p.bot || p.lobbyReady,
+        pauseMsLeft: p.pauseMsLeft,
+        pausesLeft: p.pausesLeft,
+        games: p.games,
+        losses: p.losses,
       })),
       spectators: s.spectators.map((p) => ({ id: p.id, name: p.name, avatar: p.avatar })),
       hand: me ? me.hand : [],
@@ -1018,6 +1170,8 @@ export class Game {
       round: s.round,
       lastPairs: s.lastPairs,
       deckSize: dealPlan(s.players.length, s.settings.pairs).kinds,
+      pause: s.pause,
+      startAt: s.startAt,
     };
   }
 }

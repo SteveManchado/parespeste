@@ -46,6 +46,8 @@ export function useRoom(code: string) {
         avatar: avatarEmoji(p),
         cosmetics: { back: equippedKey(p, 'back'), frame: equippedKey(p, 'frame'), peste: equippedKey(p, 'peste') },
         layout: getSettings().layout,
+        // «Jugar rápido» crea salas públicas (?pub=1); «Crear sala privada», privadas.
+        pub: new URLSearchParams(window.location.search).get('pub') === '1',
       } satisfies ClientMsg),
     );
   }, []);

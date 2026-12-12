@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Game, DECK_TABLE, DICE_MS, PAIR_OPTIONS, PESTE_ID, dealPlan, findPair } from './index';
+import { Game, DECK_TABLE, DICE_MS, MAX_PAUSES, PAIR_OPTIONS, PESTE_ID, START_COUNTDOWN_MS, dealPlan, findPair } from './index';
 
 function rng(seed: number) {
   let s = seed >>> 0;
@@ -232,5 +232,104 @@ describe('estilo de La Peste', () => {
       t += 1;
     }
     expect(found).toBe(true);
+  });
+});
+
+describe('sala de espera: Listo y cuenta regresiva', () => {
+  it('no empieza hasta que todos marcan Listo y luego espera 3 segundos', () => {
+    const { g, advance } = setup(3);
+    expect(g.requestStart('p0').ok).toBe(false); // p1 y p2 no están listos
+    g.setLobbyReady('p1', true);
+    expect(g.requestStart('p0').ok).toBe(false);
+    g.setLobbyReady('p2', true);
+    expect(g.requestStart('p0').ok).toBe(true);
+    expect(g.s.startAt).not.toBeNull();
+    advance(START_COUNTDOWN_MS - 10);
+    g.tick();
+    expect(g.s.phase).toBe('lobby');
+    advance(20);
+    g.tick();
+    expect(g.s.phase).toBe('prep');
+    // en la siguiente ronda hay que volver a marcar Listo
+    for (const p of g.s.players) expect(p.lobbyReady).toBe(false);
+  });
+
+  it('si alguien se desmarca, se cancela la cuenta', () => {
+    const { g } = setup(2);
+    g.setLobbyReady('p1', true);
+    g.requestStart('p0');
+    g.setLobbyReady('p1', false);
+    expect(g.s.startAt).toBeNull();
+  });
+
+  it('los bots siempre están listos', () => {
+    const { g } = setup(1);
+    g.addBot('p0');
+    expect(g.requestStart('p0').ok).toBe(true);
+  });
+});
+
+describe('pausas', () => {
+  it('detiene el juego, corre el reloj y descuenta el tiempo de quien pausó', () => {
+    const { g, advance } = setup(3);
+    g.start('p0');
+    const deadline = g.s.deadline!;
+    expect(g.requestPause('p1').ok).toBe(true);
+    expect(g.ready('p0').ok).toBe(false);
+    expect(g.pendingAuto()).toEqual([]);
+    advance(30_000);
+    expect(g.tick()).toBe(false);
+    expect(g.resume('p2').ok).toBe(false); // solo quien pausó (o el anfitrión)
+    expect(g.resume('p1').ok).toBe(true);
+    expect(g.s.pause).toBeNull();
+    expect(g.s.deadline).toBe(deadline + 30_000);
+    const p1 = g.player('p1')!;
+    expect(p1.pauseMsLeft).toBe(120_000 - 30_000);
+    expect(p1.pausesLeft).toBe(MAX_PAUSES - 1);
+  });
+
+  it('se reanuda sola al acabarse el tiempo y no deja pausar más', () => {
+    const { g, advance } = setup(2);
+    g.updateSettings('p0', { pauseSeconds: 60 });
+    g.start('p0');
+    g.requestPause('p1');
+    advance(61_000);
+    expect(g.tick()).toBe(true);
+    expect(g.s.pause).toBeNull();
+    expect(g.player('p1')!.pauseMsLeft).toBe(0);
+    expect(g.requestPause('p1').ok).toBe(false);
+  });
+
+  it('máximo 3 pausas por ronda', () => {
+    const { g, advance } = setup(2);
+    g.start('p0');
+    for (let i = 0; i < MAX_PAUSES; i++) {
+      expect(g.requestPause('p1').ok).toBe(true);
+      advance(1000);
+      g.resume('p1');
+    }
+    expect(g.requestPause('p1').ok).toBe(false);
+  });
+
+  it('sin pausas si el anfitrión las desactiva', () => {
+    const { g } = setup(2);
+    g.updateSettings('p0', { pauseSeconds: 0 });
+    g.start('p0');
+    expect(g.requestPause('p1').ok).toBe(false);
+  });
+});
+
+describe('estadísticas de la sala', () => {
+  it('cuenta rondas jugadas y veces que alguien se quedó con La Peste', () => {
+    const { g, advance } = setup(3);
+    g.start('p0');
+    for (const p of g.s.players) p.auto = true;
+    for (let i = 0; i < 20000 && g.s.phase !== 'over'; i++) {
+      if (g.holding()) advance(DICE_MS * 8);
+      g.autoStep(g.pendingAuto()[0]);
+    }
+    expect(g.s.phase).toBe('over');
+    for (const p of g.s.players) expect(p.games).toBe(1);
+    expect(g.s.players.reduce((a, p) => a + p.losses, 0)).toBe(g.s.loserId ? 1 : 0);
   });
 });

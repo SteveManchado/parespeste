@@ -1,12 +1,16 @@
 import type { Cosmetics, Layout, PublicView, Phase, Settings } from './game';
 
 export type ClientMsg =
-  | { t: 'hello'; name: string; avatar: string; cosmetics: Cosmetics; layout?: Layout }
+  | { t: 'hello'; name: string; avatar: string; cosmetics: Cosmetics; layout?: Layout; pub?: boolean }
   | { t: 'settings'; patch: Partial<Settings> }
   | { t: 'addBot' }
   | { t: 'kick'; id: string }
   | { t: 'start' }
   | { t: 'ready' }
+  | { t: 'lobbyReady'; on: boolean }
+  | { t: 'cancelStart' }
+  | { t: 'pause' }
+  | { t: 'resume' }
   | { t: 'steal'; index: number }
   | { t: 'aim'; index: number | null }
   | { t: 'pair'; a: string; b: string }

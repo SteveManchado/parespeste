@@ -6,6 +6,8 @@ import Link from 'next/link';
 import {
   DICE_MS,
   PAIR_OPTIONS,
+  PAUSE_OPTIONS,
+  MAX_PAUSES,
   dealPlan,
   EMOTES,
   LAYOUTS,
@@ -21,8 +23,9 @@ import {
   type PublicView,
 } from '@pp/engine';
 import { useRoom } from '@/lib/useRoom';
-import { claimReward, equippedKey, rewardFor, useProfile, owns, type Reward } from '@/lib/profile';
-import { getItem } from '@/lib/cosmetics';
+import { avatarEmoji, claimReward, equip, equippedKey, rewardFor, useProfile, owns, type Reward } from '@/lib/profile';
+import { getItem, itemsOf } from '@/lib/cosmetics';
+import { useAuth } from '@/lib/auth';
 import { backKey, backStyle } from '@/lib/art';
 import { setSettings, useSettings } from '@/lib/settings';
 import { buzz, sfx } from '@/lib/sound';
@@ -77,6 +80,12 @@ export function RoomClient({ code }: { code: string }) {
   const [showResults, setShowResults] = useState(false);
   const [reward, setReward] = useState<Reward | null>(null);
   const [editing, setEditing] = useState(false);
+  const auth = useAuth();
+  const [autoFailed, setAutoFailed] = useState(false);
+  const autoTried = useRef(false);
+  /** Último mensaje de cada jugador (globito sobre su ficha). */
+  const [bubbles, setBubbles] = useState<Record<string, { id: number; text: string }>>({});
+  const lastChatId = useRef<number | null>(null);
   const lastSeq = useRef<number | null>(null);
   const toastSeq = useRef(0);
 
@@ -175,6 +184,14 @@ export function RoomClient({ code }: { code: string }) {
         case 'leave':
           toast(e.given ? t('{name} se fue: sus {n} calcetines se repartieron', { name: e.name, n: e.given }) : t('{name} se fue', { name: e.name }));
           break;
+        case 'pause':
+          sfx.warn();
+          if (e.by !== me) toast(t('⏸️ {name} pausó el juego', { name: name(e.by) }), 'warn');
+          break;
+        case 'resume':
+          sfx.turn();
+          toast(e.auto ? t('▶️ Se acabó la pausa: ¡a jugar!') : t('▶️ Se reanuda el juego'), 'good');
+          break;
         case 'over':
           if (e.loser === me) {
             sfx.lose();
@@ -213,9 +230,44 @@ export function RoomClient({ code }: { code: string }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [room.errors.length]);
 
+  // Con la cuenta iniciada se entra directo, con el ícono equipado (o el primero libre).
+  const autoJoin = auth.ready && !!auth.user && !autoFailed && !room.joinError;
+  useEffect(() => {
+    if (view || !room.peek || room.pending || !profile || !auth.ready) return;
+    if (!auth.user || autoTried.current) return;
+    autoTried.current = true;
+    const taken = new Set(room.peek.taken.map((x) => x.avatar));
+    if (taken.has(avatarEmoji(profile))) {
+      const alt = itemsOf('avatar').find((i) => owns(profile, i) && i.emoji && !taken.has(i.emoji));
+      if (!alt) return setAutoFailed(true);
+      equip(alt);
+    }
+    room.join();
+  }, [view, room.peek, room.pending, auth.ready, auth.user, profile, room]);
+  useEffect(() => {
+    if (room.joinError) setAutoFailed(true);
+  }, [room.joinError]);
+
+  // Mensajes nuevos: globito sobre la ficha de quien escribe.
+  useEffect(() => {
+    const chat = room.chat;
+    if (!chat.length) return;
+    const last = chat[chat.length - 1].id;
+    if (lastChatId.current === null) {
+      lastChatId.current = last;
+      return;
+    }
+    const news = chat.filter((m) => m.id > lastChatId.current! && !m.system);
+    lastChatId.current = last;
+    for (const m of news) {
+      setBubbles((b) => ({ ...b, [m.from]: { id: m.id, text: m.text } }));
+      setTimeout(() => setBubbles((b) => (b[m.from]?.id === m.id ? Object.fromEntries(Object.entries(b).filter(([k]) => k !== m.from)) : b)), 6000);
+    }
+  }, [room.chat]);
+
   const allFx = [...room.emotes, ...fx];
 
-  if (!view && room.peek && !room.pending) {
+  if (!view && room.peek && !room.pending && !autoJoin && auth.ready) {
     const pk = room.peek;
     const info =
       pk.phase === 'lobby'
@@ -265,10 +317,15 @@ export function RoomClient({ code }: { code: string }) {
       <TopBar view={view} onLeave={leave} connected={room.connected} serverNow={room.serverNow} />
 
       {inGame ? (
-        <GameView view={view} send={send} fx={allFx} fresh={fresh} chat={room.chat} settings={settings} />
+        <GameView view={view} send={send} fx={allFx} fresh={fresh} bubbles={bubbles} settings={settings} />
       ) : (
-        <LobbyView view={view} send={send} chat={room.chat} fx={allFx} onEditMe={() => setEditing(true)} />
+        <LobbyView view={view} send={send} fx={allFx} bubbles={bubbles} onEditMe={() => setEditing(true)} />
       )}
+
+      {settings.chatOn && <ChatDock chat={room.chat} send={send} view={view} />}
+
+      {view.startAt !== null && !inGame && <Countdown view={view} send={send} serverNow={room.serverNow} />}
+      {view.pause && inGame && <PauseOverlay view={view} send={send} serverNow={room.serverNow} />}
 
       {editing && (
         <JoinModal
@@ -282,6 +339,7 @@ export function RoomClient({ code }: { code: string }) {
           }}
           onCancel={() => setEditing(false)}
           cancelLabel={t('Cancelar')}
+          withLook
         />
       )}
 
@@ -337,7 +395,9 @@ function TopBar({
       {view.round > 0 && <span className="tag hide-sm">{t('Ronda {n}', { n: view.round })}</span>}
       {!connected && <span className="tag coral">{t('Reconectando…')}</span>}
       <span className="spacer" />
-      {(view.phase === 'prep' || view.phase === 'turn') && <Timer deadline={view.deadline} serverNow={serverNow} mine={view.robberId === view.you || view.phase === 'prep'} />}
+      {(view.phase === 'prep' || view.phase === 'turn') && (
+        <Timer deadline={view.deadline} frozenAt={view.pause?.since ?? null} serverNow={serverNow} mine={view.robberId === view.you || view.phase === 'prep'} />
+      )}
       <span className="hide-sm">
         <LangPicker />
       </span>
@@ -352,7 +412,7 @@ function TopBar({
   );
 }
 
-function Timer({ deadline, serverNow, mine }: { deadline: number | null; serverNow: () => number; mine: boolean }) {
+function Timer({ deadline, frozenAt, serverNow, mine }: { deadline: number | null; frozenAt: number | null; serverNow: () => number; mine: boolean }) {
   const [, setT] = useState(0);
   const lastSec = useRef(-1);
   useEffect(() => {
@@ -360,7 +420,8 @@ function Timer({ deadline, serverNow, mine }: { deadline: number | null; serverN
     return () => clearInterval(i);
   }, []);
   if (!deadline) return null;
-  const left = Math.max(0, Math.ceil((deadline - serverNow()) / 1000));
+  const left = Math.max(0, Math.ceil((deadline - (frozenAt ?? serverNow())) / 1000));
+  if (frozenAt !== null) return <span className="timer paused">⏸ {left}s</span>;
   if (mine && left <= 5 && left > 0 && left !== lastSec.current) {
     lastSec.current = left;
     sfx.tick();
@@ -374,14 +435,14 @@ function Timer({ deadline, serverNow, mine }: { deadline: number | null; serverN
 function LobbyView({
   view,
   send,
-  chat,
   fx,
+  bubbles,
   onEditMe,
 }: {
   view: PublicView;
   send: Send;
-  chat: ChatMsg[];
   fx: { id: number; from: string; emote: string }[];
+  bubbles: Record<string, { id: number; text: string }>;
   onEditMe: () => void;
 }) {
   const isHost = view.hostId === view.you;
@@ -390,6 +451,13 @@ function LobbyView({
   const cfg = dealPlan(Math.max(2, n), s.pairs ?? 0);
   const host = view.players.find((p) => p.id === view.hostId) ?? null;
   const t = useT();
+  const meP = view.players.find((p) => p.id === view.you);
+  const meReady = !!meP?.lobbyReady;
+  // Faltan por marcar «Listo»: personas conectadas que no son el anfitrión (los que miran también).
+  const waiting = view.players.filter((p) => !p.bot && !p.left && p.connected && p.id !== view.hostId && !p.lobbyReady);
+  const seatsTaken = n + view.spectators.length;
+  const canStart = seatsTaken >= 2 && waiting.length === 0;
+  const fmtPause = (v: number) => (v === 0 ? t('No') : v < 60 ? `${v}s` : `${v / 60} min`);
   return (
     <div className="table-body">
       <div className="table-main">
@@ -402,37 +470,52 @@ function LobbyView({
               </span>
             </div>
             <div className="player-list">
-              {view.players.map((p) => (
-                <div className="player-row" key={p.id} style={{ position: 'relative' }}>
-                  <Avatar emoji={p.avatar} frame={p.cosmetics.frame} size={40} />
-                  <div className="grow">
-                    {p.name} {p.id === view.you && <span className="muted">{t('(tú)')}</span>}
-                    <div className="row" style={{ gap: 4 }}>
-                      {p.id === view.hostId && <span className="tag butter">{t('👑 Anfitrión')}</span>}
-                      {p.bot && <span className="tag">{t('🤖 Bot')}</span>}
-                      {!p.connected && !p.bot && <span className="tag coral">{t('desconectado')}</span>}
-                      {view.phase === 'over' && p.place && <span className="tag mint">#{p.place}</span>}
+              {view.players.map((p) => {
+                const ready = p.bot || p.id === view.hostId || p.lobbyReady;
+                return (
+                  <div className={`player-row ${ready ? 'is-ready' : ''}`} key={p.id} style={{ position: 'relative' }}>
+                    <Avatar emoji={p.avatar} frame={p.cosmetics.frame} size={40} />
+                    <div className="grow">
+                      {p.name} {p.id === view.you && <span className="muted">{t('(tú)')}</span>}
+                      <div className="row" style={{ gap: 4 }}>
+                        {p.id === view.hostId && <span className="tag butter">{t('👑 Anfitrión')}</span>}
+                        {p.bot && <span className="tag">{t('🤖 Bot')}</span>}
+                        {!p.connected && !p.bot && <span className="tag coral">{t('desconectado')}</span>}
+                        {p.id !== view.hostId && !p.bot && (
+                          <span className={`tag ${p.lobbyReady ? 'mint' : ''}`}>{p.lobbyReady ? t('✓ Listo') : t('⏳ Esperando')}</span>
+                        )}
+                        {view.phase === 'over' && p.place && <span className="tag mint">#{p.place}</span>}
+                      </div>
+                      <div className="player-stats" title={t('En esta sala: rondas jugadas y veces que se quedó con La Peste')}>
+                        <span>🎮 {t('{n} jugadas', { n: p.games })}</span>
+                        <span>🪰 {t('{n} perdidas', { n: p.losses })}</span>
+                      </div>
                     </div>
-                  </div>
-                  {p.id === view.you && (
-                    <button className="btn ghost small" onClick={onEditMe} title={t('Cambiar nombre o ícono')}>
-                      ✏️
-                    </button>
-                  )}
-                  {isHost && p.id !== view.you && (
-                    <button className="btn ghost small" onClick={() => send({ t: 'kick', id: p.id })} title={t('Sacar')}>
-                      ✕
-                    </button>
-                  )}
-                  {fx
-                    .filter((f) => f.from === p.id)
-                    .map((f) => (
-                      <span key={f.id} className="emote-bubble">
-                        <Emote e={f.emote} />
+                    {p.id === view.you && (
+                      <button className="btn ghost small" onClick={onEditMe} title={t('Cambiar ícono y cosméticos')} aria-label={t('Cambiar ícono y cosméticos')}>
+                        ✏️
+                      </button>
+                    )}
+                    {isHost && p.id !== view.you && (
+                      <button className="btn ghost small" onClick={() => send({ t: 'kick', id: p.id })} title={t('Sacar')}>
+                        ✕
+                      </button>
+                    )}
+                    {bubbles[p.id] && (
+                      <span key={bubbles[p.id].id} className="say-bubble">
+                        {bubbles[p.id].text}
                       </span>
-                    ))}
-                </div>
-              ))}
+                    )}
+                    {fx
+                      .filter((f) => f.from === p.id)
+                      .map((f) => (
+                        <span key={f.id} className="emote-bubble">
+                          <Emote e={f.emote} />
+                        </span>
+                      ))}
+                  </div>
+                );
+              })}
               {Array.from({ length: Math.max(0, s.maxPlayers - n) }).map((_, i) => (
                 <div key={i} className="player-row empty-seat">
                   {t('Silla libre')}
@@ -450,14 +533,27 @@ function LobbyView({
                   <button className="btn ghost" onClick={() => send({ t: 'addBot' })} disabled={n >= s.maxPlayers}>
                     {t('🤖 Añadir bot')}
                   </button>
-                  <button className="btn big pulse" onClick={() => send({ t: 'start' })} disabled={n + view.spectators.length < 2}>
+                  <button className={`btn big ${canStart ? 'pulse' : ''}`} onClick={() => send({ t: 'start' })} disabled={!canStart}>
                     {view.phase === 'over' ? t('🔁 Otra ronda') : t('▶ Empezar')}
                   </button>
                 </>
+              ) : view.spectator ? (
+                <p className="muted center">{t('Entrarás a jugar en la siguiente ronda')}</p>
               ) : (
-                <p className="muted center">{t('Esperando a que {name} empiece la partida…', { name: host?.name ?? t('el anfitrión') })}</p>
+                <button className={`btn big ${meReady ? 'ghost' : 'pulse'}`} onClick={() => send({ t: 'lobbyReady', on: !meReady })}>
+                  {meReady ? t('✋ Ya no estoy listo') : t('✓ ¡Estoy listo!')}
+                </button>
               )}
             </div>
+            <p className="muted center" style={{ fontSize: '0.9rem', marginBottom: 0 }}>
+              {waiting.length > 0
+                ? t('Esperando a que marquen «Listo»: {names}', { names: waiting.map((w) => w.name).join(', ') })
+                : isHost
+                  ? seatsTaken < 2
+                    ? ''
+                    : t('¡Todos listos! Pulsa Empezar')
+                  : t('Todos listos. {name} empieza la partida…', { name: host?.name ?? t('el anfitrión') })}
+            </p>
             {view.phase === 'lobby' && n < 2 && (
               <p className="muted center" style={{ fontSize: '0.9rem' }}>
                 <Rich text={t('Comparte el código **{code}** o añade bots para practicar', { code: view.code })} />
@@ -506,13 +602,21 @@ function LobbyView({
             </div>
             <div className="setting-row">
               <label>
+                {t('Tiempo de pausa')}
+                <small>{t('Por jugador y ronda, hasta {n} pausas', { n: MAX_PAUSES })}</small>
+              </label>
+              <Seg options={PAUSE_OPTIONS} value={s.pauseSeconds ?? 0} disabled={!isHost} format={fmtPause} onChange={(v) => send({ t: 'settings', patch: { pauseSeconds: v } })} />
+            </div>
+            <div className="setting-row">
+              <label>
                 {t('Avisos por partida')}<small>{t('«¡Ojo, tienes un par!» antes de pasar')}</small>
               </label>
               <Seg options={[0, 1, 2, 3]} value={s.warnings} disabled={!isHost} onChange={(v) => send({ t: 'settings', patch: { warnings: v } })} />
             </div>
             <div className="setting-row">
               <label>
-                {t('Sala pública')}<small>{t('Aparece en la lista de la portada')}</small>
+                {t('Sala pública')}
+                <small>{s.isPublic ? t('Aparece en la lista de la portada') : t('Solo entra quien tenga el código')}</small>
               </label>
               <Switch label={t('Sala pública')} on={s.isPublic} onChange={(v) => isHost && send({ t: 'settings', patch: { isPublic: v } })} />
             </div>
@@ -531,7 +635,6 @@ function LobbyView({
         <AdSlot slot={process.env.NEXT_PUBLIC_AD_SLOT_LOBBY} />
       </div>
       <div className="side">
-        <Chat chat={chat} send={send} view={view} />
         <AdSlot slot={process.env.NEXT_PUBLIC_AD_SLOT_SIDEBAR} variant="rail" />
       </div>
     </div>
@@ -546,21 +649,20 @@ function GameView({
   send,
   fx,
   fresh,
-  chat,
+  bubbles,
   settings,
 }: {
   view: PublicView;
   send: Send;
   fx: { id: number; from: string; emote: string }[];
   fresh: Set<string>;
-  chat: ChatMsg[];
+  bubbles: Record<string, { id: number; text: string }>;
   settings: ReturnType<typeof useSettings>;
 }) {
   const profile = useProfile();
   const t = useT();
   const [selected, setSelected] = useState<string[]>([]);
   const [shaking, setShaking] = useState<Set<string>>(new Set());
-  const [chatOpen, setChatOpen] = useState(false);
   const me = view.players.find((p) => p.id === view.you);
   const byId = (id: string | null) => view.players.find((p) => p.id === id);
   const robber = byId(view.robberId);
@@ -653,12 +755,12 @@ function GameView({
   else hint = { em: '☕', text: t('{a} le roba a {b}. Espera tu turno', { a: robber?.name, b: victim?.name }) };
 
   return (
-    <div className="table-body">
+    <div className="table-body solo">
       <div className="table-main">
         {/* asientos */}
         <div className="seats">
           {seats.map((p) => (
-            <Seat key={p.id} p={p} view={view} fx={fx.filter((f) => f.from === p.id)} />
+            <Seat key={p.id} p={p} view={view} fx={fx.filter((f) => f.from === p.id)} bubble={bubbles[p.id]} />
           ))}
         </div>
 
@@ -790,6 +892,9 @@ function GameView({
                   {settings.cover ? t('👀 Destapar') : t('🙈 Tapar')}
                 </button>
               )}
+              {me && view.settings.pauseSeconds > 0 && !view.pause && (
+                <PauseButton me={me} send={send} />
+              )}
               {view.settings.warnings > 0 && (
                 <span className="tag butter warn-pill" title={t('Avisos que te quedan esta partida')}>
                   {t('🔔 Avisos: {n}', { n: view.warningsLeft })}
@@ -816,25 +921,6 @@ function GameView({
         )}
       </div>
 
-      <div className="side in-game">
-        <Chat chat={chat} send={send} view={view} />
-      </div>
-
-      {settings.chatOn && (
-        <button className="icon-btn chat-fab" aria-label={t('Chat')} onClick={() => setChatOpen(true)}>
-          💬
-        </button>
-      )}
-      {chatOpen && (
-        <div className="sheet-backdrop" onClick={() => setChatOpen(false)}>
-          <div className="sheet" onClick={(e) => e.stopPropagation()}>
-            <Chat chat={chat} send={send} view={view} />
-            <button className="btn ghost small" style={{ marginTop: 8 }} onClick={() => setChatOpen(false)}>
-              {t('Cerrar')}
-            </button>
-          </div>
-        </div>
-      )}
     </div>
   );
 }
@@ -870,7 +956,7 @@ function StatusLine({ t, robber, victim, stealing }: { t: T; robber: string | nu
   );
 }
 
-function Seat({ p, view, fx }: { p: PublicPlayer; view: PublicView; fx: { id: number; emote: string }[] }) {
+function Seat({ p, view, fx, bubble }: { p: PublicPlayer; view: PublicView; fx: { id: number; emote: string }[]; bubble?: { id: number; text: string } }) {
   const t = useT();
   const isR = view.robberId === p.id;
   const isV = view.victimId === p.id;
@@ -906,6 +992,11 @@ function Seat({ p, view, fx }: { p: PublicPlayer; view: PublicView; fx: { id: nu
       )}
       {!p.connected && !p.bot && !p.left && <span className="tag coral">{t('ausente')}</span>}
       {p.auto && p.connected && <span className="tag">{t('auto')}</span>}
+      {bubble && (
+        <span key={bubble.id} className="say-bubble">
+          {bubble.text}
+        </span>
+      )}
       {fx.map((f) => (
         <span key={f.id} className="emote-bubble">
           <Emote e={f.emote} />
@@ -984,12 +1075,16 @@ function eventText(e: GameEvent, name: (id: string) => string, t: T): string | n
       return t('🚪 {name} se fue', { name: e.name });
     case 'over':
       return e.loser ? t('🪰 {name} se quedó con La Peste', { name: name(e.loser) }) : t('Fin de la ronda');
+    case 'pause':
+      return t('⏸️ {name} pausó el juego', { name: name(e.by) });
+    case 'resume':
+      return e.auto ? t('▶️ Se acabó la pausa: ¡a jugar!') : t('▶️ Se reanuda el juego');
     default:
       return null;
   }
 }
 
-function Chat({ chat, send, view }: { chat: ChatMsg[]; send: Send; view: PublicView }) {
+function Chat({ chat, send, view, autoFocus = false }: { chat: ChatMsg[]; send: Send; view: PublicView; autoFocus?: boolean }) {
   const [tab, setTab] = useState<'chat' | 'log'>('chat');
   const [text, setText] = useState('');
   const box = useRef<HTMLDivElement>(null);
@@ -1041,7 +1136,7 @@ function Chat({ chat, send, view }: { chat: ChatMsg[]; send: Send; view: PublicV
           setText('');
         }}
       >
-        <input value={text} maxLength={200} onChange={(e) => setText(e.target.value)} placeholder={t('Escribe algo…')} aria-label={t('Mensaje')} />
+        <input value={text} maxLength={200} autoFocus={autoFocus} onChange={(e) => setText(e.target.value)} placeholder={t('Escribe algo…')} aria-label={t('Mensaje')} />
         <button className="btn small">{t('Enviar')}</button>
       </form>
     </div>
@@ -1204,6 +1299,14 @@ function Results({ view, reward, send, onClose }: { view: PublicView; reward: Re
               {t('🔁 Otra ronda')}
             </button>
           )}
+          {!isHost && !view.spectator && (
+            <button
+              className={`btn big ${view.players.find((p) => p.id === view.you)?.lobbyReady ? 'ghost' : 'pulse'}`}
+              onClick={() => send({ t: 'lobbyReady', on: !view.players.find((p) => p.id === view.you)?.lobbyReady })}
+            >
+              {view.players.find((p) => p.id === view.you)?.lobbyReady ? t('✋ Ya no estoy listo') : t('✓ Listo para otra')}
+            </button>
+          )}
           <button className="btn ghost" onClick={onClose}>
             {isHost ? t('Cambiar ajustes') : t('Cerrar')}
           </button>
@@ -1211,7 +1314,185 @@ function Results({ view, reward, send, onClose }: { view: PublicView; reward: Re
             {t('🛍️ Tienda')}
           </Link>
         </div>
-        {!isHost && <p className="muted center">{t('El anfitrión decide cuándo empieza la siguiente ronda')}</p>}
+        {!isHost && <p className="muted center">{t('Cuando todos estén listos, el anfitrión empieza la siguiente ronda')}</p>}
+      </div>
+    </div>
+  );
+}
+
+// ======================================================================
+// Chat en burbuja: botón flotante con mensajes sin leer y avisos con sonido
+
+function ChatDock({ chat, send, view }: { chat: ChatMsg[]; send: Send; view: PublicView }) {
+  const t = useT();
+  const [open, setOpen] = useState(false);
+  const [pops, setPops] = useState<ChatMsg[]>([]);
+  const [seenId, setSeenId] = useState(0);
+  const lastId = useRef<number | null>(null);
+  const openRef = useRef(open);
+  openRef.current = open;
+
+  useEffect(() => {
+    if (!chat.length) return;
+    const last = chat[chat.length - 1].id;
+    if (lastId.current === null) {
+      // historial al entrar: no se anuncia
+      lastId.current = last;
+      setSeenId(last);
+      return;
+    }
+    const news = chat.filter((m) => m.id > lastId.current! && m.from !== view.you);
+    lastId.current = last;
+    if (openRef.current) {
+      setSeenId(last);
+      return;
+    }
+    if (news.some((m) => !m.system)) {
+      sfx.chat();
+      buzz(15);
+    }
+    for (const m of news) {
+      setPops((p) => [...p.slice(-2), m]);
+      setTimeout(() => setPops((p) => p.filter((x) => x.id !== m.id)), m.system ? 3500 : 5500);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [chat]);
+
+  useEffect(() => {
+    if (open && chat.length) {
+      setSeenId(chat[chat.length - 1].id);
+      setPops([]);
+    }
+  }, [open, chat]);
+
+  const unread = chat.filter((m) => m.id > seenId && !m.system && m.from !== view.you).length;
+
+  return (
+    <>
+      {!open && pops.length > 0 && (
+        <div className="chat-pops" aria-live="polite">
+          {pops.map((m) => (
+            <button key={m.id} type="button" className={`chat-pop ${m.system ? 'sys' : ''}`} onClick={() => setOpen(true)}>
+              {m.system ? (
+                <span>🧺 {trServer(t, m.text)}</span>
+              ) : (
+                <>
+                  <AvatarInline emoji={m.avatar} />
+                  <span>
+                    <b>{m.name}:</b> {m.text}
+                  </span>
+                </>
+              )}
+            </button>
+          ))}
+        </div>
+      )}
+      <button
+        type="button"
+        className={`chat-fab ${unread ? 'has-unread' : ''}`}
+        aria-label={unread ? t('Chat: {n} mensajes sin leer', { n: unread }) : t('Chat')}
+        onClick={() => setOpen(true)}
+      >
+        💬
+        {unread > 0 && <span className="fab-badge">{unread > 9 ? '9+' : unread}</span>}
+      </button>
+      {open && (
+        <div className="sheet-backdrop" onClick={() => setOpen(false)}>
+          <div className="sheet" onClick={(e) => e.stopPropagation()}>
+            <Chat chat={chat} send={send} view={view} autoFocus />
+            <button className="btn ghost small" style={{ marginTop: 8 }} onClick={() => setOpen(false)}>
+              {t('Cerrar')}
+            </button>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
+
+/** Se redibuja varias veces por segundo (para relojes). */
+function useTicker(ms = 200) {
+  const [, setT] = useState(0);
+  useEffect(() => {
+    const i = setInterval(() => setT((x) => x + 1), ms);
+    return () => clearInterval(i);
+  }, [ms]);
+}
+
+const mmss = (sec: number) => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
+
+/** 3, 2, 1… antes de repartir (lo ven todos). */
+function Countdown({ view, send, serverNow }: { view: PublicView; send: Send; serverNow: () => number }) {
+  useTicker(100);
+  const t = useT();
+  const left = Math.max(1, Math.ceil(((view.startAt ?? 0) - serverNow()) / 1000));
+  const last = useRef(0);
+  useEffect(() => {
+    if (left !== last.current) {
+      last.current = left;
+      sfx.count();
+      buzz(20);
+    }
+  }, [left]);
+  return (
+    <div className="modal-backdrop countdown-backdrop">
+      <div className="countdown">
+        <span key={left} className="count-num">
+          {left}
+        </span>
+        <p>{t('¡Prepárense! Reparto en…')}</p>
+        {view.hostId === view.you && (
+          <button className="btn ghost small" onClick={() => send({ t: 'cancelStart' })}>
+            {t('Cancelar')}
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function PauseButton({ me, send }: { me: PublicPlayer; send: Send }) {
+  const t = useT();
+  const secs = Math.floor(me.pauseMsLeft / 1000);
+  const can = me.pausesLeft > 0 && secs > 0;
+  return (
+    <button
+      className="btn ghost small pause-btn"
+      disabled={!can}
+      onClick={() => send({ t: 'pause' })}
+      title={can ? t('Detiene el juego para todos. Te quedan {n} pausas y {time}', { n: me.pausesLeft, time: mmss(secs) }) : t('Ya no te quedan pausas')}
+    >
+      ⏸️ {t('Pausa')}{' '}
+      <small>
+        {mmss(secs)} · {me.pausesLeft}/{MAX_PAUSES}
+      </small>
+    </button>
+  );
+}
+
+/** El juego está detenido: lo ven todos; quien pausó (o el anfitrión) puede reanudar. */
+function PauseOverlay({ view, send, serverNow }: { view: PublicView; send: Send; serverNow: () => number }) {
+  useTicker(250);
+  const t = useT();
+  const pz = view.pause!;
+  const who = view.players.find((p) => p.id === pz.by);
+  const left = Math.max(0, Math.ceil((pz.until - serverNow()) / 1000));
+  const mine = pz.by === view.you;
+  const canResume = mine || view.hostId === view.you;
+  return (
+    <div className="pause-backdrop">
+      <div className="panel modal center pause-modal">
+        <div className="pause-icon">⏸️</div>
+        <h2 style={{ margin: 0 }}>{mine ? t('Pausaste el juego') : t('{name} pausó el juego', { name: who?.name ?? t('Alguien') })}</h2>
+        <div className="pause-clock">{mmss(left)}</div>
+        <p className="muted" style={{ margin: 0 }}>
+          {mine ? t('Se reanuda solo cuando se acabe tu tiempo de pausa') : t('Se reanuda solo cuando se acabe su tiempo de pausa')}
+        </p>
+        {canResume && (
+          <button className="btn big" onClick={() => send({ t: 'resume' })}>
+            {t('▶ Reanudar')}
+          </button>
+        )}
       </div>
     </div>
   );

@@ -59,6 +59,13 @@ export const sfx = {
     tone(440, 0.12, 'square', 0.18, 0.08);
   },
   tick: () => tone(1200, 0.03, 'square', 0, 0.05),
+  /** mensaje nuevo en el chat */
+  chat: () => {
+    tone(988, 0.07, 'sine', 0, 0.16);
+    tone(1319, 0.11, 'sine', 0.07, 0.14);
+  },
+  /** cuenta regresiva 3, 2, 1 */
+  count: () => tone(740, 0.12, 'triangle', 0, 0.2),
   dice: () => {
     for (let i = 0; i < 6; i++) tone(300 + Math.random() * 400, 0.04, 'square', i * 0.07, 0.05);
   },

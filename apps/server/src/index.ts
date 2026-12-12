@@ -127,6 +127,9 @@ export class Room extends Server<Env> {
       }
       const name = clean(msg.name, 16) || 'Jugador';
       const layout = LAYOUTS.includes(msg.layout as Layout) ? (msg.layout as Layout) : undefined;
+      // Sala recién creada: es pública solo si se creó con «Jugar rápido». «Crear sala privada» la deja privada.
+      const brandNew = isNew && g.s.phase === 'lobby' && !g.s.players.some((x) => !x.bot) && !g.s.spectators.length;
+      if (brandNew) g.s.settings.isPublic = msg.pub === true;
       const p = g.join({ id: pid, name, avatar, cosmetics: cleanCosmetics(msg.cosmetics), layout });
       if (isNew) this.system(`${p.name} llegó a la lavandería`);
       this.send(conn, { t: 'chat', msgs: this.chat });
@@ -155,8 +158,21 @@ export class Room extends Server<Env> {
         break;
       }
       case 'start':
-        res = g.start(pid);
-        if (res.ok) this.system(`¡Ronda ${g.s.round}! A buscar pares…`);
+        res = g.requestStart(pid);
+        break;
+      case 'cancelStart':
+        res = g.cancelStart(pid);
+        break;
+      case 'lobbyReady':
+        res = g.setLobbyReady(pid, !!msg.on);
+        break;
+      case 'pause':
+        res = g.requestPause(pid);
+        if (res.ok) this.system(`⏸️ ${me.name} pausó el juego`);
+        break;
+      case 'resume':
+        res = g.resume(pid);
+        if (res.ok) this.system(`▶️ Se reanuda el juego`);
         break;
       case 'ready':
         res = g.ready(pid);
@@ -276,11 +292,17 @@ export class Room extends Server<Env> {
   private onTimer() {
     const g = this.game;
     const before = g.s.seq;
+    const round = g.s.round;
+    const paused = !!g.s.pause;
+    const counting = g.s.startAt !== null;
     g.tick();
+    if (g.s.round !== round) this.system(`¡Ronda ${g.s.round}! A buscar pares…`);
+    if (paused && !g.s.pause) this.system('▶️ Se acabó la pausa: ¡a jugar!');
+    const changedState = g.s.round !== round || (paused && !g.s.pause) || (counting && g.s.startAt === null);
     const expired = g.expireDisconnected(GRACE_MS);
     if (expired) this.system('Alguien no volvió: sus calcetines se repartieron');
     for (const id of g.pendingAuto()) g.autoStep(id);
-    if (g.s.seq !== before || expired) this.broadcastState();
+    if (g.s.seq !== before || expired || changedState) this.broadcastState();
     this.schedule();
     void this.report(true);
   }
@@ -294,8 +316,6 @@ export class Room extends Server<Env> {
     const key = listed ? `${g.s.players.length}/${g.s.settings.maxPlayers}/${host}` : 'off';
     const now = Date.now();
     if (key === this.lastReportKey && !(heartbeat && listed && now - this.lastReport > HEARTBEAT_MS - 5000)) return;
-    this.lastReportKey = key;
-    this.lastReport = now;
     const summary: RoomSummary = {
       code: g.s.code,
       host,
@@ -306,10 +326,14 @@ export class Room extends Server<Env> {
     };
     try {
       const stub = await getServerByName(this.env.RoomList, 'main');
-      await stub.fetch('https://rooms/update', {
+      const res = await stub.fetch('https://rooms/update', {
         method: 'POST',
         body: JSON.stringify(listed ? summary : { code: g.s.code, remove: true }),
       });
+      if (res.ok) {
+        this.lastReportKey = key;
+        this.lastReport = now;
+      }
     } catch {
       /* la lista es opcional */
     }
@@ -320,19 +344,40 @@ export class Room extends Server<Env> {
 // Lista de salas públicas (una sola instancia).
 // ------------------------------------------------------------------
 export class RoomList extends Server<Env> {
-  private rooms = new Map<string, RoomSummary>();
+  // Se guarda en el almacenamiento del Durable Object: si Cloudflare lo apaga por inactividad,
+  // la lista no se pierde (antes quedaba vacía hasta el siguiente latido de cada sala).
+  private rooms: Map<string, RoomSummary> | null = null;
+
+  private async load(): Promise<Map<string, RoomSummary>> {
+    if (!this.rooms) this.rooms = (await this.ctx.storage.list<RoomSummary>({ prefix: 'room:' })) as Map<string, RoomSummary>;
+    return this.rooms;
+  }
 
   async onRequest(req: Request): Promise<Response> {
     const url = new URL(req.url);
+    const rooms = await this.load();
     if (req.method === 'POST' && url.pathname === '/update') {
       const body = (await req.json()) as (RoomSummary & { remove?: boolean }) | null;
-      if (body?.remove) this.rooms.delete(body.code);
-      else if (body?.code) this.rooms.set(body.code, body);
+      if (body?.code) {
+        const key = `room:${body.code}`;
+        if (body.remove) {
+          rooms.delete(key);
+          await this.ctx.storage.delete(key);
+        } else {
+          rooms.set(key, body);
+          await this.ctx.storage.put(key, body);
+        }
+      }
       return new Response('ok');
     }
     const now = Date.now();
-    for (const [code, r] of this.rooms) if (now - r.updatedAt > 2.5 * HEARTBEAT_MS) this.rooms.delete(code);
-    const list = [...this.rooms.values()].sort((a, b) => b.players - a.players).slice(0, 30);
+    const stale: string[] = [];
+    for (const [key, r] of rooms) if (now - r.updatedAt > 2.5 * HEARTBEAT_MS) stale.push(key);
+    if (stale.length) {
+      for (const k of stale) rooms.delete(k);
+      await this.ctx.storage.delete(stale);
+    }
+    const list = [...rooms.values()].sort((a, b) => b.players - a.players).slice(0, 30);
     return Response.json(list);
   }
 }

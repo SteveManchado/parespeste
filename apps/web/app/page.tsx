@@ -6,6 +6,7 @@ import Link from 'next/link';
 import type { RoomSummary } from '@pp/engine';
 import { AdSlot, Footer, TopNav } from '@/components/bits';
 import { Art, Sock } from '@/components/Sock';
+import { Ranking } from '@/components/Ranking';
 import { apiUrl, newRoomCode, normalizeCode } from '@/lib/config';
 import { updateProfile, useProfile } from '@/lib/profile';
 import { Rich, useT } from '@/lib/i18n';
@@ -39,9 +40,9 @@ export default function Home() {
     setBusy(true);
     try {
       const r = await fetch(apiUrl('/api/quick')).then((x) => x.json());
-      router.push(`/sala/${r.code}`);
+      router.push(`/sala/${r.code}?pub=1`);
     } catch {
-      router.push(`/sala/${newRoomCode()}`);
+      router.push(`/sala/${newRoomCode()}?pub=1`);
     }
   };
 
@@ -171,6 +172,8 @@ export default function Home() {
             </p>
           </div>
         </section>
+
+        <Ranking />
       </main>
       <Footer />
     </>

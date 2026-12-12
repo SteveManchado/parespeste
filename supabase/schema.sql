@@ -51,3 +51,41 @@ create index if not exists purchases_user_idx on public.purchases (user_id);
 --   select id, 'admin-todo', 'manual' from auth.users where email = 'TU_CORREO_AQUI';
 -- Para quitarlo:
 --   delete from public.purchases where bundle = 'admin-todo' and provider = 'manual';
+
+-- Ranking público (portada). Los perfiles siguen siendo privados: esta función solo
+-- devuelve nombre, ícono, marco, XP y estadísticas de juego de quienes jugaron al menos una partida.
+create or replace function public.ranking(lim integer default 500)
+returns table (
+  username text,
+  avatar text,
+  frame text,
+  xp integer,
+  games integer,
+  pairs integer,
+  firsts integer,
+  pestes integer,
+  me boolean
+)
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select
+    coalesce(nullif(p.username, ''), p.data->>'name', 'Jugador') as username,
+    p.data->'equipped'->>'avatar' as avatar,
+    p.data->'equipped'->>'frame' as frame,
+    coalesce((p.data->>'xp')::int, 0) as xp,
+    coalesce((p.data->'stats'->>'games')::int, 0) as games,
+    coalesce((p.data->'stats'->>'pairs')::int, 0) as pairs,
+    coalesce((p.data->'stats'->>'firsts')::int, 0) as firsts,
+    coalesce((p.data->'stats'->>'pestes')::int, 0) as pestes,
+    p.id = auth.uid() as me
+  from public.profiles p
+  where coalesce((p.data->'stats'->>'games')::int, 0) > 0
+  order by games desc, pairs desc
+  limit least(greatest(lim, 1), 1000);
+$$;
+
+revoke all on function public.ranking(integer) from public;
+grant execute on function public.ranking(integer) to anon, authenticated;

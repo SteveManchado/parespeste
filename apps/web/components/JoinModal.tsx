@@ -2,10 +2,12 @@
 
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
-import { itemsOf } from '@/lib/cosmetics';
+import { PESTE_ID } from '@pp/engine';
+import { getItem, itemsOf, type Category, type Item } from '@/lib/cosmetics';
 import { avatarEmoji, equip, owns, updateProfile, useProfile } from '@/lib/profile';
 import { sfx } from '@/lib/sound';
-import { Avatar, AvatarInline } from './bits';
+import { Avatar, AvatarInline, CardBack } from './bits';
+import { Sock } from './Sock';
 import { trServer, useT } from '@/lib/i18n';
 import { useAuth } from '@/lib/auth';
 
@@ -19,10 +21,20 @@ interface Props {
   onJoin: () => void;
   onCancel?: () => void;
   cancelLabel?: string;
+  /** también deja cambiar marco, dorso, Peste y mesa (dentro de la sala) */
+  withLook?: boolean;
 }
 
+type LookCat = Extract<Category, 'frame' | 'back' | 'peste' | 'table'>;
+const LOOK_CATS: { cat: LookCat; label: string }[] = [
+  { cat: 'frame', label: 'Marco' },
+  { cat: 'back', label: 'Dorso' },
+  { cat: 'peste', label: 'La Peste' },
+  { cat: 'table', label: 'Mesa' },
+];
+
 /** Elegir nombre e ícono (único en la sala) antes de entrar. */
-export function JoinModal({ code, taken, info, error, busy, mine, onJoin, onCancel, cancelLabel }: Props) {
+export function JoinModal({ code, taken, info, error, busy, mine, onJoin, onCancel, cancelLabel, withLook = false }: Props) {
   const profile = useProfile();
   const t = useT();
   const auth = useAuth();
@@ -33,6 +45,17 @@ export function JoinModal({ code, taken, info, error, busy, mine, onJoin, onCanc
     if (!takenBy.has(current)) return current;
     return owned.find((i) => i.emoji && !takenBy.has(i.emoji))?.emoji ?? current;
   });
+  const [look, setLook] = useState<Record<LookCat, string>>(() => ({
+    frame: profile?.equipped.frame ?? 'frame:none',
+    back: profile?.equipped.back ?? 'back:cesto',
+    peste: profile?.equipped.peste ?? 'peste:clasica',
+    table: profile?.equipped.table ?? 'table:lavanderia',
+  }));
+  const lookOwned = useMemo(
+    () => Object.fromEntries(LOOK_CATS.map(({ cat }) => [cat, profile ? itemsOf(cat).filter((i) => owns(profile, i)) : []])) as Record<LookCat, Item[]>,
+    [profile],
+  );
+  const frameKey = (withLook ? look.frame : profile?.equipped.frame)?.split(':')[1];
   const name = profile?.name ?? '';
   const pickTaken = takenBy.has(pick);
   const canJoin = name.trim().length > 0 && !pickTaken && !busy;
@@ -41,6 +64,11 @@ export function JoinModal({ code, taken, info, error, busy, mine, onJoin, onCanc
     if (!canJoin) return;
     const item = owned.find((i) => i.emoji === pick);
     if (item) equip(item);
+    if (withLook)
+      for (const { cat } of LOOK_CATS) {
+        const it = getItem(look[cat]);
+        if (it) equip(it);
+      }
     sfx.pair();
     onJoin();
   };
@@ -55,9 +83,9 @@ export function JoinModal({ code, taken, info, error, busy, mine, onJoin, onCanc
         }}
       >
         <div className="row" style={{ gap: 12 }}>
-          <Avatar emoji={pick} frame={profile?.equipped.frame.split(':')[1]} size={64} />
+          <Avatar emoji={pick} frame={frameKey} size={64} />
           <div>
-            <h2 style={{ margin: 0 }}>{mine ? t('Cambia tu nombre o ícono') : t('Entrar a la sala #{code}', { code })}</h2>
+            <h2 style={{ margin: 0 }}>{mine ? (withLook ? t('Tu aspecto en la sala') : t('Cambia tu nombre o ícono')) : t('Entrar a la sala #{code}', { code })}</h2>
             {info && <span className="muted" style={{ fontSize: '0.9rem' }}>{info}</span>}
           </div>
         </div>
@@ -110,8 +138,40 @@ export function JoinModal({ code, taken, info, error, busy, mine, onJoin, onCanc
             );
           })}
         </div>
+        {withLook &&
+          LOOK_CATS.map(({ cat, label }) => (
+            <div key={cat} className="look-row">
+              <div className="look-label">{t(label)}</div>
+              <div className="look-pick" role="radiogroup" aria-label={t(label)}>
+                {lookOwned[cat].map((i) => (
+                  <button
+                    key={i.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={look[cat] === i.id}
+                    className={look[cat] === i.id ? 'on' : ''}
+                    title={t(i.name)}
+                    onClick={() => {
+                      setLook((l) => ({ ...l, [cat]: i.id }));
+                      sfx.select();
+                    }}
+                  >
+                    {cat === 'frame' ? (
+                      <Avatar emoji={pick} frame={i.key} size={34} />
+                    ) : cat === 'back' ? (
+                      <CardBack back={i.key} style={{ ['--card-w' as string]: '26px' }} />
+                    ) : cat === 'peste' ? (
+                      <Sock kind={PESTE_ID} skin={i.key} size={30} />
+                    ) : (
+                      <span className="look-table" style={{ backgroundImage: `url(/art/mesas/${i.key}-sm.webp)` }} />
+                    )}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ))}
         <p className="muted" style={{ fontSize: '0.85rem', marginTop: 0 }}>
-          {t('¿Quieres más íconos? Desbloquéalos en la')} <Link href="/tienda">{t('tienda')}</Link>
+          {withLook ? t('¿Quieres más cosméticos? Desbloquéalos en la') : t('¿Quieres más íconos? Desbloquéalos en la')} <Link href="/tienda">{t('tienda')}</Link>
         </p>
 
         {error && (
