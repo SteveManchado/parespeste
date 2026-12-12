@@ -4461,3 +4461,58 @@ a,
   display: flex;
   gap: 6px;
 }
+
+/* modo stream: la mano va en una ventana aparte */
+.stream-ph {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 10px 0;
+  padding: 14px 16px;
+  border-radius: var(--radius);
+  border: 2px dashed var(--lav);
+  background: var(--tint-lav);
+}
+.stream-ph .grow {
+  flex: 1;
+  min-width: 180px;
+}
+.stream-ph .muted {
+  font-size: 0.85rem;
+}
+.stream-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #b8b0c4;
+  flex: 0 0 auto;
+}
+.stream-dot.alive {
+  background: #e5484d;
+  box-shadow: 0 0 0 4px rgba(229, 72, 77, 0.2);
+  animation: rec 1.4s ease-in-out infinite;
+}
+@keyframes rec {
+  50% { opacity: 0.45; }
+}
+.stream-pop {
+  min-height: 100dvh;
+}
+.stream-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  padding: 10px 14px 0;
+}
+.stream-top .muted {
+  font-size: 0.8rem;
+}
+.stream-wait {
+  margin: auto;
+  padding: 24px;
+  text-align: center;
+  font-weight: 700;
+  color: var(--ink-soft);
+}

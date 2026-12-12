@@ -23,6 +23,7 @@ import {
   type PublicView,
 } from '@pp/engine';
 import { useRoom } from '@/lib/useRoom';
+import { useStreamHost, type StreamCtl } from '@/lib/streamHand';
 import { avatarEmoji, claimReward, equip, equippedKey, rewardFor, useProfile, owns, type Reward } from '@/lib/profile';
 import { getItem, itemsOf } from '@/lib/cosmetics';
 import { useAuth } from '@/lib/auth';
@@ -88,6 +89,21 @@ export function RoomClient({ code }: { code: string }) {
   const lastChatId = useRef<number | null>(null);
   const lastSeq = useRef<number | null>(null);
   const toastSeq = useRef(0);
+  const stream = useStreamHost(code, view, fresh, send, !!profile?.admin);
+  const streamRef = useRef(stream);
+  streamRef.current = stream;
+
+  // Alt+M: abre (o trae al frente) la ventana de tu mano. Salir del modo es solo con el botón.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.altKey && !e.ctrlKey && !e.metaKey && e.key.toLowerCase() === 'm' && streamRef.current.allowed) {
+        e.preventDefault();
+        streamRef.current.open();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
 
   const toast = (text: string, kind?: Toast['kind'], ms = 3000) => {
     const id = ++toastSeq.current;
@@ -134,16 +150,21 @@ export function RoomClient({ code }: { code: string }) {
             sfx.steal();
             setFresh(new Set([e.cardId]));
             if (e.kind === PESTE_ID) {
-              toast(t('¡Uy! Te llevaste La Peste 🪰'), 'warn');
-              burst('.hand', ['🪰', '💨', '🤢'], 10);
+              // en modo stream esto solo lo ve la ventana flotante
+              if (streamRef.current.on) streamRef.current.notice(t('¡Uy! Te llevaste La Peste 🪰'), 'warn');
+              else {
+                toast(t('¡Uy! Te llevaste La Peste 🪰'), 'warn');
+                burst('.hand', ['🪰', '💨', '🤢'], 10);
+              }
             }
           } else if (e.victim === me) {
             sfx.stolen();
             buzz(60);
-            toast(
-              e.kind === PESTE_ID ? t('¡{name} se llevó La Peste! 🎉', { name: name(e.robber) }) : t('{name} te robó: {sock}', { name: name(e.robber), sock: t(sockName(e.kind ?? '')) }),
-              e.kind === PESTE_ID ? 'good' : undefined,
-            );
+            const said = e.kind === PESTE_ID ? t('¡{name} se llevó La Peste! 🎉', { name: name(e.robber) }) : t('{name} te robó: {sock}', { name: name(e.robber), sock: t(sockName(e.kind ?? '')) });
+            if (streamRef.current.on) {
+              streamRef.current.notice(said, e.kind === PESTE_ID ? 'good' : undefined);
+              toast(t('{name} te robó un calcetín', { name: name(e.robber) }));
+            } else toast(said, e.kind === PESTE_ID ? 'good' : undefined);
           }
           break;
         case 'pair': {
@@ -225,7 +246,9 @@ export function RoomClient({ code }: { code: string }) {
     const last = room.errors[room.errors.length - 1];
     if (last) {
       if (!last.warn) sfx.nope();
-      toast(last.warn ? `🔔 ${trServer(t, last.text)}` : trServer(t, last.text), 'warn', last.warn ? 4500 : 2600);
+      const msg = last.warn ? `🔔 ${trServer(t, last.text)}` : trServer(t, last.text);
+      toast(msg, 'warn', last.warn ? 4500 : 2600);
+      stream.notice(msg, 'warn');
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [room.errors.length]);
@@ -298,6 +321,7 @@ export function RoomClient({ code }: { code: string }) {
   }
 
   const leave = () => {
+    stream.close();
     send({ t: 'leave' });
     router.push('/');
   };
@@ -317,7 +341,7 @@ export function RoomClient({ code }: { code: string }) {
       <TopBar view={view} onLeave={leave} connected={room.connected} serverNow={room.serverNow} />
 
       {inGame ? (
-        <GameView view={view} send={send} fx={allFx} fresh={fresh} bubbles={bubbles} settings={settings} />
+        <GameView view={view} send={send} fx={allFx} fresh={fresh} bubbles={bubbles} settings={settings} stream={stream} />
       ) : (
         <LobbyView view={view} send={send} fx={allFx} bubbles={bubbles} onEditMe={() => setEditing(true)} />
       )}
@@ -651,6 +675,7 @@ function GameView({
   fresh,
   bubbles,
   settings,
+  stream,
 }: {
   view: PublicView;
   send: Send;
@@ -658,68 +683,16 @@ function GameView({
   fresh: Set<string>;
   bubbles: Record<string, { id: number; text: string }>;
   settings: ReturnType<typeof useSettings>;
+  stream: StreamCtl;
 }) {
-  const profile = useProfile();
   const t = useT();
-  const [selected, setSelected] = useState<string[]>([]);
-  const [shaking, setShaking] = useState<Set<string>>(new Set());
-  const me = view.players.find((p) => p.id === view.you);
   const byId = (id: string | null) => view.players.find((p) => p.id === id);
   const robber = byId(view.robberId);
   const victim = byId(view.victimId);
   const isRobber = view.robberId === view.you;
   const isVictim = view.victimId === view.you;
   const prep = view.phase === 'prep';
-  const canPair = !!me && ((prep && !me.ready) || (isRobber && view.step === 'act'));
   const mustDraw = isRobber && view.step === 'act' && !!view.stolen && !view.stolen.matched && !view.drew && view.pileCount > 0;
-  const skin = equippedKey(profile, 'peste');
-  const myBack = equippedKey(profile, 'back');
-  const nextRobber = robber ? nextActive(view.players, robber.id, (-view.dir) as 1 | -1) : null;
-
-  useEffect(() => setSelected([]), [view.phase, view.robberId, view.step]);
-  useEffect(() => {
-    setSelected((s) => s.filter((id) => view.hand.some((c) => c.id === id)));
-  }, [view.hand]);
-
-  const selKind = selected.length === 1 ? view.hand.find((c) => c.id === selected[0])?.kind : undefined;
-  const twinKind = settings.pairHelp && canPair && selKind && selKind !== PESTE_ID ? selKind : null;
-
-  const arrange = useCallback((pos: Record<string, [number, number]>) => send({ t: 'arrange', pos }), [send]);
-
-  const shake = (ids: string[]) => {
-    setShaking(new Set(ids));
-    setTimeout(() => setShaking(new Set()), 400);
-  };
-
-  const tapCard = (c: Card) => {
-    if (isVictim && view.step === 'steal') {
-      const idx = view.hand.findIndex((x) => x.id === c.id);
-      sfx.select();
-      send({ t: 'offer', index: idx });
-      return;
-    }
-    if (!canPair) {
-      shake([c.id]);
-      return;
-    }
-    if (selected.includes(c.id)) return setSelected(selected.filter((x) => x !== c.id));
-    if (selected.length === 0) {
-      sfx.select();
-      buzz(8);
-      return setSelected([c.id]);
-    }
-    const a = view.hand.find((x) => x.id === selected[0]);
-    if (!a) return setSelected([c.id]);
-    if (a.kind !== c.kind || c.kind === PESTE_ID) {
-      sfx.nope();
-      shake([a.id, c.id]);
-      setSelected([]);
-      return;
-    }
-    flyPair(a.id, c.id);
-    send({ t: 'pair', a: a.id, b: c.id });
-    setSelected([]);
-  };
 
   // seats: empezando por quien está a mi lado
   const seats = useMemo(() => {
@@ -727,32 +700,6 @@ function GameView({
     if (i < 0) return view.players;
     return [...view.players.slice(i + 1), ...view.players.slice(0, i + 1)];
   }, [view.players, view.you]);
-
-  // ---------- texto de ayuda ----------
-  let hint: { em: string; text: React.ReactNode; tone?: 'go' | 'alert' } = { em: '🧦', text: '' };
-  const R = (k: string, v?: Record<string, string | number | null | undefined>) => <Rich text={t(k, v)} />;
-  if (view.spectator) hint = { em: '👀', text: t('Estás mirando esta ronda. Entrarás en la siguiente') };
-  else if (me?.out) hint = { em: '🎉', text: t('¡Saliste en el puesto #{n}! Mira cómo termina y chatea con los demás', { n: me.place }) };
-  else if (prep && me?.ready) hint = { em: '⏳', text: t('Listo. Esperando a que los demás terminen de buscar pares…') };
-  else if (prep)
-    hint = { em: '🔎', tone: 'go', text: R('Toca **dos calcetines iguales** para guardarlos en el cajón. La Peste 🪰 no se puede guardar. Cuando acabes, pulsa **¡Listo!**') };
-  else if (isRobber && view.step === 'steal') hint = { em: '🫳', tone: 'go', text: R('¡Tu turno! Elige un calcetín del cesto de **{name}**', { name: victim?.name }) };
-  else if (isRobber && mustDraw)
-    hint = { em: '🫧', tone: 'go', text: R('Mira el calcetín **¡Nuevo!**: si tiene pareja en tu cesto, júntalos. Si no, saca uno de la **lavadora**') };
-  else if (isRobber)
-    hint = {
-      em: '✅',
-      tone: 'go',
-      text: R(view.drew ? 'Si el calcetín de la lavadora tiene pareja, guárdala. Cuando termines pulsa **Terminar turno**' : 'Cuando termines pulsa **Terminar turno**'),
-    };
-  else if (isVictim && view.step === 'steal')
-    hint = {
-      em: '😬',
-      tone: 'alert',
-      text: R('**{name}** está eligiendo… Cambia la **forma** de mostrarlos, **arrástralos** o **toca uno** para ofrecerlo 🎣 y despistar', { name: robber?.name }),
-    };
-  else if (nextRobber?.id === view.you) hint = { em: '👀', text: R('Prepárate: cuando {name} termine, **te toca robarle a {name}**', { name: robber?.name }) };
-  else hint = { em: '☕', text: t('{a} le roba a {b}. Espera tu turno', { a: robber?.name, b: victim?.name }) };
 
   return (
     <div className="table-body solo">
@@ -833,13 +780,134 @@ function GameView({
           </div>
         </div>
 
-        {/* mi zona */}
+        <MyZone view={view} send={send} fresh={fresh} settings={settings} stream={stream} />
+      </div>
+
+    </div>
+  );
+}
+
+
+/**
+ * Tu zona: pista, tu cesto (mano), botones y forma de mostrarlos.
+ * También la usa la ventana flotante del modo stream (`popup`); en la pestaña que se
+ * transmite (`stream.on`) la mano no se dibuja: solo un aviso.
+ */
+export function MyZone({
+  view,
+  send,
+  fresh,
+  settings,
+  stream,
+  popup = false,
+}: {
+  view: PublicView;
+  send: Send;
+  fresh: Set<string>;
+  settings: ReturnType<typeof useSettings>;
+  stream?: StreamCtl;
+  popup?: boolean;
+}) {
+  const profile = useProfile();
+  const t = useT();
+  const hidden = !popup && !!stream?.on;
+  const [selected, setSelected] = useState<string[]>([]);
+  const [shaking, setShaking] = useState<Set<string>>(new Set());
+  const me = view.players.find((p) => p.id === view.you);
+  const byId = (id: string | null) => view.players.find((p) => p.id === id);
+  const robber = byId(view.robberId);
+  const victim = byId(view.victimId);
+  const isRobber = view.robberId === view.you;
+  const isVictim = view.victimId === view.you;
+  const prep = view.phase === 'prep';
+  const canPair = !!me && ((prep && !me.ready) || (isRobber && view.step === 'act'));
+  const mustDraw = isRobber && view.step === 'act' && !!view.stolen && !view.stolen.matched && !view.drew && view.pileCount > 0;
+  const skin = equippedKey(profile, 'peste');
+  const myBack = equippedKey(profile, 'back');
+  const nextRobber = robber ? nextActive(view.players, robber.id, (-view.dir) as 1 | -1) : null;
+
+  useEffect(() => setSelected([]), [view.phase, view.robberId, view.step]);
+  useEffect(() => {
+    setSelected((s) => s.filter((id) => view.hand.some((c) => c.id === id)));
+  }, [view.hand]);
+
+  const selKind = selected.length === 1 ? view.hand.find((c) => c.id === selected[0])?.kind : undefined;
+  const twinKind = settings.pairHelp && canPair && selKind && selKind !== PESTE_ID ? selKind : null;
+
+  const arrange = useCallback((pos: Record<string, [number, number]>) => send({ t: 'arrange', pos }), [send]);
+
+  const shake = (ids: string[]) => {
+    setShaking(new Set(ids));
+    setTimeout(() => setShaking(new Set()), 400);
+  };
+
+  const tapCard = (c: Card) => {
+    if (isVictim && view.step === 'steal') {
+      const idx = view.hand.findIndex((x) => x.id === c.id);
+      sfx.select();
+      send({ t: 'offer', index: idx });
+      return;
+    }
+    if (!canPair) {
+      shake([c.id]);
+      return;
+    }
+    if (selected.includes(c.id)) return setSelected(selected.filter((x) => x !== c.id));
+    if (selected.length === 0) {
+      sfx.select();
+      buzz(8);
+      return setSelected([c.id]);
+    }
+    const a = view.hand.find((x) => x.id === selected[0]);
+    if (!a) return setSelected([c.id]);
+    if (a.kind !== c.kind || c.kind === PESTE_ID) {
+      sfx.nope();
+      shake([a.id, c.id]);
+      setSelected([]);
+      return;
+    }
+    flyPair(a.id, c.id);
+    send({ t: 'pair', a: a.id, b: c.id });
+    setSelected([]);
+  };
+
+  // ---------- texto de ayuda ----------
+  let hint: { em: string; text: React.ReactNode; tone?: 'go' | 'alert' } = { em: '🧦', text: '' };
+  const R = (k: string, v?: Record<string, string | number | null | undefined>) => <Rich text={t(k, v)} />;
+  if (view.spectator) hint = { em: '👀', text: t('Estás mirando esta ronda. Entrarás en la siguiente') };
+  else if (me?.out) hint = { em: '🎉', text: t('¡Saliste en el puesto #{n}! Mira cómo termina y chatea con los demás', { n: me.place }) };
+  else if (prep && me?.ready) hint = { em: '⏳', text: t('Listo. Esperando a que los demás terminen de buscar pares…') };
+  else if (prep)
+    hint = { em: '🔎', tone: 'go', text: R('Toca **dos calcetines iguales** para guardarlos en el cajón. La Peste 🪰 no se puede guardar. Cuando acabes, pulsa **¡Listo!**') };
+  else if (isRobber && view.step === 'steal') hint = { em: '🫳', tone: 'go', text: R('¡Tu turno! Elige un calcetín del cesto de **{name}**', { name: victim?.name }) };
+  else if (isRobber && mustDraw)
+    hint = { em: '🫧', tone: 'go', text: R('Mira el calcetín **¡Nuevo!**: si tiene pareja en tu cesto, júntalos. Si no, saca uno de la **lavadora**') };
+  else if (isRobber)
+    hint = {
+      em: '✅',
+      tone: 'go',
+      text: R(view.drew ? 'Si el calcetín de la lavadora tiene pareja, guárdala. Cuando termines pulsa **Terminar turno**' : 'Cuando termines pulsa **Terminar turno**'),
+    };
+  else if (isVictim && view.step === 'steal')
+    hint = {
+      em: '😬',
+      tone: 'alert',
+      text: R('**{name}** está eligiendo… Cambia la **forma** de mostrarlos, **arrástralos** o **toca uno** para ofrecerlo 🎣 y despistar', { name: robber?.name }),
+    };
+  else if (nextRobber?.id === view.you) hint = { em: '👀', text: R('Prepárate: cuando {name} termine, **te toca robarle a {name}**', { name: robber?.name }) };
+  else hint = { em: '☕', text: t('{a} le roba a {b}. Espera tu turno', { a: robber?.name, b: victim?.name }) };
+
+  return (
+    <>
         {!view.spectator && me && (
           <div className="my-area">
             <div className={`hint ${hint.tone ?? ''}`}>
               <span className="em">{hint.em}</span>
               <span>{hint.text}</span>
             </div>
+            {hidden ? (
+              <StreamPlaceholder stream={stream!} count={me.count} />
+            ) : (
             <Hand
               cards={view.hand}
               skin={skin}
@@ -859,6 +927,7 @@ function GameView({
               onTap={tapCard}
               onReorder={(order) => send({ t: 'reorder', order })}
             />
+            )}
             <div className="actions">
               {prep && !me.ready && (
                 <button className="btn big" onClick={() => send({ t: 'ready' })}>
@@ -882,7 +951,7 @@ function GameView({
                   {t('🔀 Barajar')}
                 </button>
               )}
-              {me.count > 0 && (
+              {me.count > 0 && !hidden && (
                 <button
                   className={`btn small ${settings.cover ? 'lav' : 'ghost'}`}
                   aria-pressed={settings.cover}
@@ -900,14 +969,19 @@ function GameView({
                   {t('🔔 Avisos: {n}', { n: view.warningsLeft })}
                 </span>
               )}
-              {!prep && hasPair(view.hand) && !isRobber && (
+              {!prep && !hidden && hasPair(view.hand) && !isRobber && (
                 <span className="tag" title={t('Solo puedes guardar pares en tu turno, después de robar')}>
                   {t('Guarda pares en tu turno')}
                 </span>
               )}
+              {stream?.allowed && !stream.on && !popup && (
+                <button className="btn ghost small" onClick={stream.open} title={t('Abre tus calcetines en una ventana aparte y los oculta aquí (Alt+M)')}>
+                  {t('🎥 Modo stream')}
+                </button>
+              )}
             </div>
             {me.count > 0 && view.phase === 'turn' && <LayoutPicker me={me} hot={isVictim && view.step === 'steal'} send={send} />}
-            <EmoteBar send={send} />
+            {!popup && <EmoteBar send={send} />}
           </div>
         )}
         {view.spectator && (
@@ -916,12 +990,10 @@ function GameView({
               <span className="em">{hint.em}</span>
               <span>{hint.text}</span>
             </div>
-            <EmoteBar send={send} />
+            {!popup && <EmoteBar send={send} />}
           </div>
         )}
-      </div>
-
-    </div>
+    </>
   );
 }
 
@@ -1447,6 +1519,33 @@ function Countdown({ view, send, serverNow }: { view: PublicView; send: Send; se
           </button>
         )}
       </div>
+    </div>
+  );
+}
+
+/** Lo que ve la pestaña transmitida en lugar de tu mano. */
+function StreamPlaceholder({ stream, count }: { stream: StreamCtl; count: number }) {
+  const t = useT();
+  const exit = () => {
+    if (window.confirm(t('Tus calcetines volverán a verse en esta pestaña (y en el stream). ¿Salir del modo stream?'))) stream.exit();
+  };
+  return (
+    <div className="stream-ph" role="status">
+      <span className={`stream-dot ${stream.alive ? 'alive' : ''}`} aria-hidden />
+      <div className="grow">
+        <b>{t('🎥 Modo stream')}</b>
+        <div className="muted">
+          {stream.alive
+            ? t('Tus {n} calcetines están en la ventana flotante', { n: count })
+            : t('La ventana flotante está cerrada: ábrela para ver tus {n} calcetines', { n: count })}
+        </div>
+      </div>
+      <button type="button" className={`btn small ${stream.alive ? 'ghost' : 'pulse'}`} onClick={stream.open} aria-keyshortcuts="Alt+M">
+        {stream.alive ? t('🪟 Traer ventana') : t('🪟 Abrir ventana')}
+      </button>
+      <button type="button" className="btn ghost small" onClick={exit}>
+        {t('Salir del modo stream')}
+      </button>
     </div>
   );
 }
