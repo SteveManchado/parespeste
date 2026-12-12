@@ -315,6 +315,11 @@ export default function Tienda() {
             </p>
           </div>
           <div className="wallet">
+            {profile?.admin && (
+              <span className="currency admin-chip" title={t('Pase de admin: todo desbloqueado')}>
+                🛠️ {t('Admin')}
+              </span>
+            )}
             <span className="currency">☁️ {pelusas}</span>
             <span className="currency level-chip" title={t('{n} XP para el siguiente nivel', { n: lvl?.toNext ?? 0 })}>
               ⭐ {t('Nivel {n}', { n: level })}

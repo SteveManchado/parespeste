@@ -4,7 +4,7 @@ import { useSyncExternalStore } from 'react';
 import { createClient, type SupabaseClient, type User } from '@supabase/supabase-js';
 import { SUPABASE_ANON_KEY, SUPABASE_URL } from './config';
 import { ITEMS, bundleItems } from './cosmetics';
-import { getProfile, onProfileSaved, replaceProfile, type Profile } from './profile';
+import { ADMIN_PASS, getProfile, onProfileSaved, replaceProfile, type Profile } from './profile';
 
 // Cuentas con Supabase. El perfil (nivel, pelusas, cosméticos…) se guarda en la tabla
 // `profiles` y las compras premium en `purchases` (solo el servidor de pagos puede escribirla).
@@ -37,10 +37,11 @@ const set = (patch: Partial<AuthState>) => {
 };
 
 // ---------- sincronización del perfil ----------
-type CloudData = Omit<Profile, 'secret'>;
+type CloudData = Omit<Profile, 'secret' | 'admin'>;
 
+// El pase de admin nunca se sube: solo cuenta si está en `purchases`, que los jugadores no pueden escribir.
 const toCloud = (p: Profile): CloudData => {
-  const { secret: _secret, ...rest } = p;
+  const { secret: _secret, admin: _admin, ...rest } = p;
   return rest;
 };
 
@@ -72,20 +73,22 @@ async function pull(user: User) {
       sb.from('purchases').select('bundle').eq('user_id', user.id),
     ]);
     if (e1) throw e1;
-    const paid = new Set((buys ?? []).flatMap((b: { bundle: string }) => bundleItems(b.bundle).map((i) => i.id)));
+    const bundles = (buys ?? []).map((b: { bundle: string }) => b.bundle);
+    const paid = new Set(bundles.flatMap((b) => bundleItems(b).map((i) => i.id)));
+    const admin = bundles.includes(ADMIN_PASS);
     const local = getProfile();
     if (row?.data) {
       const remote = row.data as Partial<CloudData>;
       // Los objetos premium solo cuentan si hay una compra registrada por el servidor.
       const owned = Array.from(new Set([...(remote.owned ?? []).filter((id) => !PREMIUM.has(id)), ...paid]));
       syncedUser = user.id;
-      replaceProfile({ ...local, ...remote, owned, secret: local.secret } as Profile);
+      replaceProfile({ ...local, ...remote, owned, admin, secret: local.secret } as Profile);
     } else {
       // Primera vez: el progreso de invitado pasa a la cuenta.
       const fromMeta = (user.user_metadata?.name as string | undefined)?.slice(0, 16);
       syncedUser = user.id;
       const owned = Array.from(new Set([...local.owned.filter((id) => !PREMIUM.has(id)), ...paid]));
-      replaceProfile({ ...local, owned, name: fromMeta || local.name });
+      replaceProfile({ ...local, owned, admin, name: fromMeta || local.name });
       await push(getProfile());
     }
   } catch (e) {
@@ -167,5 +170,7 @@ export async function signOut() {
     await push(getProfile());
   }
   syncedUser = null;
+  const p = getProfile();
+  if (p.admin) replaceProfile({ ...p, admin: false });
   await sb?.auth.signOut();
 }

@@ -43,3 +43,11 @@ create policy "compras: ver las mías" on public.purchases
   for select using (auth.uid() = user_id);
 
 create index if not exists purchases_user_idx on public.purchases (user_id);
+
+-- Pase de admin: desbloquea TODOS los cosméticos (pelusas, nivel y premium) solo en tu cuenta.
+-- No se vende (no está en la tienda ni en /api/checkout) y los jugadores no pueden crear filas aquí.
+-- Para dártelo, cambia el correo y ejecútalo una vez en el SQL Editor:
+--   insert into public.purchases (user_id, bundle, provider)
+--   select id, 'admin-todo', 'manual' from auth.users where email = 'TU_CORREO_AQUI';
+-- Para quitarlo:
+--   delete from public.purchases where bundle = 'admin-todo' and provider = 'manual';

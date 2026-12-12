@@ -1,4 +1,4 @@
-# Arte nuevo para la tienda (8 hojas, 128 cosméticos)
+# Arte de la tienda ampliada (5 hojas, 80 cosméticos) · ya cortadas
 
 Cada hoja es una imagen **cuadrada** (2048×2048 o 1024×1024) con **4×4 celdas** sobre verde chroma `#00FF00`.
 Guárdalas en `art-src/` con el nombre exacto de cada sección (`.jpg` o `.png`) y avísame: las corto con
@@ -19,32 +19,12 @@ Sprite sheet, perfectly square image, exactly 4 columns x 4 rows of equal square
 
 ---
 
-## Avatares (4 hojas · 64 avatares)
+## Avatares (3 hojas · 48 avatares)
 
 Todas las hojas de avatares empiezan con esta línea (después del bloque de estilo):
 
 ```
 Each cell is a character HEAD portrait, front facing, cute and friendly, inside a soft pastel circle badge of the same size in every cell, same head size in every cell.
-```
-
-### `avatares-3.png` · Animales
-
-```
-Reading order left-to-right, top-to-bottom:
-1 lion with fluffy mane, 2 tiger, 3 cow with a little bell, 4 fluffy sheep,
-5 giraffe, 6 hippo, 7 otter holding a pebble, 8 seal,
-9 red crab, 10 colorful parrot, 11 tiny bat, 12 ring-tailed lemur,
-13 llama with a knitted scarf, 14 grey mouse, 15 yellow duck, 16 deer with small antlers.
-```
-
-### `avatares-4.png` · Comida
-
-```
-Each character is a food item with a cute face. Reading order left-to-right, top-to-bottom:
-1 avocado half, 2 cupcake with frosting, 3 salmon sushi, 4 taco,
-5 pizza slice, 6 pink donut with sprinkles, 7 onigiri rice ball with nori, 8 boba milk tea cup,
-9 toast slice with butter, 10 strawberry, 11 red mushroom with white dots, 12 fried egg,
-13 ice cream cone, 14 chocolate chip cookie, 15 pickle, 16 popcorn bucket.
 ```
 
 ### `avatares-5.png` · Fantasía y espacio
@@ -69,7 +49,14 @@ Reading order left-to-right, top-to-bottom:
 
 ---
 
-## Dorsos de carta (2 hojas · 32 dorsos)
+### `avatares-6-2.jpg` · Oficios y lavandería, versión «ella»
+
+Mismo prompt que `avatares-6`, pidiendo la variante femenina de cada celda en el mismo orden
+(los objetos de lavandería llevan lazo). En el juego se guardan con prefijo `f` (`fchef`, `fpirate`…).
+
+---
+
+## Dorsos de carta (1 hoja · 16 dorsos)
 
 Las dos hojas de dorsos empiezan con esta línea:
 
@@ -77,17 +64,7 @@ Las dos hojas de dorsos empiezan con esta línea:
 Each cell is a playing-card BACK: a portrait rounded rectangle (aspect 5:7) filling 85% of the cell height, flat front view, exactly the same size and corner radius in every cell, a decorative border and a small centered sock emblem, the pattern fills the whole card.
 ```
 
-### `dorsos-1.png` · Texturas y naturaleza
-
-```
-Reading order left-to-right, top-to-bottom:
-1 blue denim with orange stitching and a pocket, 2 cozy cable-knit sweater in cream, 3 red and green tartan plaid, 4 pastel flower meadow,
-5 watermelon slices pattern, 6 blue sky with fluffy clouds, 7 ocean waves with little fish, 8 green forest leaves,
-9 orange autumn leaves, 10 snowflakes on light blue, 11 pink cherry blossoms, 12 warm cartoon flames,
-13 green circuit board with glowing lines, 14 lined notebook paper with doodles, 15 blue and white ceramic tiles, 16 folded origami paper cranes.
-```
-
-### `dorsos-2.png` · Fiestas y especiales
+### `dorsos-2.jpg` · Fiestas y especiales
 
 ```
 Reading order left-to-right, top-to-bottom:
@@ -110,13 +87,3 @@ Each cell is a ROUND AVATAR FRAME: a circular ring seen from the front, the insi
 ```
 
 ---
-
-## `pestes-1.png` · Estilos de La Peste (16)
-
-```
-Each cell is a cartoon SOCK with EXACTLY the same silhouette, size and pose in every cell (cuff on top, toe pointing left), this sock is "The Pest": a smelly cursed sock that always carries a small cute fly badge on it. Reading order left-to-right, top-to-bottom:
-1 pirate pest: striped, eye patch, tiny skull flag, 2 vampire pest: dark red and black with fangs and cape collar, 3 ghost pest: translucent white-lilac with a spooky face, 4 rainbow pest: pastel rainbow stripes with stink clouds,
-5 frozen pest: inside an ice block with frost, 6 burning pest: orange with cartoon flames, 7 8-bit pest: made of big pixels, 8 robot pest: metal plates, bolts and a glowing eye,
-9 mummy pest: wrapped in bandages, 10 christmas pest: red and white with a holly leaf and bell, 11 pumpkin pest: orange pumpkin texture with carved face, 12 galaxy pest: deep purple with stars,
-13 bubblegum pest: pink sticky slime dripping, 14 swamp pest: brown mud with a tiny frog on top, 15 disco pest: silver mirror-ball glitter, 16 crystal pest: clear diamond with rainbow reflections.
-```

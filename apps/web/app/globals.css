@@ -4112,3 +4112,6 @@ a,
     font-size: 0.88rem;
   }
 }
+
+/* pase de admin (solo lo ve quien lo tiene) */
+.wallet .admin-chip { background: var(--lav, #b9a7e8); color: #2b2140; }

@@ -25,22 +25,17 @@ SHEETS = [
    'backs/pixel backs/arcoiris backs/dorado frames/madera frames/burbujas frames/arcoiris frames/corona frames/neon'),
   # ---- tienda ampliada (prompts en art-src/PROMPTS-tienda.md) ----
   # los avatares nuevos se guardan como «@nombre»: el nombre debe tener 7 letras o menos
-  ('art-src/avatares-3', 'apps/web/public/art/avatars', False, 200,
-   'lion tiger cow sheep giraffe hippo otter seal crab parrot bat lemur llama mouse duck deer'),
-  ('art-src/avatares-4', 'apps/web/public/art/avatars', False, 200,
-   'avocado cupcake sushi taco pizza donut onigiri boba toast berry shroom egg cone cookie pickle popcorn'),
   ('art-src/avatares-5', 'apps/web/public/art/avatars', False, 200,
    'wizard witch vampire mummy pumpkin yeti mermaid phoenix kraken astro ufo moon star planet comet fairy'),
   ('art-src/avatares-6', 'apps/web/public/art/avatars', False, 200,
    'chef pirate knight cowboy sleuth dj gamer rocker clown hero painter washer soap iron pin puppet'),
-  ('art-src/dorsos-1', 'apps/web/public/art/backs', False, 340,
-   'vaquero punto escoces floral sandia cielo oceano bosque otono copos sakura fuego circuito cuaderno azulejo origami'),
+  # variante femenina de avatares-6 (mismo orden, prefijo «f»)
+  ('art-src/avatares-6-2', 'apps/web/public/art/avatars', False, 200,
+   'fchef fpirate fknight fcowboy fsleuth fdj fgamer frocker fclown fhero fpaint fwasher fsoap firon fpin fpuppet'),
   ('art-src/dorsos-2', 'apps/web/public/art/backs', False, 340,
    'navidad halloween corazones pascua caramelo arcade vaporwave safari marinero jabon dinos tesoro luna aurora vitral diamante'),
   ('art-src/marcos-1', 'apps/web/public/art/frames', False, 340,
    'flores baston donut nubes estrellas fuego hielo rayo pixel calcetines moscas corazones gemas cactus galaxia dragon'),
-  ('art-src/pestes-1', 'apps/web/public/art/peste', False, 340,
-   'pirata vampiro fantasma arcoiris hielo fuego pixel robot momia navidad calabaza galaxia chicle pantano disco cristal'),
 ]
 
 # celdas sueltas que miran al revés y hay que voltear

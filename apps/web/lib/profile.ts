@@ -17,7 +17,13 @@ export interface Profile {
   stats: { games: number; firsts: number; pestes: number; pairs: number };
   rewarded: string[];
   createdAt: number;
+  /** Pase de administrador: todo desbloqueado. No se compra ni se guarda en el perfil:
+   *  lo da una fila de `purchases` con bundle = ADMIN_PASS (ver supabase/schema.sql). */
+  admin?: boolean;
 }
+
+/** Nombre de la «compra» que activa el pase de admin. No está en BUNDLES, así que nadie puede pagarla. */
+export const ADMIN_PASS = 'admin-todo';
 
 const KEY = 'pp_profile_v1';
 
@@ -126,6 +132,7 @@ export function levelOf(xp: number) {
 
 // ---------- propiedad de cosméticos ----------
 export function owns(p: Profile, item: Item) {
+  if (p.admin) return true;
   if (item.price.type === 'free') return true;
   if (item.price.type === 'level') return levelOf(p.xp).level >= item.price.level;
   return p.owned.includes(item.id);
