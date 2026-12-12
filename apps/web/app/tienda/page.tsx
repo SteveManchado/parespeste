@@ -22,7 +22,7 @@ function Preview({ item }: { item: Item }) {
       return <Avatar emoji="🐱" frame={item.key} size={60} />;
     case 'table':
       return (
-        <div className="table" data-table={item.key} style={{ minHeight: 80, width: '100%', borderRadius: 12, display: 'grid', placeItems: 'center', fontSize: '1.6rem' }}>
+        <div className="table table-preview" data-table={item.key} style={{ minHeight: 80, width: '100%', borderRadius: 12, display: 'grid', placeItems: 'center', fontSize: '1.6rem' }}>
           🧺
         </div>
       );
