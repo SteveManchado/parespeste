@@ -5766,3 +5766,42 @@ body:has(.react-pop) .chat-pops {
     min-height: 120px;
   }
 }
+
+/* página 404 */
+.nf {
+  max-width: 640px;
+  margin: 24px auto;
+  text-align: center;
+  padding: 32px 22px;
+}
+.nf-art {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.nf-num {
+  font: 700 clamp(4.5rem, 18vw, 7.5rem) / 1 var(--font-title);
+  color: var(--lav-d);
+}
+.nf-sock {
+  display: inline-block;
+  width: clamp(84px, 22vw, 120px);
+  animation: bob 2.4s ease-in-out infinite;
+}
+.nf-sock img {
+  width: 100%;
+  height: auto;
+  transform: rotate(-12deg);
+}
+.nf .page-title {
+  margin: 8px 0 6px;
+}
+.nf-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 20px;
+}

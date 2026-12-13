@@ -964,4 +964,8 @@ export const FR: Record<string, string> = {
   "Ver perfil de {name}": "Voir le profil de {name}",
   "{name} ya usa tu ícono en esta sala. Elige otro solo para esta sala: tu perfil no cambia.": "{name} utilise déjà ton icône dans cette salle. Choisis-en une autre rien que pour cette salle : ton profil ne change pas.",
   "(solo en esta sala)": "(rien que pour cette salle)",
+  "Este calcetín se quedó sin pareja": "Cette chaussette a perdu sa paire",
+  "La página que buscas no está en el cesto: quizá se la tragó la lavadora o el enlace está mal escrito.": "La page que tu cherches n'est pas dans le panier : la machine à laver l'a peut-être avalée, ou le lien est mal écrit.",
+  "🎮 Ir a jugar": "🎮 Aller jouer",
+  "📖 Cómo jugar": "📖 Comment jouer",
 };

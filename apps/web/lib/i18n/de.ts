@@ -964,4 +964,8 @@ export const DE: Record<string, string> = {
   "Ver perfil de {name}": "Profil von {name} ansehen",
   "{name} ya usa tu ícono en esta sala. Elige otro solo para esta sala: tu perfil no cambia.": "{name} benutzt dein Symbol in diesem Raum schon. Wähl ein anderes nur für diesen Raum: Dein Profil bleibt gleich.",
   "(solo en esta sala)": "(nur in diesem Raum)",
+  "Este calcetín se quedó sin pareja": "Diese Socke hat ihren Partner verloren",
+  "La página que buscas no está en el cesto: quizá se la tragó la lavadora o el enlace está mal escrito.": "Die Seite, die du suchst, ist nicht im Korb: Vielleicht hat die Waschmaschine sie verschluckt, oder der Link ist falsch geschrieben.",
+  "🎮 Ir a jugar": "🎮 Los, spielen",
+  "📖 Cómo jugar": "📖 So wird gespielt",
 };
