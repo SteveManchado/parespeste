@@ -22,13 +22,13 @@ import {
   type PublicPlayer,
   type PublicView,
 } from '@pp/engine';
-import { useRoom } from '@/lib/useRoom';
+import { hasRoomAvatar, useRoom, wasJoined } from '@/lib/useRoom';
 import { useStreamHost, type StreamCtl } from '@/lib/streamHand';
 import { setWhere } from '@/lib/social';
 import { InviteFriendsButton } from './Social';
 import { openProfile } from './ProfileCard';
-import { avatarEmoji, claimReward, equip, equippedKey, rewardFor, useProfile, owns, type Reward } from '@/lib/profile';
-import { getItem, itemsOf } from '@/lib/cosmetics';
+import { avatarEmoji, claimReward, equippedKey, rewardFor, useProfile, owns, type Reward } from '@/lib/profile';
+import { getItem } from '@/lib/cosmetics';
 import { useAuth } from '@/lib/auth';
 import { backKey, backStyle } from '@/lib/art';
 import { setSettings, useSettings } from '@/lib/settings';
@@ -87,6 +87,10 @@ export function RoomClient({ code }: { code: string }) {
   const auth = useAuth();
   const [autoFailed, setAutoFailed] = useState(false);
   const autoTried = useRef(false);
+  // tu ícono lo tiene alguien de la sala: eliges otro solo para esta sala (tu perfil no cambia)
+  const [soloRoom, setSoloRoom] = useState(false);
+  const [clash, setClash] = useState(false);
+  useEffect(() => setSoloRoom(hasRoomAvatar(code)), [code]);
   /** Último mensaje de cada jugador (globito sobre su ficha). */
   const [bubbles, setBubbles] = useState<Record<string, { id: number; text: string }>>({});
   const lastChatId = useRef<number | null>(null);
@@ -263,20 +267,21 @@ export function RoomClient({ code }: { code: string }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [room.errors.length]);
 
-  // Con la cuenta iniciada se entra directo, con el ícono equipado (o el primero libre).
-  const autoJoin = auth.ready && !!auth.user && !autoFailed && !room.joinError;
+  // Con la cuenta iniciada se entra directo con tu ícono. Si alguien de la sala ya lo tiene,
+  // antes de entrar se te avisa y eliges otro solo para esta sala.
+  const autoJoin = auth.ready && !!auth.user && !autoFailed && !room.joinError && !clash;
   useEffect(() => {
     if (view || !room.peek || room.pending || !profile || !auth.ready) return;
     if (!auth.user || autoTried.current) return;
     autoTried.current = true;
-    const taken = new Set(room.peek.taken.map((x) => x.avatar));
-    if (taken.has(avatarEmoji(profile))) {
-      const alt = itemsOf('avatar').find((i) => owns(profile, i) && i.emoji && !taken.has(i.emoji));
-      if (!alt) return setAutoFailed(true);
-      equip(alt);
+    if (wasJoined(code)) return; // vuelves solo, con el ícono que ya tenías en la sala
+    if (room.peek.taken.some((x) => x.avatar === avatarEmoji(profile))) {
+      setSoloRoom(true);
+      setClash(true);
+      return;
     }
     room.join();
-  }, [view, room.peek, room.pending, auth.ready, auth.user, profile, room]);
+  }, [view, room.peek, room.pending, auth.ready, auth.user, profile, room, code]);
   useEffect(() => {
     if (room.joinError) setAutoFailed(true);
   }, [room.joinError]);
@@ -310,7 +315,19 @@ export function RoomClient({ code }: { code: string }) {
           : t('Partida en curso: entrarás mirando y juegas la siguiente ronda');
     return (
       <div className="table" data-table={equippedKey(profile, 'table')}>
-        <JoinModal code={code} taken={pk.taken} info={info} error={room.joinError} busy={room.pending} onJoin={room.join} onCancel={() => router.push('/')} />
+        <JoinModal
+          code={code}
+          taken={pk.taken}
+          info={info}
+          error={room.joinError}
+          busy={room.pending}
+          roomOnly={soloRoom}
+          onJoin={(avatar) => {
+            setClash(false);
+            room.join(avatar);
+          }}
+          onCancel={() => router.push('/')}
+        />
       </div>
     );
   }
@@ -374,8 +391,9 @@ export function RoomClient({ code }: { code: string }) {
           taken={[...view.players, ...view.spectators].map((p) => ({ avatar: p.avatar, name: p.name }))}
           mine={[...view.players, ...view.spectators].find((p) => p.id === view.you)?.avatar}
           error={room.joinError}
-          onJoin={() => {
-            room.join();
+          roomOnly={soloRoom}
+          onJoin={(avatar) => {
+            room.join(avatar);
             setEditing(false);
           }}
           onCancel={() => setEditing(false)}

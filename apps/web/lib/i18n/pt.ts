@@ -962,4 +962,6 @@ export const PT: Record<string, string> = {
   "Aceptar solicitud": "Aceitar solicitação",
   "Agregar amigo": "Adicionar amigo",
   "Ver perfil de {name}": "Ver perfil de {name}",
+  "{name} ya usa tu ícono en esta sala. Elige otro solo para esta sala: tu perfil no cambia.": "{name} já está usando seu ícone nesta sala. Escolha outro só para esta sala: seu perfil não muda.",
+  "(solo en esta sala)": "(só nesta sala)",
 };

@@ -18,8 +18,11 @@ interface Props {
   error?: string | null;
   busy?: boolean;
   mine?: string; // tu ícono actual (al cambiarlo dentro de la sala)
-  onJoin: () => void;
+  /** con `roomOnly`, recibe el ícono elegido para usarlo solo en esta sala */
+  onJoin: (avatar?: string) => void;
   onCancel?: () => void;
+  /** tu ícono lo tiene otra persona: eliges otro solo para esta sala, sin tocar tu perfil */
+  roomOnly?: boolean;
   cancelLabel?: string;
   /** también deja cambiar marco, dorso, Peste y mesa (dentro de la sala) */
   withLook?: boolean;
@@ -34,15 +37,17 @@ const LOOK_CATS: { cat: LookCat; label: string }[] = [
 ];
 
 /** Elegir nombre e ícono (único en la sala) antes de entrar. */
-export function JoinModal({ code, taken, info, error, busy, mine, onJoin, onCancel, cancelLabel, withLook = false }: Props) {
+export function JoinModal({ code, taken, info, error, busy, mine, onJoin, onCancel, cancelLabel, withLook = false, roomOnly = false }: Props) {
   const profile = useProfile();
   const t = useT();
   const auth = useAuth();
   const owned = useMemo(() => (profile ? itemsOf('avatar').filter((i) => owns(profile, i)) : []), [profile]);
   const takenBy = new Map(taken.filter((t) => t.avatar !== mine).map((t) => [t.avatar, t.name]));
   const current = avatarEmoji(profile);
+  const clashWith = roomOnly && !mine ? takenBy.get(current) : undefined;
   const [pick, setPick] = useState<string>(() => {
-    if (!takenBy.has(current)) return current;
+    const start = mine ?? current;
+    if (!takenBy.has(start)) return start;
     return owned.find((i) => i.emoji && !takenBy.has(i.emoji))?.emoji ?? current;
   });
   const [look, setLook] = useState<Record<LookCat, string>>(() => ({
@@ -63,14 +68,14 @@ export function JoinModal({ code, taken, info, error, busy, mine, onJoin, onCanc
   const submit = () => {
     if (!canJoin) return;
     const item = owned.find((i) => i.emoji === pick);
-    if (item) equip(item);
+    if (item && !roomOnly) equip(item);
     if (withLook)
       for (const { cat } of LOOK_CATS) {
         const it = getItem(look[cat]);
         if (it) equip(it);
       }
     sfx.pair();
-    onJoin();
+    onJoin(roomOnly ? pick : undefined);
   };
 
   return (
@@ -89,6 +94,15 @@ export function JoinModal({ code, taken, info, error, busy, mine, onJoin, onCanc
             {info && <span className="muted" style={{ fontSize: '0.9rem' }}>{info}</span>}
           </div>
         </div>
+
+        {clashWith && (
+          <div className="hint alert" style={{ marginTop: 14 }}>
+            <span className="em">🪞</span>
+            <span>
+              {t('{name} ya usa tu ícono en esta sala. Elige otro solo para esta sala: tu perfil no cambia.', { name: clashWith })}
+            </span>
+          </div>
+        )}
 
         {auth.user ? (
           <p style={{ fontWeight: 800, marginTop: 14 }}>
@@ -112,7 +126,10 @@ export function JoinModal({ code, taken, info, error, busy, mine, onJoin, onCanc
         )}
 
         <div style={{ fontWeight: 800, marginTop: 14 }}>
-          {t('Tu ícono')} <span className="muted" style={{ fontWeight: 600, fontSize: '0.85rem' }}>{t('(no se puede repetir en la sala)')}</span>
+          {t('Tu ícono')}{' '}
+          <span className="muted" style={{ fontWeight: 600, fontSize: '0.85rem' }}>
+            {roomOnly ? t('(solo en esta sala)') : t('(no se puede repetir en la sala)')}
+          </span>
         </div>
         <div className="avatar-pick" role="radiogroup" aria-label={t('Tu ícono')}>
           {owned.map((i) => {

@@ -962,4 +962,6 @@ export const DE: Record<string, string> = {
   "Aceptar solicitud": "Anfrage annehmen",
   "Agregar amigo": "Als Freund hinzufügen",
   "Ver perfil de {name}": "Profil von {name} ansehen",
+  "{name} ya usa tu ícono en esta sala. Elige otro solo para esta sala: tu perfil no cambia.": "{name} benutzt dein Symbol in diesem Raum schon. Wähl ein anderes nur für diesen Raum: Dein Profil bleibt gleich.",
+  "(solo en esta sala)": "(nur in diesem Raum)",
 };

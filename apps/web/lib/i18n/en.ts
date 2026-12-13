@@ -962,4 +962,6 @@ export const EN: Record<string, string> = {
   "Aceptar solicitud": "Accept request",
   "Agregar amigo": "Add friend",
   "Ver perfil de {name}": "See {name}'s profile",
+  "{name} ya usa tu ícono en esta sala. Elige otro solo para esta sala: tu perfil no cambia.": "{name} is already using your icon in this room. Pick another one just for this room: your profile stays the same.",
+  "(solo en esta sala)": "(just for this room)",
 };

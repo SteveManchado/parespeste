@@ -21,6 +21,12 @@ export interface EmoteFx {
 }
 
 const joinedKey = (code: string) => `pp_joined_${code}`;
+// ícono elegido solo para esta sala (cuando el tuyo ya lo tenía alguien); tu perfil no cambia
+const roomAvatarKey = (code: string) => `pp_avatar_${code}`;
+/** ¿Ya estabas dentro de esta sala (recarga o micro-corte)? Entonces se vuelve solo. */
+export const wasJoined = (code: string) => typeof window !== 'undefined' && sessionStorage.getItem(joinedKey(code)) === '1';
+/** ¿Usas en esta sala un ícono distinto al de tu perfil? */
+export const hasRoomAvatar = (code: string) => typeof window !== 'undefined' && !!sessionStorage.getItem(roomAvatarKey(code));
 
 export function useRoom(code: string) {
   const [view, setView] = useState<PublicView | null>(null);
@@ -35,8 +41,14 @@ export function useRoom(code: string) {
   const sock = useRef<PartySocket | null>(null);
   const seq = useRef(0);
 
-  const hello = useCallback(async () => {
+  /**
+   * Entra (o vuelve a entrar) en la sala. `avatar`: un ícono solo para esta sala;
+   * `null` lo olvida y vuelves a usar el de tu perfil; sin nada, se mantiene el que hubiera.
+   */
+  const hello = useCallback(async (avatar?: string | null) => {
     if (!sock.current) return;
+    if (avatar === null) sessionStorage.removeItem(roomAvatarKey(code));
+    else if (avatar) sessionStorage.setItem(roomAvatarKey(code), avatar);
     const p = getProfile();
     setPending(true);
     // con sesión iniciada, el servidor comprueba tu cuenta: así los demás pueden ver tu perfil y agregarte
@@ -47,7 +59,7 @@ export function useRoom(code: string) {
       JSON.stringify({
         t: 'hello',
         name: p.name,
-        avatar: avatarEmoji(p),
+        avatar: sessionStorage.getItem(roomAvatarKey(code)) || avatarEmoji(p),
         cosmetics: { back: equippedKey(p, 'back'), frame: equippedKey(p, 'frame'), peste: equippedKey(p, 'peste') },
         layout: getSettings().layout,
         // «Jugar rápido» crea salas públicas (?pub=1); «Crear sala privada», privadas.
@@ -55,7 +67,7 @@ export function useRoom(code: string) {
         token,
       } satisfies ClientMsg),
     );
-  }, []);
+  }, [code]);
 
   useEffect(() => {
     const profile = getProfile();
@@ -115,7 +127,10 @@ export function useRoom(code: string) {
   }, [code, hello]);
 
   const send = useCallback((msg: ClientMsg) => {
-    if (msg.t === 'leave') sessionStorage.removeItem(joinedKey(code));
+    if (msg.t === 'leave') {
+      sessionStorage.removeItem(joinedKey(code));
+      sessionStorage.removeItem(roomAvatarKey(code));
+    }
     sock.current?.send(JSON.stringify(msg));
   }, [code]);
 
