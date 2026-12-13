@@ -24,6 +24,7 @@ import {
 } from '@pp/engine';
 import { useRoom } from '@/lib/useRoom';
 import { useStreamHost, type StreamCtl } from '@/lib/streamHand';
+import { flipOrientation, useTouchDevice } from '@/lib/orientation';
 import { avatarEmoji, claimReward, equip, equippedKey, rewardFor, useProfile, owns, type Reward } from '@/lib/profile';
 import { getItem, itemsOf } from '@/lib/cosmetics';
 import { useAuth } from '@/lib/auth';
@@ -338,7 +339,13 @@ export function RoomClient({ code }: { code: string }) {
         ))}
       </div>
 
-      <TopBar view={view} onLeave={leave} connected={room.connected} serverNow={room.serverNow} />
+      <TopBar
+        view={view}
+        onLeave={leave}
+        connected={room.connected}
+        serverNow={room.serverNow}
+        onRotateFail={() => toast(t('📱 Este navegador no deja girar la pantalla: gira tu teléfono (y quita el bloqueo de rotación)'), undefined, 4500)}
+      />
 
       {inGame ? (
         <GameView view={view} send={send} fx={allFx} fresh={fresh} bubbles={bubbles} settings={settings} stream={stream} />
@@ -383,14 +390,20 @@ function TopBar({
   onLeave,
   connected,
   serverNow,
+  onRotateFail,
 }: {
   view: PublicView;
   onLeave: () => void;
   connected: boolean;
   serverNow: () => number;
+  onRotateFail: () => void;
 }) {
   const [copied, setCopied] = useState(false);
   const t = useT();
+  const touch = useTouchDevice();
+  const rotate = async () => {
+    if (!(await flipOrientation())) onRotateFail();
+  };
   const share = async () => {
     const url = `${window.location.origin}/sala/${view.code}`;
     try {
@@ -426,6 +439,11 @@ function TopBar({
         <LangPicker />
       </span>
       <ThemeToggle />
+      {touch && (
+        <button type="button" className="icon-btn rotate-btn" title={t('Girar pantalla')} aria-label={t('Girar pantalla')} onClick={rotate}>
+          🔄
+        </button>
+      )}
       <Link href="/reglas" target="_blank" className="icon-btn" title={t('Reglas')}>
         📖
       </Link>

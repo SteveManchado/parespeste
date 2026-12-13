@@ -857,4 +857,6 @@ export const EN: Record<string, string> = {
   "Tus calcetines aparecerán aquí cuando empiece la ronda": "Your socks will show up here when the round starts",
   "Modo stream": "Stream mode",
   "Tu mano se juega en una ventana aparte (Alt+M o «Destapar» la abren). En la sala tus calcetines se ven siempre tapados": "Your hand is played in a separate window (Alt+M or “Uncover” opens it). In the room your socks always look covered",
+  "Girar pantalla": "Rotate screen",
+  "📱 Este navegador no deja girar la pantalla: gira tu teléfono (y quita el bloqueo de rotación)": "📱 This browser can't rotate the screen: turn your phone (and turn off rotation lock)",
 };

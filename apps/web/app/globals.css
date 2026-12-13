@@ -4700,3 +4700,195 @@ a,
     padding-top: 8px;
   }
 }
+
+/* ================= Celular: revisión ================= */
+@media (max-width: 600px) {
+  /* portada: el dibujo más bajo para ver «Jugar rápido» sin desplazarse */
+  .hero-art {
+    height: 150px;
+    width: min(100%, 340px);
+  }
+  .hero-art .floaty {
+    width: calc(var(--w, 90px) * 0.6);
+  }
+  .hero-fly {
+    width: 58px;
+  }
+  /* 5 o 6 jugadores: todos en una sola fila */
+  .seats:has(> .seat:nth-child(5)):not(:has(> .seat:nth-child(7))) {
+    flex-wrap: nowrap;
+    gap: 5px;
+  }
+  .seats:has(> .seat:nth-child(5)):not(:has(> .seat:nth-child(7))) > .seat {
+    flex: 1 1 0;
+    padding-left: 3px;
+    padding-right: 3px;
+  }
+  .seats:has(> .seat:nth-child(5)):not(:has(> .seat:nth-child(7))) .name {
+    font-size: 0.7rem;
+  }
+  /* robando: lavadora y cajón más pequeños */
+  .center-zone:has(.backs-wrap) .piles {
+    zoom: 0.8;
+  }
+}
+
+/* ================= Celular en horizontal: todo en una pantalla ================= */
+@media (orientation: landscape) and (max-height: 520px) {
+  :root {
+    --card-w: clamp(44px, 13vh, 58px);
+  }
+  .table:has(.table-body.solo) {
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .table-top {
+    padding: 4px 10px;
+    gap: 6px;
+  }
+  .table-top .icon-btn {
+    width: 34px;
+    height: 34px;
+  }
+  .table-body.solo {
+    padding: 0 8px 6px;
+    grid-template-rows: minmax(0, 1fr);
+    min-height: 0;
+  }
+  .table-body.solo .table-main {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-areas: 'seats seats' 'center mine';
+    gap: 6px 8px;
+    min-height: 0;
+  }
+  /* asientos: una tira de fichas pequeñas */
+  .table-body.solo .seats {
+    grid-area: seats;
+    flex-wrap: nowrap;
+    justify-content: center;
+    gap: 6px;
+    padding: 12px 0 0;
+    overflow: visible;
+  }
+  .table-body.solo .seat {
+    flex: 0 1 auto;
+    flex-direction: row;
+    min-width: 0;
+    max-width: none;
+    padding: 3px 10px 3px 3px;
+    gap: 6px;
+    border-radius: 99px;
+    translate: none;
+  }
+  .table-body.solo .seat .avatar {
+    --size: 28px !important;
+  }
+  .table-body.solo .seat .name {
+    font-size: 0.72rem;
+    max-width: 84px;
+  }
+  .table-body.solo .seat .mini-fan {
+    display: none;
+  }
+  .table-body.solo .seat .count {
+    font-size: 0.68rem;
+    white-space: nowrap;
+  }
+  .table-body.solo .seat .count-long {
+    display: none;
+  }
+  .table-body.solo .seat .count-short {
+    display: inline;
+  }
+  .table-body.solo .seat .role {
+    top: -9px;
+    font-size: 0.55rem;
+    padding: 1px 6px;
+  }
+  .table-body.solo .seat .say-bubble {
+    bottom: auto;
+    top: calc(100% + 8px);
+  }
+  .table-body.solo .seat .say-bubble::after {
+    top: auto;
+    bottom: 100%;
+    border-top-color: transparent;
+    border-bottom-color: var(--lav);
+  }
+  /* la mesa, a la izquierda */
+  .table-body.solo .center-zone {
+    grid-area: center;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 8px;
+    gap: 6px;
+    border-radius: 18px;
+    justify-content: flex-start;
+  }
+  .table-body.solo .center-zone:not(:has(.backs-wrap)) {
+    justify-content: center;
+  }
+  .table-body.solo .status-big {
+    font-size: 1rem;
+  }
+  .table-body.solo .center-zone > p {
+    display: none;
+  }
+  .table-body.solo .piles {
+    zoom: 0.72;
+    margin-bottom: 0 !important;
+  }
+  .table-body.solo .backs-wrap {
+    max-width: 100% !important;
+  }
+  /* tu mano, a la derecha (se desliza si no cabe) */
+  .table-body.solo .my-area {
+    grid-area: mine;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 6px 8px;
+    border-radius: 18px;
+  }
+  .table-body.solo .my-area .hint {
+    font-size: 0.75rem;
+    padding: 4px 8px;
+    margin-bottom: 4px;
+    gap: 6px;
+  }
+  .table-body.solo .my-area .hint .em {
+    font-size: 1rem;
+  }
+  .table-body.solo .hand {
+    min-height: 0;
+    padding-top: 8px;
+    gap: 5px;
+  }
+  .table-body.solo .actions {
+    margin-top: 6px;
+    gap: 6px;
+  }
+  .table-body.solo .actions .btn.big {
+    padding: 8px 16px;
+    font-size: 1rem;
+  }
+  .chat-fab,
+  .chat-fab.has-unread {
+    width: 44px;
+    height: 44px;
+    right: 8px;
+    bottom: calc(8px + env(safe-area-inset-bottom));
+    font-size: 1.2rem;
+  }
+  .chat-pops {
+    bottom: calc(60px + env(safe-area-inset-bottom));
+    width: min(300px, 45vw);
+  }
+  .pause-modal .chat {
+    max-height: 50dvh;
+    min-height: 140px;
+  }
+}
