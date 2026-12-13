@@ -21,7 +21,6 @@ export const metadata: Metadata = {
     description: 'Junta pares de calcetines y pásale La Peste a tus amigos. Multijugador gratis.',
     type: 'website',
   },
-  icons: { icon: '/icon.svg' },
   appleWebApp: { capable: true, title: 'ParesPeste', statusBarStyle: 'default' },
   formatDetection: { telephone: false },
   // verificación del sitio en AdSense

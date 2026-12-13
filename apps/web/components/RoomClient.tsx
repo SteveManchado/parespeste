@@ -320,7 +320,7 @@ export function RoomClient({ code }: { code: string }) {
     return (
       <div className="table" data-table={equippedKey(profile, 'table')}>
         <div style={{ margin: 'auto', textAlign: 'center' }}>
-          <Art name="fly-happy" size={120} className="bob" />
+          <span className="loader-sock" aria-hidden />
           <h2>{t('Entrando a la lavandería {code}…', { code })}</h2>
           <p className="muted">{room.connected ? t('Conectado, preparando la sala…') : t('Conectando con el servidor…')}</p>
           <Link href="/" className="btn ghost small">

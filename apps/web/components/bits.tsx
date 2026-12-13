@@ -92,14 +92,12 @@ export function CardBack({
 }
 
 export function Logo({ small }: { small?: boolean }) {
+  // logo dibujado (art-src/brand.py): una versión para el modo día y otra para el modo noche
   return (
-    <Link href="/" className="logo" style={small ? { fontSize: '1.2rem' } : undefined}>
-      <span style={{ display: 'inline-block', width: small ? 26 : 34 }}>
-        <Sock kind={PESTE_ID} />
-      </span>
-      <span className="logo-text">
-        Pares<b>Peste</b>
-      </span>
+    <Link href="/" className="logo" aria-label="ParesPeste" style={small ? { fontSize: '1.2rem' } : undefined}>
+      <img className="logo-img logo-day" src="/brand/logo.webp" alt="ParesPeste" width={718} height={160} draggable={false} />
+      <img className="logo-img logo-night" src="/brand/logo-night.webp" alt="" width={681} height={160} draggable={false} />
+      <img className="logo-img logo-mark" src="/brand/symbol.webp" alt="" width={203} height={256} draggable={false} />
     </Link>
   );
 }

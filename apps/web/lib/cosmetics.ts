@@ -73,6 +73,7 @@ export const SET_LABEL: Record<string, string> = {
   gamer: 'Gamer',
   brillo: 'Brillo',
   especiales: 'Especiales',
+  slime: 'Slime dorado',
   lujo: 'Lujo',
 };
 export const SET_ORDER = Object.keys(SET_LABEL);
@@ -206,6 +207,8 @@ export const ITEMS: Item[] = [
   av2('puppet', 'Títere', 'El calcetín más famoso', lvl(18), 'lavanderia'),
   av2('fpuppet', 'Títere con trenzas', 'La calcetina más famosa', lvl(18), 'lavanderia'),
 
+  av2('slime', 'Rey Slime', 'Hasta su corona gotea', pel(1000), 'slime'),
+
   // ---------- Dorsos (los ven los demás cuando te roban) ----------
   it('back', 'cesto', 'Cesto de mimbre', 'El dorso clásico', free, 'clasicos'),
   nb('jabon', 'Pompas de jabón', 'Recién lavado', pel(250), 'clasicos'),
@@ -230,6 +233,7 @@ export const ITEMS: Item[] = [
   nb('vitral', 'Vitral', 'Luz de colores', pel(1000), 'lujo'),
   it('back', 'dorado', 'Oro puro', 'Para presumir en cada robo', prem('dorado'), 'lujo'),
   nb('diamante', 'Diamante negro', 'El dorso más exclusivo', pel(2500), 'lujo'),
+  nb('slime', 'Slime dorado', 'Oro líquido y pegajoso', pel(1200), 'slime'),
 
   // ---------- Marcos de avatar ----------
   it('frame', 'none', 'Sin marco', 'Simple y limpio', free, 'clasicos'),
@@ -254,6 +258,7 @@ export const ITEMS: Item[] = [
   it('frame', 'neon', 'Neón', 'Estilo gamer', prem('neon'), 'gamer'),
   nf('moscas', 'Moscas', 'Huele a Peste', lvl(13), 'especiales'),
   nf('dragon', 'Dragón', 'Te protege un dragón', pel(2000), 'especiales'),
+  nf('slime', 'Slime dorado', 'Tres slimes cuidan tu cara', pel(1300), 'slime'),
 
   // ---------- Mesas (solo las ves tú) ----------
   it('table', 'lavanderia', 'Lavandería', 'Crema, cálida y cozy', free, 'clasicos'),
@@ -261,6 +266,7 @@ export const ITEMS: Item[] = [
   it('table', 'cabana', 'Cabaña', 'Madera y chimenea', pel(700), 'clasicos'),
   it('table', 'nieve', 'Día de nieve', 'Fresquito', lvl(8), 'clasicos'),
   it('table', 'neon', 'Arcade neón', 'Luces y cuadrícula', prem('neon'), 'gamer'),
+  it('table', 'slime', 'Bóveda de slime', 'Oro, monedas y slimes', pel(1500), 'slime', { fresh: true }),
 
   // ---------- Estilo de La Peste (lo elige quien la recibe primero; lo ven todos) ----------
   it('peste', 'clasica', 'Peste clásica', 'Verde y con moscas', free, 'clasicos'),
@@ -283,6 +289,7 @@ export const ITEMS: Item[] = [
   np('galaxia', 'Peste galáctica', 'Apesta en todo el universo', pel(1300), 'especiales'),
   it('peste', 'dorada', 'Peste dorada', 'Apesta, pero con clase', lvl(15), 'lujo'),
   np('cristal', 'Peste de cristal', 'Brilla, apesta y no se rompe', lvl(18), 'lujo'),
+  np('slime', 'Peste de slime dorado', 'Se pega a las manos… y brilla', pel(1600), 'slime'),
 
   // ---------- Reacciones ----------
   it('emotes', 'basicas', 'Reacciones básicas', '😂 🤢 😱 😏 🧦 👏 😭 🔥 🪰 💞', free, 'clasicos'),

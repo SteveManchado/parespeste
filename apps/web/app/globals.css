@@ -351,6 +351,37 @@ select:focus {
 .logo b {
   color: var(--peste-d);
 }
+/* logo dibujado: día / noche, y solo el símbolo donde no cabe el nombre */
+.logo-img {
+  display: block;
+  height: 1.75em;
+  width: auto;
+  max-width: 100%;
+}
+.logo-mark,
+.logo-night,
+[data-theme='night'] .logo-day {
+  display: none;
+}
+[data-theme='night'] .logo-night {
+  display: block;
+}
+/* animación de carga: La Peste con la mosca dando la vuelta (8 cuadros en brand/loader.webp) */
+.loader-sock {
+  display: inline-block;
+  width: 74px;
+  height: 121px;
+  background: url('/brand/loader.webp') 0 0 / 592px 121px no-repeat;
+  animation: loader-sock 0.9s steps(8) infinite;
+}
+@keyframes loader-sock {
+  to {
+    background-position: -592px 0;
+  }
+}
+.reduced .loader-sock {
+  animation: none;
+}
 .chip-profile {
   display: inline-flex;
   align-items: center;
@@ -2787,6 +2818,9 @@ a,
   .table[data-table='neon'] {
     --table-img: url('/art/mesas/neon-sm.webp');
   }
+  .table[data-table='slime'] {
+    --table-img: url('/art/mesas/slime-sm.webp');
+  }
 }
 @media (min-width: 901px) {
   .table[data-table='noche'] {
@@ -2800,6 +2834,9 @@ a,
   }
   .table[data-table='neon'] {
     --table-img: url('/art/mesas/neon.webp');
+  }
+  .table[data-table='slime'] {
+    --table-img: url('/art/mesas/slime.webp');
   }
 }
 /* colores de cada mesa, a juego con su ilustración */
@@ -2818,6 +2855,12 @@ a,
 }
 .table[data-table='neon'] {
   --table-felt: rgba(24, 20, 52, 0.6);
+}
+.table[data-table='slime'] {
+  --table-bg: radial-gradient(circle at 50% 40%, #f2c95c 0%, #e0a93a 70%, #c98a1a 100%);
+  --table-felt: rgba(255, 240, 200, 0.5);
+  --table-ink: #3b2f4a;
+  --table-accent: #c98a1a;
 }
 .table:not([data-table]),
 .table[data-table='lavanderia'] {
@@ -2884,8 +2927,9 @@ a,
   pointer-events: none;
   z-index: 1;
 }
-/* la corona tiene la joya arriba: el aro va abajo */
-.frame-img.fr-corona {
+/* la corona tiene la joya arriba y el slime asoma por arriba: el aro va abajo */
+.frame-img.fr-corona,
+.frame-img.fr-slime {
   top: auto;
   bottom: -20%;
   height: auto;
@@ -3394,8 +3438,12 @@ a,
 
 /* pantallas muy angostas: solo el calcetín del logo */
 @media (max-width: 340px) {
-  .topnav .logo-text {
-    display: none;
+  .topnav .logo-day,
+  .topnav .logo-night {
+    display: none !important;
+  }
+  .topnav .logo-mark {
+    display: block;
   }
 }
 @media (max-width: 380px) {
@@ -5348,8 +5396,12 @@ body:has(.react-pop) .chat-pops {
   }
 }
 @media (min-width: 761px) and (max-width: 960px) {
-  .topnav .logo-text {
-    display: none;
+  .topnav .logo-day,
+  .topnav .logo-night {
+    display: none !important;
+  }
+  .topnav .logo-mark {
+    display: block;
   }
 }
 
