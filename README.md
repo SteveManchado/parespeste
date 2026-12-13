@@ -78,7 +78,7 @@ Espacios ya preparados: portada, sala de espera, barra lateral (escritorio), pan
 - El progreso de invitado se guarda en el navegador. Para vender premium hacen falta **cuentas + pagos** (abajo).
 
 ### Cobrar los paquetes premium
-Falta conectar, y depende de ti:
-1. **Proveedor de pagos.** Te conviene uno que actúe como *merchant of record* (cobra, maneja impuestos de cada país y te paga a tu banco o PayPal): **Lemon Squeezy** o **Paddle**. Alternativas locales: Mercado Pago, Wompi, PayU. Stripe solo si opera en tu país.
-2. **Cuentas de usuario y base de datos** para guardar las compras: recomendado **Supabase** (login con Google + Postgres, plan gratis).
-3. Con eso se completan `apps/web/app/api/checkout/route.ts` (crea el pago) y `apps/web/app/api/webhooks/payments/route.ts` (confirma la compra y entrega los objetos).
+Con **Paddle** (vendedor oficial: cobra en todo el mundo y maneja los impuestos de cada país).
+Ya está programado: falta crear la cuenta y poner las claves. Guía paso a paso: [`supabase/PAGOS.md`](supabase/PAGOS.md).
+- Pago: `apps/web/lib/paddle.ts` (abre la ventana de Paddle) y `apps/web/lib/payments.ts` (precios).
+- Entrega: `apps/web/app/api/webhooks/payments/route.ts` (aviso firmado de Paddle → tabla `purchases`).

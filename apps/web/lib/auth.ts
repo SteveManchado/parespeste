@@ -4,7 +4,7 @@ import { useSyncExternalStore } from 'react';
 import { createClient, type SupabaseClient, type User } from '@supabase/supabase-js';
 import { SUPABASE_ANON_KEY, SUPABASE_URL } from './config';
 import { ITEMS, bundleItems } from './cosmetics';
-import { ADMIN_PASS, getProfile, onProfileSaved, replaceProfile, type Profile } from './profile';
+import { ADMIN_PASS, getProfile, grantItems, onProfileSaved, replaceProfile, type Profile } from './profile';
 import { resolveLang } from './i18n';
 import { getSettings } from './settings';
 
@@ -163,6 +163,16 @@ export async function updatePassword(password: string) {
   if (!sb) return { error: 'off' };
   const { error } = await sb.auth.updateUser({ password });
   return { error: error?.message ?? null };
+}
+
+/** Vuelve a leer tus compras (tras pagar) y entrega lo nuevo. Devuelve los paquetes que tienes. */
+export async function refreshPurchases(): Promise<string[]> {
+  const sb = supa();
+  if (!sb || !state.user) return [];
+  const { data } = await sb.from('purchases').select('bundle').eq('user_id', state.user.id);
+  const bundles = (data ?? []).map((b: { bundle: string }) => b.bundle);
+  grantItems(bundles.flatMap((b) => bundleItems(b).map((i) => i.id)));
+  return bundles;
 }
 
 export async function signOut() {

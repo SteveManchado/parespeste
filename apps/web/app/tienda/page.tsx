@@ -25,7 +25,9 @@ import {
 import { buyWithPelusas, equip, levelOf, owns, useProfile, type Profile } from '@/lib/profile';
 import { sfx } from '@/lib/sound';
 import { Rich, useT, type T } from '@/lib/i18n';
-import { authEnabled, useAuth } from '@/lib/auth';
+import { authEnabled, refreshPurchases, useAuth } from '@/lib/auth';
+import { openCheckout } from '@/lib/paddle';
+import { paymentsOn, priceFor } from '@/lib/payments';
 
 const CATS: Category[] = ['avatar', 'back', 'frame', 'peste', 'table', 'emotes'];
 type Own = 'all' | 'mine' | 'afford' | 'locked';
@@ -210,24 +212,45 @@ export default function Tienda() {
     setTimeout(() => setFlashBundle(null), 2200);
   };
 
+  // Tras pagar, Paddle avisa a nuestro servidor y este registra la compra: la esperamos unos segundos.
+  const waitDelivery = async (bundle: string) => {
+    const name = t(BUNDLES.find((b) => b.id === bundle)?.name ?? '');
+    for (let i = 0; i < 20; i++) {
+      await new Promise((r) => setTimeout(r, 2000));
+      if ((await refreshPurchases()).includes(bundle)) {
+        sfx.pair();
+        flash(t('¡{name} es tuyo!', { name }), true);
+        return;
+      }
+    }
+    flash(t('Tu pago está confirmado; la entrega está tardando. Recarga la página en unos minutos'));
+  };
+
   const buyPremium = async (bundle: string) => {
-    if (authEnabled && !auth.user) {
+    if (!paymentsOn || !priceFor(bundle)) {
+      flash(t('La tienda premium abrirá muy pronto. ¡Gracias por tu interés! 💚'));
+      return;
+    }
+    if (!auth.user) {
       flash(t('Entra con tu cuenta para comprar: así tus compras quedan guardadas'));
       return;
     }
     setBusy(bundle);
     try {
-      const res = await fetch('/api/checkout', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ bundle, user: auth.user?.id ?? null }),
+      await openCheckout({
+        bundle,
+        userId: auth.user.id,
+        email: auth.user.email,
+        lang: t.lang,
+        dark: document.documentElement.dataset.theme === 'night',
+        onPaid: () => {
+          flash(t('¡Pago recibido! Entregando tu paquete…'), true);
+          void waitDelivery(bundle);
+        },
+        onClosed: () => setBusy(null),
       });
-      const data = await res.json();
-      if (data.url) window.location.href = data.url;
-      else flash(data.error ? t(data.error) : t('No se pudo iniciar el pago'));
     } catch {
       flash(t('No se pudo conectar con el pago'));
-    } finally {
       setBusy(null);
     }
   };

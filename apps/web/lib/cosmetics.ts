@@ -295,16 +295,14 @@ export interface Bundle {
   desc: string;
   usd: number;
   emoji: string;
-  pelusas?: number;
 }
 
-/** Paquetes que se compran con dinero real. */
+/** Paquetes que se compran con dinero real (solo cosméticos: las pelusas no se venden, se ganan jugando). */
 export const BUNDLES: Bundle[] = [
   { id: 'peste-total', name: 'Pack Peste Total', desc: 'Peste radiactiva + avatar Zorrillo + 6 reacciones', usd: 2.99, emoji: '🦨' },
   { id: 'neon', name: 'Pack Arcade Neón', desc: 'Mesa neón + marco neón', usd: 2.99, emoji: '🕹️' },
   { id: 'fiesta', name: 'Pack Fiesta', desc: 'Dorso arcoíris + Flamenco + Pulpo', usd: 1.99, emoji: '🎉' },
   { id: 'dorado', name: 'Dorso de Oro', desc: 'El dorso más brillante de la lavandería', usd: 1.49, emoji: '✨' },
-  { id: 'pelusas-2000', name: 'Bolsa de pelusas', desc: '2.000 pelusas para la tienda', usd: 1.99, emoji: '🧺', pelusas: 2000 },
   { id: 'apoyo', name: 'Invítame un café', desc: 'Apoya el juego + insignia de Mecenas', usd: 3.99, emoji: '☕' },
 ];
 

@@ -903,4 +903,6 @@ export const FR: Record<string, string> = {
   "✓ Amigos": "✓ Amis",
   "✓ Invitado": "✓ Invité",
   "🧹 Partida terminada: el chat anterior se borró": "🧹 Partie terminée : l’ancien chat a été effacé",
+  "¡Pago recibido! Entregando tu paquete…": "Paiement reçu ! Livraison de ton pack…",
+  "Tu pago está confirmado; la entrega está tardando. Recarga la página en unos minutos": "Ton paiement est confirmé ; la livraison prend du temps. Recharge la page dans quelques minutes",
 };
