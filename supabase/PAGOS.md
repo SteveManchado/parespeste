@@ -28,7 +28,6 @@ En <https://sandbox-vendors.paddle.com> (cuenta de prueba, separada de la real):
    - `neon` → Pack Arcade Neón
    - `fiesta` → Pack Fiesta
    - `dorado` → Dorso de Oro
-   - `apoyo` → Invítame un café
 2. **Token de cliente.** Developer tools → Authentication → Client-side tokens: crea uno
    (empieza por `test_`). Es público, va en la web.
 3. **Aviso de pago.** Developer tools → Notifications → New destination:
@@ -46,7 +45,7 @@ Vercel → tu proyecto → Settings → Environment Variables:
 | --- | --- | --- |
 | `NEXT_PUBLIC_PADDLE_ENV` | `sandbox` (luego `production`) | no |
 | `NEXT_PUBLIC_PADDLE_CLIENT_TOKEN` | `test_…` (luego `live_…`) | no |
-| `NEXT_PUBLIC_PADDLE_PRICES` | `{"peste-total":"pri_…","neon":"pri_…","fiesta":"pri_…","dorado":"pri_…","apoyo":"pri_…"}` | no |
+| `NEXT_PUBLIC_PADDLE_PRICES` | `{"peste-total":"pri_…","neon":"pri_…","fiesta":"pri_…","dorado":"pri_…"}` | no |
 | `PADDLE_WEBHOOK_SECRET` | la clave secreta del paso 1.3 | **sí** |
 | `SUPABASE_SERVICE_ROLE_KEY` | Supabase → Project Settings → API Keys → *secret* | **sí** |
 

@@ -85,7 +85,6 @@ export const FR: Record<string, string> = {
   "Llega al nivel {n}": "Atteins le niveau {n}",
   "En un paquete premium ↓": "Dans un pack premium ↓",
   "✨ Paquetes premium": "✨ Packs premium",
-  "Apoyan el desarrollo de ParesPeste y desbloquean estilos exclusivos": "Ils soutiennent le développement de ParesPeste et débloquent des styles exclusifs",
   "Crea tu cuenta para guardar tus compras": "Crée un compte pour garder tes achats",
   "✓ Lo tienes": "✓ Tu l'as",
   "Día / noche": "Jour / nuit",
@@ -358,8 +357,6 @@ export const FR: Record<string, string> = {
   "El dorso más brillante de la lavandería": "Le dos le plus brillant de la laverie",
   "Bolsa de pelusas": "Sac de peluches",
   "2.000 pelusas para la tienda": "2 000 peluches pour la boutique",
-  "Invítame un café": "Offre-moi un café",
-  "Apoya el juego + insignia de Mecenas": "Soutiens le jeu + badge de Mécène",
   "Fresita": "Fraise",
   "Gatito": "Chaton",
   "Estrellado": "Étoilé",
@@ -933,4 +930,5 @@ export const FR: Record<string, string> = {
   "Reembolsos": "Remboursements",
   "Pagos únicos, sin suscripción. Precios en dólares con impuestos incluidos; el pago lo procesa Paddle.com, nuestro revendedor.": "Paiements uniques, sans abonnement. Prix en dollars US, taxes incluses ; le paiement est traité par Paddle.com, notre revendeur.",
   "Reembolso en 14 días": "Remboursement sous 14 jours",
+  "Desbloquean estilos exclusivos para tus partidas": "Débloquent des styles exclusifs pour tes parties",
 };

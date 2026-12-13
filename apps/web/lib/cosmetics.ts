@@ -303,7 +303,6 @@ export const BUNDLES: Bundle[] = [
   { id: 'neon', name: 'Pack Arcade Neón', desc: 'Mesa neón + marco neón', usd: 2.99, emoji: '🕹️' },
   { id: 'fiesta', name: 'Pack Fiesta', desc: 'Dorso arcoíris + Flamenco + Pulpo', usd: 1.99, emoji: '🎉' },
   { id: 'dorado', name: 'Dorso de Oro', desc: 'El dorso más brillante de la lavandería', usd: 1.49, emoji: '✨' },
-  { id: 'apoyo', name: 'Invítame un café', desc: 'Apoya el juego + insignia de Mecenas', usd: 3.99, emoji: '☕' },
 ];
 
 /** ¿Ya existe su dibujo? Lo que aún no tiene arte no se muestra (ver art-src/PROMPTS-tienda.md). */

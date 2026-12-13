@@ -523,7 +523,7 @@ export default function Tienda() {
 
         <h2 style={{ marginTop: 26 }}>{t('✨ Paquetes premium')}</h2>
         <p className="muted" style={{ marginTop: 0 }}>
-          {t('Apoyan el desarrollo de ParesPeste y desbloquean estilos exclusivos')}{' '}
+          {t('Desbloquean estilos exclusivos para tus partidas')}{' '}
           {authEnabled && !auth.user && <Link href="/cuenta">{t('Crea tu cuenta para guardar tus compras')}</Link>}
         </p>
         <div className="grid-2">
