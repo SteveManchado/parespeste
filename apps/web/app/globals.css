@@ -5014,3 +5014,287 @@ body:has(.react-pop) .chat-pops {
   cursor: wait;
   transform: none;
 }
+
+/* ================= Amigos ================= */
+.topnav nav a,
+.bottomnav a {
+  position: relative;
+}
+.nav-badge {
+  position: absolute;
+  top: -4px;
+  right: -6px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 99px;
+  background: var(--coral);
+  color: #fff;
+  font-size: 0.7rem;
+  line-height: 18px;
+  text-align: center;
+  font-weight: 900;
+}
+.bottomnav .nav-badge {
+  top: 0;
+  right: 2px;
+}
+@media (max-width: 760px) {
+  .bottomnav a {
+    padding: 4px 6px;
+  }
+}
+@media (max-width: 380px) {
+  .bottomnav a {
+    font-size: 0.66rem;
+    padding: 4px 3px;
+  }
+}
+.friend-av {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+}
+.friend-av .dot {
+  position: absolute;
+  right: -1px;
+  bottom: -1px;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  border: 2.5px solid var(--surface);
+  background: #b9b3c4;
+  z-index: 2;
+}
+.friend-av .dot.online {
+  background: var(--mint-d);
+}
+.friend-av .dot.lobby {
+  background: var(--butter-d);
+}
+.friend-av .dot.playing {
+  background: var(--lav-d);
+}
+.friend-name {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.friend-name .tag {
+  font-size: 0.7rem;
+  padding: 1px 6px;
+}
+.friend-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 10px;
+}
+.friend-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 14px;
+  background: var(--surface-2);
+}
+.friend-row .grow,
+.social-toast .grow,
+.dm-head .grow {
+  flex: 1;
+  min-width: 0;
+}
+.friend-row.is-off {
+  opacity: 0.7;
+}
+.friend-row .btn {
+  position: relative;
+  flex: none;
+}
+.friend-row .badge {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  min-width: 18px;
+  height: 18px;
+  border-radius: 99px;
+  background: var(--coral);
+  color: #fff;
+  font-size: 0.7rem;
+  line-height: 18px;
+  font-weight: 900;
+}
+.presence {
+  display: block;
+  font-weight: 800;
+  color: var(--ink-soft);
+}
+.presence.online {
+  color: var(--mint-d);
+}
+.presence.lobby {
+  color: var(--butter-fg);
+}
+.presence.playing {
+  color: var(--lav-d);
+}
+.my-tag {
+  font-family: var(--font-title);
+  font-size: 1.4rem;
+}
+.friend-search {
+  display: block;
+  margin-top: 12px;
+}
+.friend-search input {
+  width: 100%;
+}
+.friends-page .panel + .panel {
+  margin-top: 14px;
+}
+.friends-page .center-text {
+  text-align: center;
+  display: grid;
+  gap: 12px;
+  justify-items: center;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.invite-modal {
+  max-width: 420px;
+}
+.invite-modal .friend-list {
+  max-height: 55dvh;
+  overflow-y: auto;
+}
+
+/* conversación */
+.dm-panel {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  width: min(380px, calc(100vw - 32px));
+  height: min(520px, calc(100dvh - 120px));
+  z-index: 70;
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
+  box-shadow: 0 18px 44px rgba(59, 47, 74, 0.3);
+  animation: pop-in 0.18s ease-out;
+}
+.dm-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-bottom: 2px solid var(--line);
+}
+.dm-head .modal-x {
+  position: static;
+}
+.dm-list {
+  flex: 1;
+  overflow-y: auto;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.dm-note {
+  margin: 0 auto 4px;
+  text-align: center;
+  font-size: 0.78rem;
+  color: var(--ink-soft);
+  max-width: 280px;
+}
+.dm-note.warn {
+  color: var(--coral-d);
+  font-weight: 800;
+}
+.dm-msg {
+  align-self: flex-start;
+  max-width: 80%;
+  padding: 7px 11px;
+  border-radius: 16px 16px 16px 4px;
+  background: var(--surface-2);
+  overflow-wrap: anywhere;
+}
+.dm-msg.mine {
+  align-self: flex-end;
+  border-radius: 16px 16px 4px 16px;
+  background: var(--tint-mint);
+}
+.dm-form {
+  display: flex;
+  gap: 8px;
+  padding: 10px 12px;
+  border-top: 2px solid var(--line);
+}
+.dm-form input {
+  flex: 1;
+  min-width: 0;
+}
+@media (max-width: 600px) {
+  .dm-panel {
+    right: 0;
+    left: 0;
+    bottom: 0;
+    width: 100%;
+    height: min(78dvh, 560px);
+    border-radius: 22px 22px 0 0;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+}
+
+/* invitaciones y avisos (cualquier página) */
+.social-toasts {
+  position: fixed;
+  top: 12px;
+  left: 50%;
+  translate: -50% 0;
+  width: min(440px, calc(100vw - 24px));
+  z-index: 90;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  pointer-events: none;
+}
+.social-toast {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 18px;
+  border: 2px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: 0 12px 30px rgba(59, 47, 74, 0.25);
+  animation: pop-in 0.2s ease-out;
+}
+.social-toast.invite {
+  border-color: var(--mint);
+  cursor: default;
+}
+.social-toast .grow {
+  min-width: 0;
+}
+.dm-preview {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--ink-soft);
+}

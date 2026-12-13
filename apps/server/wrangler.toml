@@ -15,10 +15,22 @@ class_name = "Room"
 name = "RoomList"
 class_name = "RoomList"
 
+[[durable_objects.bindings]]
+name = "Hub"
+class_name = "Hub"
+
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["Room", "RoomList"]
 
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["Hub"]
+
 [vars]
 # Orígenes permitidos para la API (separados por coma). Vacío = todos.
 ALLOWED_ORIGINS = "https://parespeste.v3d1.com,https://pasapeste.v3d1.com"
+# Supabase (públicos por diseño, los mismos que usa la web): el centro de amigos comprueba
+# tu sesión y lee tu lista de amigos con ella.
+SUPABASE_URL = "https://sjrpaskhurethlwfjoai.supabase.co"
+SUPABASE_KEY = "sb_publishable_E5NzqC8C7ApIycoP9LF_Cg_VH_17DGf"

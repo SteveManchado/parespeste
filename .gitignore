@@ -7,3 +7,6 @@ node_modules
 *.log
 .DS_Store
 *.tsbuildinfo
+
+# variables locales del servidor (wrangler dev)
+.dev.vars

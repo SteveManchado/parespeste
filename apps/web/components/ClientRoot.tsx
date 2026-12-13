@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 import { useSettings } from '@/lib/settings';
 import { useT } from '@/lib/i18n';
 import { useAuth } from '@/lib/auth';
+import { SocialBoot } from './Social';
 
 export function ClientRoot({ children }: { children: React.ReactNode }) {
   const s = useSettings();
@@ -36,5 +37,10 @@ export function ClientRoot({ children }: { children: React.ReactNode }) {
     document.documentElement.style.setProperty('--new-label', JSON.stringify(t('¡Nuevo!')));
   }, [t.lang]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  return <>{children}</>;
+  return (
+    <>
+      {children}
+      <SocialBoot />
+    </>
+  );
 }

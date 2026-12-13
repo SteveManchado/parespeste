@@ -15,7 +15,13 @@ import {
 interface Env {
   Room: DurableObjectNamespace<Room>;
   RoomList: DurableObjectNamespace<RoomList>;
+  Hub: DurableObjectNamespace<Hub>;
   ALLOWED_ORIGINS?: string;
+  /** Supabase: URL y clave pública («publishable»), para comprobar la sesión y leer tus amigos. */
+  SUPABASE_URL?: string;
+  SUPABASE_KEY?: string;
+  /** Solo en local (.dev.vars): acepta sesiones de prueba «dev:<id>:<amigo1,amigo2>». */
+  DEV_AUTH?: string;
 }
 
 const GRACE_MS = 60_000;
@@ -45,6 +51,9 @@ export class Room extends Server<Env> {
   private pids = new Map<string, string>(); // secreto de conexión -> id público
   private chat: ChatMsg[] = [];
   private chatSeq = 0;
+  /** Cada jugador solo ve los mensajes posteriores a su llegada (id público -> último id anterior). */
+  private chatFrom = new Map<string, number>();
+  private lastPhase = '';
   private lastChat = new Map<string, number>();
   private timer: ReturnType<typeof setTimeout> | null = null;
   private lastReport = 0;
@@ -99,7 +108,30 @@ export class Room extends Server<Env> {
   private pushChat(m: ChatMsg) {
     this.chat.push(m);
     if (this.chat.length > 60) this.chat.shift();
-    this.sendAll({ t: 'chat', msgs: this.chat });
+    for (const conn of this.getConnections()) {
+      const pid = this.pids.get(conn.id);
+      if (pid && this.game.member(pid)) this.sendChat(conn, pid);
+    }
+  }
+
+  private sendChat(conn: Connection, pid: string) {
+    const from = this.chatFrom.get(pid) ?? 0;
+    this.send(conn, { t: 'chat', msgs: this.chat.filter((m) => m.id > from) });
+  }
+
+  /** El chat no se conserva: se borra al terminar la partida y cuando la sala se vacía. */
+  private clearChat(note?: string) {
+    this.chat = [];
+    if (note) this.system(note);
+    else for (const conn of this.getConnections()) this.send(conn, { t: 'chat', msgs: [] });
+  }
+
+  private watchPhase() {
+    const phase = this.game.s.phase;
+    if (phase === 'over' && this.lastPhase !== 'over' && this.lastPhase !== '') {
+      this.clearChat('🧹 Partida terminada: el chat anterior se borró');
+    }
+    this.lastPhase = phase;
   }
 
   onMessage(conn: Connection, raw: WSMessage) {
@@ -131,8 +163,11 @@ export class Room extends Server<Env> {
       const brandNew = isNew && g.s.phase === 'lobby' && !g.s.players.some((x) => !x.bot) && !g.s.spectators.length;
       if (brandNew) g.s.settings.isPublic = msg.pub === true;
       const p = g.join({ id: pid, name, avatar, cosmetics: cleanCosmetics(msg.cosmetics), layout });
-      if (isNew) this.system(`${p.name} llegó a la lavandería`);
-      this.send(conn, { t: 'chat', msgs: this.chat });
+      if (isNew) {
+        this.chatFrom.set(pid, this.chatSeq); // no ve lo que se habló antes de llegar
+        this.system(`${p.name} llegó a la lavandería`);
+      }
+      this.sendChat(conn, pid);
       return this.update();
     }
 
@@ -261,10 +296,16 @@ export class Room extends Server<Env> {
       if (c.id !== conn.id && this.pids.get(c.id) === pid) return; // tiene otra pestaña abierta
     }
     this.game.setConnected(pid, false);
+    // sala vacía: el chat se borra
+    if (![...this.getConnections()].some((c) => c.id !== conn.id && this.pids.has(c.id))) {
+      this.chat = [];
+      this.chatFrom.clear();
+    }
     this.update();
   }
 
   private update() {
+    this.watchPhase();
     this.broadcastState();
     this.schedule();
     void this.report();
@@ -302,6 +343,7 @@ export class Room extends Server<Env> {
     const expired = g.expireDisconnected(GRACE_MS);
     if (expired) this.system('Alguien no volvió: sus calcetines se repartieron');
     for (const id of g.pendingAuto()) g.autoStep(id);
+    this.watchPhase();
     if (g.s.seq !== before || expired || changedState) this.broadcastState();
     this.schedule();
     void this.report(true);
@@ -379,6 +421,209 @@ export class RoomList extends Server<Env> {
     }
     const list = [...rooms.values()].sort((a, b) => b.players - a.players).slice(0, 30);
     return Response.json(list);
+  }
+}
+
+// ------------------------------------------------------------------
+// Centro social (una sola instancia): quién de tus amigos está conectado, invitaciones a
+// salas y mensajes entre amigos. Los mensajes NO se guardan: se entregan en vivo a las
+// pestañas abiertas del amigo y, si no está conectado, se avisa de que no llegó.
+// Hiberna entre mensajes: no gasta mientras nadie habla.
+// ------------------------------------------------------------------
+type HubStatus = 'online' | 'lobby' | 'playing';
+interface HubConn {
+  uid: string;
+  st: HubStatus;
+}
+type HubIn =
+  | { t: 'auth'; token: string }
+  | { t: 'where'; st: HubStatus }
+  | { t: 'refresh'; token: string; nudge?: string }
+  | { t: 'invite'; to: string; room: string }
+  | { t: 'dm'; to: string; text: string };
+
+const RANK: Record<HubStatus, number> = { online: 1, lobby: 2, playing: 3 };
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const MAX_TABS = 6;
+
+export class Hub extends Server<Env> {
+  static options = { hibernate: true };
+  private friendCache = new Map<string, Set<string>>();
+  private rate = new Map<string, number>();
+
+  private allow(key: string, ms: number) {
+    const now = Date.now();
+    if (now - (this.rate.get(key) ?? 0) < ms) return false;
+    if (this.rate.size > 5000) this.rate.clear();
+    this.rate.set(key, now);
+    return true;
+  }
+
+  private connsOf(uid: string, skip?: string) {
+    const out: Connection<HubConn>[] = [];
+    for (const c of this.getConnections<HubConn>()) if (c.id !== skip && c.state?.uid === uid) out.push(c);
+    return out;
+  }
+
+  private statusOf(uid: string, skip?: string): HubStatus | 'offline' {
+    let best: HubStatus | 'offline' = 'offline';
+    for (const c of this.connsOf(uid, skip)) if (best === 'offline' || RANK[c.state!.st] > RANK[best]) best = c.state!.st;
+    return best;
+  }
+
+  private toUser(uid: string, msg: unknown, skip?: string) {
+    const raw = JSON.stringify(msg);
+    const conns = this.connsOf(uid, skip);
+    for (const c of conns) c.send(raw);
+    return conns.length;
+  }
+
+  private async verify(token: string): Promise<{ id: string; friends?: string[] } | null> {
+    if (this.env.DEV_AUTH === '1' && token.startsWith('dev:')) {
+      const [, id = '', fr = ''] = token.split(':');
+      return UUID_RE.test(id) ? { id, friends: fr ? fr.split(',') : [] } : null;
+    }
+    const { SUPABASE_URL: url, SUPABASE_KEY: key } = this.env;
+    if (!url || !key || !token || token.length > 4000) return null;
+    try {
+      const res = await fetch(`${url}/auth/v1/user`, { headers: { apikey: key, Authorization: `Bearer ${token}` } });
+      if (!res.ok) return null;
+      const u = (await res.json()) as { id?: string };
+      return u.id && UUID_RE.test(u.id) ? { id: u.id } : null;
+    } catch {
+      return null;
+    }
+  }
+
+  /** Lee tus amigos de Supabase con TU sesión (las reglas RLS deciden qué se ve). */
+  private async loadFriends(token: string, who: { id: string; friends?: string[] }) {
+    let ids = who.friends;
+    if (!ids) {
+      try {
+        const res = await fetch(`${this.env.SUPABASE_URL}/rest/v1/rpc/friends`, {
+          method: 'POST',
+          headers: { apikey: this.env.SUPABASE_KEY!, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+          body: '{}',
+        });
+        if (res.ok) ids = ((await res.json()) as { id: string; state: string }[]).filter((r) => r.state === 'friend').map((r) => r.id);
+      } catch {
+        /* se queda con la lista anterior */
+      }
+    }
+    const set = ids ? new Set(ids.filter((x) => UUID_RE.test(x))) : await this.friendsOf(who.id);
+    this.friendCache.set(who.id, set);
+    await this.ctx.storage.put(`fr:${who.id}`, [...set]);
+    return set;
+  }
+
+  private async friendsOf(uid: string) {
+    let s = this.friendCache.get(uid);
+    if (!s) {
+      s = new Set((await this.ctx.storage.get<string[]>(`fr:${uid}`)) ?? []);
+      this.friendCache.set(uid, s);
+    }
+    return s;
+  }
+
+  /** Cuenta tu estado a tus amigos conectados. */
+  private async announce(uid: string, skip?: string) {
+    const st = this.statusOf(uid, skip);
+    for (const f of await this.friendsOf(uid)) this.toUser(f, { t: 'presence', list: [{ id: uid, st }] });
+  }
+
+  private async snapshot(conn: Connection, uid: string) {
+    const list = [...(await this.friendsOf(uid))].map((id) => ({ id, st: this.statusOf(id) }));
+    conn.send(JSON.stringify({ t: 'presence', list, full: true }));
+  }
+
+  async onMessage(conn: Connection<HubConn>, raw: WSMessage) {
+    if (typeof raw !== 'string' || raw.length > 6000) return;
+    let msg: HubIn;
+    try {
+      msg = JSON.parse(raw);
+    } catch {
+      return;
+    }
+    const me = conn.state?.uid;
+
+    if (msg.t === 'auth') {
+      if (me) return;
+      const token = String(msg.token ?? '');
+      const who = await this.verify(token);
+      if (!who) {
+        conn.send(JSON.stringify({ t: 'denied' }));
+        return conn.close(4001, 'auth');
+      }
+      if (this.connsOf(who.id).length >= MAX_TABS) {
+        conn.send(JSON.stringify({ t: 'denied', why: 'tabs' }));
+        return conn.close(4002, 'tabs');
+      }
+      const before = this.statusOf(who.id);
+      conn.setState({ uid: who.id, st: 'online' });
+      await this.loadFriends(token, who);
+      conn.send(JSON.stringify({ t: 'hi', id: who.id }));
+      await this.snapshot(conn, who.id);
+      if (this.statusOf(who.id) !== before) await this.announce(who.id);
+      return;
+    }
+    if (!me) return;
+
+    switch (msg.t) {
+      case 'where': {
+        if (!(msg.st in RANK)) return;
+        const before = this.statusOf(me);
+        conn.setState({ uid: me, st: msg.st });
+        if (this.statusOf(me) !== before) await this.announce(me);
+        return;
+      }
+      case 'refresh': {
+        // tras aceptar, enviar o quitar una amistad: se vuelve a leer la lista y se avisa al otro
+        if (!this.allow(`r:${conn.id}`, 800)) return;
+        const token = String(msg.token ?? '');
+        const who = await this.verify(token);
+        if (!who || who.id !== me) return;
+        const old = new Set(await this.friendsOf(me));
+        const now = await this.loadFriends(token, who);
+        const st = this.statusOf(me);
+        for (const f of new Set([...old, ...now])) this.toUser(f, { t: 'presence', list: [{ id: me, st: now.has(f) ? st : 'offline' }] });
+        for (const c of this.connsOf(me)) await this.snapshot(c, me);
+        if (typeof msg.nudge === 'string' && UUID_RE.test(msg.nudge) && msg.nudge !== me && this.allow(`n:${me}:${msg.nudge}`, 800)) {
+          this.toUser(msg.nudge, { t: 'changed' });
+        }
+        return;
+      }
+      case 'invite': {
+        const room = String(msg.room ?? '').toUpperCase();
+        if (!/^[A-Z0-9]{5}$/.test(room) || !(await this.friendsOf(me)).has(msg.to)) return;
+        if (!this.allow(`i:${me}:${msg.to}`, 4000)) return conn.send(JSON.stringify({ t: 'slow', to: msg.to }));
+        const n = this.toUser(msg.to, { t: 'invite', from: me, room, at: Date.now() });
+        conn.send(JSON.stringify(n ? { t: 'sent', to: msg.to } : { t: 'offline', to: msg.to }));
+        return;
+      }
+      case 'dm': {
+        const text = clean(msg.text, 300);
+        if (!text || !(await this.friendsOf(me)).has(msg.to)) return;
+        if (!this.allow(`d:${me}`, 350)) return;
+        const m = { t: 'dm', id: newId(), from: me, to: msg.to, text, at: Date.now() };
+        if (!this.toUser(msg.to, m)) return conn.send(JSON.stringify({ t: 'offline', to: msg.to }));
+        this.toUser(me, m); // también a tus otras pestañas
+        return;
+      }
+    }
+  }
+
+  async onClose(conn: Connection<HubConn>) {
+    const me = conn.state?.uid;
+    if (!me) return;
+    await this.announce(me, conn.id);
+    if (!this.connsOf(me, conn.id).length) {
+      this.friendCache.delete(me);
+      await this.ctx.storage.delete(`fr:${me}`);
+    }
+  }
+
+  async onError(conn: Connection<HubConn>) {
+    await this.onClose(conn);
   }
 }
 

@@ -25,6 +25,8 @@ import {
 import { useRoom } from '@/lib/useRoom';
 import { useStreamHost, type StreamCtl } from '@/lib/streamHand';
 import { flipOrientation, useTouchDevice } from '@/lib/orientation';
+import { setWhere } from '@/lib/social';
+import { InviteFriendsButton } from './Social';
 import { avatarEmoji, claimReward, equip, equippedKey, rewardFor, useProfile, owns, type Reward } from '@/lib/profile';
 import { getItem, itemsOf } from '@/lib/cosmetics';
 import { useAuth } from '@/lib/auth';
@@ -92,6 +94,13 @@ export function RoomClient({ code }: { code: string }) {
   const toastSeq = useRef(0);
   const stream = useStreamHost(code, view, fresh, send, !!profile?.admin);
   const streamRef = useRef(stream);
+
+  // tus amigos ven si estás en una sala de espera o jugando
+  const phase = view?.phase ?? null;
+  useEffect(() => {
+    setWhere(!phase ? 'online' : phase === 'lobby' || phase === 'over' ? 'lobby' : 'playing');
+  }, [phase]);
+  useEffect(() => () => setWhere('online'), []);
   streamRef.current = stream;
 
   // Alt+M: abre (o trae al frente) la ventana de tu mano. Salir del modo es solo con el botón.
@@ -508,8 +517,11 @@ function LobbyView({
           <div className="panel">
             <div className="row between">
               <h2>{t('🧺 Jugadores')}</h2>
-              <span className="tag mint">
-                {n}/{s.maxPlayers}
+              <span className="row" style={{ gap: 6 }}>
+                <InviteFriendsButton code={view.code} />
+                <span className="tag mint">
+                  {n}/{s.maxPlayers}
+                </span>
               </span>
             </div>
             <div className="player-list">

@@ -12,6 +12,7 @@ import { avatarEmoji, levelOf, useProfile } from '@/lib/profile';
 import { setSettings, useSettings } from '@/lib/settings';
 import { LANGS, resolveLang, useT } from '@/lib/i18n';
 import { useAuth } from '@/lib/auth';
+import { incomingCount, unreadTotal, useSocial } from '@/lib/social';
 
 export function Avatar({ emoji, frame = 'none', size = 48 }: { emoji: string; frame?: string; size?: number }) {
   const art = avatarArt(emoji);
@@ -105,6 +106,7 @@ export function Logo({ small }: { small?: boolean }) {
 
 const NAV = [
   { href: '/', label: 'Jugar', icon: '🎮' },
+  { href: '/amigos', label: 'Amigos', icon: '👥' },
   { href: '/tienda', label: 'Tienda', icon: '🛍️' },
   { href: '/cuenta', label: 'Perfil', icon: '🧦' },
   { href: '/ajustes', label: 'Ajustes', icon: '⚙️' },
@@ -150,6 +152,10 @@ export function TopNav() {
   const auth = useAuth();
   const t = useT();
   const lvl = profile ? levelOf(profile.xp).level : 1;
+  const social = useSocial();
+  // solicitudes nuevas y mensajes sin leer
+  const pending = auth.user ? incomingCount(social) + unreadTotal(social) : 0;
+  const badge = (href: string) => (href === '/amigos' && pending > 0 ? <b className="nav-badge">{pending > 9 ? "9+" : pending}</b> : null);
   return (
     <>
       <header className="topnav">
@@ -158,6 +164,7 @@ export function TopNav() {
           {NAV.map((n) => (
             <Link key={n.href} href={n.href} className={path === n.href ? 'on' : ''}>
               {t(n.label)}
+              {badge(n.href)}
             </Link>
           ))}
         </nav>
@@ -177,6 +184,7 @@ export function TopNav() {
           <Link key={n.href} href={n.href} className={path === n.href ? 'on' : ''}>
             <span>{n.icon}</span>
             {t(n.label)}
+            {badge(n.href)}
           </Link>
         ))}
       </nav>

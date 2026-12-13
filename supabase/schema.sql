@@ -89,3 +89,147 @@ $$;
 
 revoke all on function public.ranking(integer) from public;
 grant execute on function public.ranking(integer) to anon, authenticated;
+
+-- =====================================================================
+-- Amigos
+-- Una fila por pareja: «a» envió la solicitud a «b». accepted = true cuando «b» la acepta.
+-- Los jugadores solo pueden LEER sus filas; crear, aceptar y borrar pasa por las funciones
+-- de abajo, que comprueban quién es quién. Los perfiles siguen privados: las funciones solo
+-- devuelven nombre, etiqueta, ícono, marco y XP.
+-- Los mensajes entre amigos NO se guardan aquí ni en ningún sitio: viajan en vivo por el
+-- servidor de salas y desaparecen al cerrar la página.
+-- =====================================================================
+create table if not exists public.friendships (
+  a uuid not null references auth.users on delete cascade,
+  b uuid not null references auth.users on delete cascade,
+  accepted boolean not null default false,
+  created_at timestamptz not null default now(),
+  primary key (a, b),
+  check (a <> b)
+);
+create index if not exists friendships_b_idx on public.friendships (b);
+
+alter table public.friendships enable row level security;
+
+drop policy if exists "amigos: ver las mías" on public.friendships;
+create policy "amigos: ver las mías" on public.friendships
+  for select using (auth.uid() = a or auth.uid() = b);
+
+-- Etiqueta corta para distinguir nombres repetidos: «Ana#3F9A».
+create or replace function public.friend_tag(uid uuid)
+returns text language sql immutable as $$
+  select upper(substr(replace(uid::text, '-', ''), 1, 4));
+$$;
+
+-- Mis amigos y solicitudes. state: 'friend' | 'incoming' (me la enviaron) | 'outgoing' (la envié).
+create or replace function public.friends()
+returns table (id uuid, username text, tag text, avatar text, frame text, xp integer, state text, since timestamptz)
+language sql stable security definer set search_path = public
+as $$
+  select
+    o.id,
+    coalesce(nullif(p.username, ''), p.data->>'name', 'Jugador'),
+    public.friend_tag(o.id),
+    p.data->'equipped'->>'avatar',
+    p.data->'equipped'->>'frame',
+    coalesce((p.data->>'xp')::int, 0),
+    case when f.accepted then 'friend' when f.a = auth.uid() then 'outgoing' else 'incoming' end,
+    f.created_at
+  from public.friendships f
+  cross join lateral (select case when f.a = auth.uid() then f.b else f.a end as id) o
+  left join public.profiles p on p.id = o.id
+  where auth.uid() is not null and (f.a = auth.uid() or f.b = auth.uid())
+  order by f.created_at desc;
+$$;
+
+-- Buscar jugadores por nombre («Ana» o «Ana#3F9A»). Máximo 10 resultados, nunca yo mismo.
+create or replace function public.find_players(q text)
+returns table (id uuid, username text, tag text, avatar text, frame text, xp integer, state text)
+language plpgsql stable security definer set search_path = public
+as $$
+declare
+  me uuid := auth.uid();
+  name_part text := trim(split_part(coalesce(q, ''), '#', 1));
+  tag_part text := upper(trim(split_part(coalesce(q, ''), '#', 2)));
+begin
+  if me is null or char_length(name_part) < 2 then return; end if;
+  name_part := replace(replace(replace(name_part, '\', '\\'), '%', '\%'), '_', '\_');
+  return query
+    select
+      p.id,
+      coalesce(nullif(p.username, ''), p.data->>'name', 'Jugador'),
+      public.friend_tag(p.id),
+      p.data->'equipped'->>'avatar',
+      p.data->'equipped'->>'frame',
+      coalesce((p.data->>'xp')::int, 0),
+      (select case when f.accepted then 'friend' when f.a = me then 'outgoing' else 'incoming' end
+         from public.friendships f
+        where (f.a = me and f.b = p.id) or (f.a = p.id and f.b = me))
+    from public.profiles p
+    where p.id <> me
+      and coalesce(nullif(p.username, ''), p.data->>'name', '') ilike name_part || '%'
+      and (tag_part = '' or public.friend_tag(p.id) like tag_part || '%')
+    order by char_length(coalesce(p.username, '')), p.username
+    limit 10;
+end;
+$$;
+
+-- Enviar solicitud (si esa persona ya me la había enviado, se acepta). Devuelve el estado nuevo.
+create or replace function public.friend_request(target uuid)
+returns text language plpgsql security definer set search_path = public
+as $$
+declare
+  me uuid := auth.uid();
+begin
+  if me is null or target is null or target = me then return 'error'; end if;
+  if not exists (select 1 from public.profiles where id = target) then return 'error'; end if;
+  if exists (select 1 from public.friendships where a = target and b = me) then
+    update public.friendships set accepted = true where a = target and b = me;
+    return 'friend';
+  end if;
+  if exists (select 1 from public.friendships where a = me and b = target) then
+    return (select case when accepted then 'friend' else 'outgoing' end from public.friendships where a = me and b = target);
+  end if;
+  -- límites contra el spam: 30 solicitudes pendientes enviadas y 300 relaciones en total
+  if (select count(*) from public.friendships where a = me and not accepted) >= 30 then return 'limit'; end if;
+  if (select count(*) from public.friendships where a = me or b = me) >= 300 then return 'limit'; end if;
+  insert into public.friendships (a, b) values (me, target);
+  return 'outgoing';
+end;
+$$;
+
+-- Aceptar una solicitud que me enviaron.
+create or replace function public.friend_accept(other uuid)
+returns boolean language sql security definer set search_path = public
+as $$
+  with u as (
+    update public.friendships set accepted = true
+     where a = other and b = auth.uid() and auth.uid() is not null
+    returning 1
+  )
+  select exists (select 1 from u);
+$$;
+
+-- Rechazar, cancelar o eliminar a un amigo (cualquiera de los dos puede).
+create or replace function public.friend_remove(other uuid)
+returns boolean language sql security definer set search_path = public
+as $$
+  with d as (
+    delete from public.friendships
+     where auth.uid() is not null
+       and ((a = auth.uid() and b = other) or (a = other and b = auth.uid()))
+    returning 1
+  )
+  select exists (select 1 from d);
+$$;
+
+revoke all on function public.friends() from public;
+revoke all on function public.find_players(text) from public;
+revoke all on function public.friend_request(uuid) from public;
+revoke all on function public.friend_accept(uuid) from public;
+revoke all on function public.friend_remove(uuid) from public;
+grant execute on function public.friends() to authenticated;
+grant execute on function public.find_players(text) to authenticated;
+grant execute on function public.friend_request(uuid) to authenticated;
+grant execute on function public.friend_accept(uuid) to authenticated;
+grant execute on function public.friend_remove(uuid) to authenticated;
