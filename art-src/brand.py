@@ -190,6 +190,33 @@ banner = src('logo-banner')
 save(cover(banner, 1500, 500), f'{KIT}/banner-x-1500x500.png')
 save(cover(banner, 960, 540), f'{KIT}/banner-discord-960x540.png')
 save(banner, f'{KIT}/banner-ancho.png')
+
+
+def extend(im, w, h, fade=160):
+    """Lleva un banner ancho a w×h sin recortar: lo escala al ancho y rellena arriba con el color
+    del cielo y abajo con el del pasto (tomados de sus bordes), fundidos con el dibujo."""
+    im = im.resize((w, round(im.height * w / im.width)), Image.LANCZOS)
+    a = np.asarray(im).astype(np.float32)
+    sky = tuple(int(v) for v in np.median(a[:12].reshape(-1, 3), axis=0))
+    grass = tuple(int(v) for v in np.median(a[-12:].reshape(-1, 3), axis=0))
+    top = (h - im.height) // 2
+    out = Image.new('RGB', (w, h), sky)
+    out.paste(grass, (0, top + im.height // 2, w, h))
+    m = Image.new('L', im.size, 255)
+    d = ImageDraw.Draw(m)
+    for i in range(fade):
+        v = round(255 * (i / fade) ** 0.8)
+        d.line((0, i, w, i), fill=v)
+        d.line((0, im.height - 1 - i, w, im.height - 1 - i), fill=v)
+    out.paste(im, (0, top), m)
+    return out
+
+
+yt = extend(banner, 2560, 1440)
+save(yt, f'{KIT}/banner-youtube-2560x1440.png')
+# también en la web, para usarlo en correos y enlaces (https://…/brand/banner.jpg)
+save(yt, f'{PUB}/brand/banner.jpg')
+save(Image.open(f'{KIT}/correo-cabecera-600x200.png'), f'{PUB}/brand/correo-cabecera.png')
 save(on((600, 200), CREAM, horizontal, 0.82).convert('RGB'), f'{KIT}/correo-cabecera-600x200.png')
 save(on((1200, 400), (255, 255, 255), horizontal, 0.84).convert('RGB'), f'{KIT}/paddle-logo.png')
 save(on((512, 512), (255, 255, 255), symbol, 0.86).convert('RGB'), f'{KIT}/paddle-icono-512.png')
