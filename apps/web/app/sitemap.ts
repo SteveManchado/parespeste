@@ -3,5 +3,11 @@ import type { MetadataRoute } from 'next';
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const site = SITE_URL;
-  return ['', '/reglas', '/tienda', '/privacidad', '/terminos', '/reembolsos', '/contacto'].map((p) => ({ url: `${site}${p}`, changeFrequency: 'weekly' }));
+  const lastModified = new Date();
+  return ['', '/reglas', '/tienda', '/privacidad', '/terminos', '/reembolsos', '/contacto'].map((p) => ({
+    url: `${site}${p || '/'}`,
+    lastModified,
+    changeFrequency: 'weekly',
+    priority: p ? 0.6 : 1,
+  }));
 }

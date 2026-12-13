@@ -10,11 +10,43 @@ const nunito = Nunito({ subsets: ['latin'], variable: '--font-nunito', weight: [
 
 const site = SITE_URL;
 
+// Datos estructurados: le dicen a Google cómo se llama el sitio (y cómo lo escribe la gente)
+// para que aparezca al buscar «ParesPeste», «Pares Peste», etc.
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'WebSite',
+      '@id': `${site}/#website`,
+      name: 'ParesPeste',
+      alternateName: ['Pares Peste', 'Pares-Peste', 'parespeste'],
+      url: `${site}/`,
+      inLanguage: ['es', 'en', 'pt', 'fr', 'it', 'de'],
+    },
+    {
+      '@type': 'VideoGame',
+      name: 'ParesPeste',
+      alternateName: 'Pares Peste',
+      url: `${site}/`,
+      image: `${site}/opengraph-image.jpg`,
+      description:
+        'Juego de cartas multijugador gratis en el navegador: junta pares de calcetines, roba a tus amigos y no te quedes con La Peste. De 2 a 8 jugadores.',
+      genre: ['Juego de cartas', 'Multijugador', 'Party game'],
+      gamePlatform: ['Navegador web', 'Android', 'iOS'],
+      applicationCategory: 'GameApplication',
+      playMode: 'MultiPlayer',
+      numberOfPlayers: { '@type': 'QuantitativeValue', minValue: 2, maxValue: 8 },
+      offers: { '@type': 'Offer', price: 0, priceCurrency: 'USD' },
+      isPartOf: { '@id': `${site}/#website` },
+    },
+  ],
+};
+
 export const metadata: Metadata = {
   metadataBase: new URL(site),
   title: { default: 'ParesPeste · ¡Nadie quiere los calcetines apestosos!', template: '%s · ParesPeste' },
   description:
-    'Juego de cartas multijugador gratis en el navegador. Junta pares de calcetines, roba a tus amigos y no te quedes con La Peste. Salas privadas, sin descargas, en móvil o computador.',
+    'ParesPeste es un juego de cartas multijugador gratis en el navegador. Junta pares de calcetines, roba a tus amigos y no te quedes con La Peste. Salas privadas, sin descargas, en móvil o computador.',
   applicationName: 'ParesPeste',
   openGraph: {
     title: 'ParesPeste',
@@ -23,6 +55,8 @@ export const metadata: Metadata = {
   },
   appleWebApp: { capable: true, title: 'ParesPeste', statusBarStyle: 'default' },
   formatDetection: { telephone: false },
+  // verificación del sitio en Google Search Console (también está public/google1ef117bba256faf2.html)
+  verification: { google: 'LQpsZdbtocpzJ1IcC0DYfVHHQ-_wTrffvAp9NZJCOyw' },
   // verificación del sitio en AdSense
   other: { 'google-adsense-account': ADSENSE_PUB },
 };
@@ -48,6 +82,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             __html: `try{var s=JSON.parse(localStorage.getItem('pp_settings_v1')||'{}');var t=s.theme||'auto';var n=t==='night'||(t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.dataset.theme=n?'night':'day';if(s.reducedMotion)document.documentElement.classList.add('reduced')}catch(e){}`,
           }}
         />
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }} />
       </head>
       <body>
         {adClient && (
