@@ -4892,3 +4892,104 @@ a,
     min-height: 140px;
   }
 }
+
+/* ================= Reacciones: botón flotante junto al chat ================= */
+.react-dock {
+  --fab: 56px;
+  --edge: 16px;
+  --gap: 10px;
+  position: fixed;
+  right: calc(var(--edge) + var(--fab) + var(--gap));
+  bottom: calc(var(--edge) + env(safe-area-inset-bottom));
+  z-index: 55;
+}
+.react-dock.solo {
+  right: var(--edge);
+}
+.react-fab {
+  width: var(--fab);
+  height: var(--fab);
+  border-radius: 50%;
+  border: 3px solid var(--surface);
+  background: var(--butter);
+  font-size: 1.5rem;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  box-shadow: 0 8px 20px rgba(59, 47, 74, 0.28);
+  transition: transform 0.15s;
+}
+.react-fab:hover {
+  transform: scale(1.06);
+}
+.react-fab.on {
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 1.1rem;
+  font-weight: 800;
+}
+/* el panel se abre hacia arriba, pegado al borde derecho de la pantalla */
+.react-pop {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  right: calc(-1 * (var(--fab) + var(--gap)));
+  width: min(330px, calc(100vw - 2 * var(--edge)));
+  max-height: min(50dvh, 320px);
+  overflow-y: auto;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(48px, 1fr));
+  gap: 6px;
+  padding: 10px;
+  border-radius: 20px;
+  background: var(--surface);
+  border: 2px solid var(--line);
+  box-shadow: 0 14px 34px rgba(59, 47, 74, 0.25);
+  animation: pop-in 0.18s ease-out;
+}
+.react-dock.solo .react-pop {
+  right: 0;
+}
+.react-pop button {
+  aspect-ratio: 1;
+  border: none;
+  border-radius: 12px;
+  background: var(--surface-2);
+  display: grid;
+  place-items: center;
+  padding: 4px;
+  font-size: 1.5rem;
+  cursor: pointer;
+  transition: transform 0.12s;
+}
+.react-pop button:hover,
+.react-pop button:active {
+  transform: scale(1.15);
+}
+.react-pop .emote-img {
+  width: 34px;
+  height: 34px;
+}
+/* sin tapar los avisos del chat cuando el panel está abierto */
+.react-dock:has(.react-pop) ~ .chat-pops,
+body:has(.react-pop) .chat-pops {
+  display: none;
+}
+@media (max-width: 760px) {
+  .react-dock {
+    --fab: 50px;
+    --edge: 10px;
+    --gap: 8px;
+    bottom: calc(12px + env(safe-area-inset-bottom));
+  }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .react-dock {
+    --fab: 44px;
+    --edge: 8px;
+    --gap: 8px;
+    bottom: calc(8px + env(safe-area-inset-bottom));
+  }
+  .react-fab {
+    font-size: 1.2rem;
+  }
+}

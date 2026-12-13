@@ -354,6 +354,7 @@ export function RoomClient({ code }: { code: string }) {
       )}
 
       {settings.chatOn && <ChatDock chat={room.chat} send={send} view={view} paused={!!view.pause && inGame} />}
+      <ReactionDock send={send} withChat={settings.chatOn && !(view.pause && inGame)} />
 
       {view.startAt !== null && !inGame && <Countdown view={view} send={send} serverNow={room.serverNow} />}
       {view.pause && inGame && <PauseOverlay view={view} send={send} serverNow={room.serverNow} chat={settings.chatOn ? room.chat : null} />}
@@ -1008,7 +1009,6 @@ export function MyZone({
               )}
             </div>
             {me.count > 0 && view.phase === 'turn' && <LayoutPicker me={me} hot={isVictim && view.step === 'steal'} send={send} />}
-            {!popup && <EmoteBar send={send} />}
           </div>
         )}
         {view.spectator && (
@@ -1017,7 +1017,6 @@ export function MyZone({
               <span className="em">{hint.em}</span>
               <span>{hint.text}</span>
             </div>
-            {!popup && <EmoteBar send={send} />}
           </div>
         )}
     </>
@@ -1147,18 +1146,44 @@ function LayoutPicker({ me, hot, send }: { me: PublicPlayer; hot: boolean; send:
   );
 }
 
-function EmoteBar({ send }: { send: Send }) {
+/** Botón flotante de reacciones (junto al del chat): siempre a mano, en cualquier pantalla. */
+function ReactionDock({ send, withChat }: { send: Send; withChat: boolean }) {
   const profile = useProfile();
   const t = useT();
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
   const pack = getItem('emotes:peste-total');
   const premium = profile && pack && owns(profile, pack) ? PREMIUM_EMOTES : [];
+
+  // se cierra al tocar fuera o con Esc; mientras está abierto se pueden mandar varias
+  useEffect(() => {
+    if (!open) return;
+    const outside = (e: PointerEvent) => {
+      if (!box.current?.contains(e.target as Node)) setOpen(false);
+    };
+    const esc = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
+    document.addEventListener('pointerdown', outside);
+    document.addEventListener('keydown', esc);
+    return () => {
+      document.removeEventListener('pointerdown', outside);
+      document.removeEventListener('keydown', esc);
+    };
+  }, [open]);
+
   return (
-    <div className="emote-bar" style={{ marginTop: 8 }}>
-      {[...EMOTES, ...premium].map((e) => (
-        <button key={e} onClick={() => send({ t: 'emote', emote: e })} aria-label={t('Reacción {e}', { e })}>
-          <Emote e={e} />
-        </button>
-      ))}
+    <div ref={box} className={`react-dock ${withChat ? '' : 'solo'}`}>
+      {open && (
+        <div className="react-pop" role="menu" aria-label={t('Reacciones')}>
+          {[...EMOTES, ...premium].map((e) => (
+            <button key={e} type="button" role="menuitem" onClick={() => send({ t: 'emote', emote: e })} aria-label={t('Reacción {e}', { e })}>
+              <Emote e={e} />
+            </button>
+          ))}
+        </div>
+      )}
+      <button type="button" className={`react-fab ${open ? 'on' : ''}`} aria-expanded={open} aria-label={t('Reacciones')} onClick={() => setOpen((o) => !o)}>
+        {open ? '✕' : '😄'}
+      </button>
     </div>
   );
 }
