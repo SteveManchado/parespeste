@@ -370,6 +370,7 @@ export function RoomClient({ code }: { code: string }) {
         onLeave={leave}
         connected={room.connected}
         serverNow={room.serverNow}
+        send={send}
         onRotateFail={(msg) => toast(msg, undefined, 4500)}
       />
 
@@ -418,16 +419,19 @@ function TopBar({
   onLeave,
   connected,
   serverNow,
+  send,
   onRotateFail,
 }: {
   view: PublicView;
   onLeave: () => void;
   connected: boolean;
+  send: Send;
   serverNow: () => number;
   onRotateFail: (msg: string) => void;
 }) {
   const [copied, setCopied] = useState(false);
   const t = useT();
+  const me = view.players.find((p) => p.id === view.you);
   const share = async () => {
     const url = `${window.location.origin}/sala/${view.code}`;
     try {
@@ -459,6 +463,8 @@ function TopBar({
       {(view.phase === 'prep' || view.phase === 'turn') && (
         <Timer deadline={view.deadline} frozenAt={view.pause?.since ?? null} serverNow={serverNow} mine={view.robberId === view.you || view.phase === 'prep'} />
       )}
+      {/* la pausa detiene el reloj de todos: va junto a él, no entre los botones de tu cesto */}
+      {me && (view.phase === 'prep' || view.phase === 'turn') && view.settings.pauseSeconds > 0 && !view.pause && <PauseButton me={me} send={send} />}
       <span className="hide-sm">
         <LangPicker />
       </span>
@@ -1034,9 +1040,6 @@ export function MyZone({
                 >
                   {settings.cover || hidden ? t('👀 Destapar') : t('🙈 Tapar')}
                 </button>
-              )}
-              {me && view.settings.pauseSeconds > 0 && !view.pause && (
-                <PauseButton me={me} send={send} />
               )}
               {view.settings.warnings > 0 && (
                 <span className="tag butter warn-pill" title={t('Avisos que te quedan esta partida')}>
@@ -1714,14 +1717,18 @@ function PauseButton({ me, send }: { me: PublicPlayer; send: Send }) {
   const can = me.pausesLeft > 0 && secs > 0;
   return (
     <button
-      className="btn ghost small pause-btn"
+      className="btn lav small pause-btn"
       disabled={!can}
       onClick={() => send({ t: 'pause' })}
       title={can ? t('Detiene el juego para todos. Te quedan {n} pausas y {time}', { n: me.pausesLeft, time: mmss(secs) }) : t('Ya no te quedan pausas')}
     >
-      ⏸️ {t('Pausa')}{' '}
+      ⏸️<span className="hide-sm"> {t('Pausa')}</span>{' '}
       <small>
-        {mmss(secs)} · {me.pausesLeft}/{MAX_PAUSES}
+        {mmss(secs)}
+        <span className="hide-sm">
+          {' · '}
+          {me.pausesLeft}/{MAX_PAUSES}
+        </span>
       </small>
     </button>
   );
