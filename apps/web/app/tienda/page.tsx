@@ -10,6 +10,7 @@ import {
   CATEGORY_ICON,
   CATEGORY_LABEL,
   DEFAULT_EQUIPPED,
+  ITEMS,
   RARITY_LABEL,
   RARITY_ORDER,
   SET_LABEL,
@@ -33,7 +34,8 @@ const CATS: Category[] = ['avatar', 'back', 'frame', 'peste', 'table', 'emotes']
 type Own = 'all' | 'mine' | 'afford' | 'locked';
 type Sort = 'set' | 'cheap' | 'pricey' | 'name' | 'new';
 type Slot = keyof typeof DEFAULT_EQUIPPED;
-const TABLES = new Set(['lavanderia', 'noche', 'cabana', 'nieve', 'neon']);
+// Todas las mesas del catálogo tienen dibujo en /art/mesas (así una mesa nueva sale sola en el probador).
+const TABLES = new Set(ITEMS.filter((i) => i.category === 'table').map((i) => i.key));
 
 /** Valor para ordenar por precio: gratis < pelusas < nivel < premium. */
 function cost(i: Item) {
@@ -50,27 +52,32 @@ const norm = (s: string) =>
     .normalize('NFD')
     .replace(/[̀-ͯ]/g, '');
 
-function Preview({ item, size = 'md' }: { item: Item; size?: 'md' | 'lg' }) {
+function Preview({ item, size = 'md' }: { item: Item; size?: 'sm' | 'md' | 'lg' }) {
   const big = size === 'lg';
+  const sm = size === 'sm';
+  const cardW = big ? '74px' : sm ? '30px' : '56px';
   switch (item.category) {
     case 'avatar':
-      return <Avatar emoji={item.emoji ?? '🧦'} size={big ? 96 : 66} />;
+      return <Avatar emoji={item.emoji ?? '🧦'} size={big ? 96 : sm ? 42 : 66} />;
     case 'back':
-      return <CardBack back={item.key} style={{ ['--card-w' as string]: big ? '74px' : '56px' }} />;
+      return <CardBack back={item.key} style={{ ['--card-w' as string]: cardW }} />;
     case 'frame':
-      return <Avatar emoji="🐱" frame={item.key} size={big ? 86 : 58} />;
+      return <Avatar emoji="🐱" frame={item.key} size={big ? 86 : sm ? 40 : 58} />;
     case 'table':
       return <span className="table-swatch" style={{ backgroundImage: `url(/art/mesas/${item.key}-sm.webp)` }} />;
     case 'peste':
-      return <CardFace kind={PESTE_ID} skin={item.key} style={{ ['--card-w' as string]: big ? '74px' : '56px' }} />;
-    case 'emotes':
+      return <CardFace kind={PESTE_ID} skin={item.key} style={{ ['--card-w' as string]: cardW }} />;
+    case 'emotes': {
+      // en miniatura solo caben 4 (en una cuadrícula de 2×2)
+      const all = item.desc.split(' ');
       return (
-        <span className="emote-preview">
-          {item.desc.split(' ').map((e) => (
-            <Emote key={e} e={e} size={big ? 34 : 26} />
+        <span className={`emote-preview ${sm ? 'mini' : ''}`}>
+          {(sm ? all.slice(0, 4) : all).map((e) => (
+            <Emote key={e} e={e} size={big ? 34 : sm ? 18 : 26} />
           ))}
         </span>
       );
+    }
   }
 }
 
@@ -542,7 +549,7 @@ export default function Tienda() {
                     <div className="bundle-items">
                       {items.map((i) => (
                         <span key={i.id} className="bundle-thumb" title={t(i.name)}>
-                          <Preview item={i} />
+                          <Preview item={i} size="sm" />
                         </span>
                       ))}
                     </div>

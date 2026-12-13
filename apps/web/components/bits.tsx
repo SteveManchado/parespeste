@@ -3,7 +3,8 @@
 import Link from 'next/link';
 import { ADSENSE_CLIENT } from '@/lib/config';
 import { usePathname } from 'next/navigation';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { flipOrientation, useTouchDevice } from '@/lib/orientation';
 import { getSock, PESTE_ID } from '@pp/engine';
 import { SOCK_TINT } from '@/lib/sockTint';
 import { FRAME_ART, REACTION_ART, avatarArt, backKey, backStyle } from '@/lib/art';
@@ -128,6 +129,40 @@ export function ThemeToggle() {
   );
 }
 
+/**
+ * Botón para girar la pantalla (solo en celulares y tabletas). Si el navegador no deja girarla
+ * (iPhone, por ejemplo), pide girar el teléfono a mano.
+ */
+export function RotateButton({ onFail }: { onFail?: (msg: string) => void }) {
+  const t = useT();
+  const touch = useTouchDevice();
+  const [hint, setHint] = useState(false);
+  useEffect(() => {
+    if (!hint) return;
+    const id = setTimeout(() => setHint(false), 4500);
+    return () => clearTimeout(id);
+  }, [hint]);
+  if (!touch) return null;
+  const msg = t('📱 Este navegador no deja girar la pantalla: gira tu teléfono (y quita el bloqueo de rotación)');
+  const rotate = async () => {
+    if (await flipOrientation()) return;
+    if (onFail) onFail(msg);
+    else setHint(true);
+  };
+  return (
+    <>
+      <button type="button" className="icon-btn rotate-btn" title={t('Girar pantalla')} aria-label={t('Girar pantalla')} onClick={rotate}>
+        🔄
+      </button>
+      {hint && (
+        <div className="toasts" aria-live="polite">
+          <div className="toast">{msg}</div>
+        </div>
+      )}
+    </>
+  );
+}
+
 /** Selector de idioma compacto. */
 export function LangPicker() {
   const t = useT();
@@ -168,6 +203,7 @@ export function TopNav() {
         <div className="topnav-tools">
           <LangPicker />
           <ThemeToggle />
+          <RotateButton />
           <Link href="/cuenta" className="chip-profile" title={t('Tu perfil')}>
             <Avatar emoji={avatarEmoji(profile)} frame={profile?.equipped.frame.split(':')[1]} size={32} />
             <span className="chip-name">{profile?.name ?? '…'}</span>

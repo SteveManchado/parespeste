@@ -24,7 +24,6 @@ import {
 } from '@pp/engine';
 import { useRoom } from '@/lib/useRoom';
 import { useStreamHost, type StreamCtl } from '@/lib/streamHand';
-import { flipOrientation, useTouchDevice } from '@/lib/orientation';
 import { setWhere } from '@/lib/social';
 import { InviteFriendsButton } from './Social';
 import { openProfile } from './ProfileCard';
@@ -36,7 +35,7 @@ import { setSettings, useSettings } from '@/lib/settings';
 import { buzz, sfx } from '@/lib/sound';
 import { Rich, trServer, useT, type T } from '@/lib/i18n';
 import { burst, confetti, flyPair, pulse } from '@/lib/fx';
-import { AdSlot, Avatar, AvatarInline, CardBack, Emote, LangPicker, Seg, Switch, ThemeToggle } from './bits';
+import { AdSlot, Avatar, AvatarInline, CardBack, Emote, LangPicker, RotateButton, Seg, Switch, ThemeToggle } from './bits';
 import { Hand } from './Hand';
 import { BacksLayout, LAYOUT_INFO } from './BacksLayout';
 import { JoinModal } from './JoinModal';
@@ -354,7 +353,7 @@ export function RoomClient({ code }: { code: string }) {
         onLeave={leave}
         connected={room.connected}
         serverNow={room.serverNow}
-        onRotateFail={() => toast(t('📱 Este navegador no deja girar la pantalla: gira tu teléfono (y quita el bloqueo de rotación)'), undefined, 4500)}
+        onRotateFail={(msg) => toast(msg, undefined, 4500)}
       />
 
       {inGame ? (
@@ -407,14 +406,10 @@ function TopBar({
   onLeave: () => void;
   connected: boolean;
   serverNow: () => number;
-  onRotateFail: () => void;
+  onRotateFail: (msg: string) => void;
 }) {
   const [copied, setCopied] = useState(false);
   const t = useT();
-  const touch = useTouchDevice();
-  const rotate = async () => {
-    if (!(await flipOrientation())) onRotateFail();
-  };
   const share = async () => {
     const url = `${window.location.origin}/sala/${view.code}`;
     try {
@@ -450,11 +445,7 @@ function TopBar({
         <LangPicker />
       </span>
       <ThemeToggle />
-      {touch && (
-        <button type="button" className="icon-btn rotate-btn" title={t('Girar pantalla')} aria-label={t('Girar pantalla')} onClick={rotate}>
-          🔄
-        </button>
-      )}
+      <RotateButton onFail={onRotateFail} />
       <Link href="/reglas" target="_blank" className="icon-btn" title={t('Reglas')}>
         📖
       </Link>

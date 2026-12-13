@@ -4005,19 +4005,55 @@ a,
   flex-wrap: wrap;
 }
 .bundle-thumb {
-  width: 46px;
-  height: 46px;
+  width: 52px;
+  height: 52px;
   border-radius: 10px;
   background: var(--surface-2);
   display: grid;
   place-items: center;
   overflow: hidden;
 }
-.bundle-thumb > * {
-  transform: scale(0.62);
+/* cada miniatura se dibuja ya a su tamaño (Preview size="sm"): la mesa llena el hueco */
+.bundle-thumb .table-swatch {
+  border-radius: 10px;
 }
-.bundle-thumb .emote-preview {
-  flex-wrap: nowrap;
+.bundle-thumb .card {
+  box-shadow: none;
+}
+.emote-preview.mini {
+  display: grid;
+  grid-template-columns: repeat(2, 18px);
+  gap: 2px;
+  padding: 0;
+}
+.emote-preview.mini .emote-img {
+  width: 18px;
+  height: 18px;
+}
+@media (max-width: 600px) {
+  .bundle-items {
+    justify-content: center;
+  }
+}
+
+/* reacciones en la ficha de la tienda: 8 dibujos en 4×2, dentro de su caja */
+.item .preview {
+  overflow: hidden;
+}
+.item .preview .emote-preview {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 3px;
+  padding: 4px 6px;
+  width: 100%;
+  max-width: 150px;
+  justify-items: center;
+}
+.item .preview .emote-preview .emote-img {
+  width: 100%;
+  max-width: 30px;
+  height: auto;
+  aspect-ratio: 1;
 }
 .bundle.flash {
   animation: bundle-flash 1.1s ease 2;
@@ -4052,11 +4088,19 @@ a,
     max-height: 72dvh;
     overflow-y: auto;
     box-shadow: 0 -8px 40px rgba(0, 0, 0, 0.25);
-    transform: translateY(calc(100% + 20px));
-    transition: transform 0.25s ease;
+    /* cerrado: fuera de la pantalla aunque esté levantado sobre la barra inferior */
+    transform: translateY(calc(100% + 120px));
+    visibility: hidden;
+    transition:
+      transform 0.25s ease,
+      visibility 0s linear 0.25s;
   }
   .fitting.open {
     transform: none;
+    visibility: visible;
+    transition:
+      transform 0.25s ease,
+      visibility 0s;
   }
   .fitting .stage {
     min-height: 140px;
@@ -5672,4 +5716,53 @@ body:has(.react-pop) .chat-pops {
   width: 34px;
   height: 44px;
   object-fit: contain;
+}
+
+/* ================= Celular en horizontal: barras finas para que se vea la página ================= */
+@media (orientation: landscape) and (max-height: 520px) {
+  .topnav {
+    top: 4px;
+    padding: 4px 10px;
+  }
+  .topnav .icon-btn {
+    width: 32px;
+    height: 32px;
+    font-size: 0.95rem;
+  }
+  .topnav .chip-profile {
+    padding: 2px 8px 2px 2px;
+  }
+}
+@media (orientation: landscape) and (max-height: 520px) and (max-width: 760px) {
+  .bottomnav {
+    padding: 3px 4px calc(3px + env(safe-area-inset-bottom));
+  }
+  .bottomnav a {
+    flex-direction: row;
+    gap: 5px;
+    padding: 5px 8px;
+  }
+  .bottomnav a span {
+    font-size: 1.05rem;
+  }
+  .fitting {
+    bottom: calc(46px + env(safe-area-inset-bottom));
+    max-height: calc(100dvh - 104px);
+  }
+}
+@media (orientation: landscape) and (max-height: 520px) and (max-width: 960px) {
+  /* probador: la vista previa a la izquierda y los datos con el botón a la derecha */
+  .fitting {
+    max-width: 680px;
+    display: grid;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    align-items: start;
+    column-gap: 12px;
+  }
+  .fitting-head {
+    grid-column: 1 / -1;
+  }
+  .fitting .stage {
+    min-height: 120px;
+  }
 }

@@ -4,7 +4,7 @@ import { useSyncExternalStore } from 'react';
 import { createClient, type SupabaseClient, type User } from '@supabase/supabase-js';
 import { SUPABASE_ANON_KEY, SUPABASE_URL } from './config';
 import { ITEMS, bundleItems } from './cosmetics';
-import { ADMIN_PASS, getProfile, grantItems, onProfileSaved, replaceProfile, type Profile } from './profile';
+import { ADMIN_PASS, getProfile, grantItems, onProfileSaved, replaceProfile, startGuestProfile, type Profile } from './profile';
 import { resolveLang } from './i18n';
 import { getSettings } from './settings';
 
@@ -182,7 +182,7 @@ export async function signOut() {
     await push(getProfile());
   }
   syncedUser = null;
-  const p = getProfile();
-  if (p.admin) replaceProfile({ ...p, admin: false });
   await sb?.auth.signOut();
+  // Tu perfil queda guardado en la cuenta; aquí empieza un invitado nuevo para que se note que saliste.
+  startGuestProfile();
 }

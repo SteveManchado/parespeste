@@ -208,3 +208,8 @@ export function resetProfile() {
   const p = fresh();
   save(p);
 }
+
+/** Al cerrar sesión: el navegador vuelve a un invitado nuevo (sin subir nada a la cuenta que se cierra). */
+export function startGuestProfile() {
+  save(fresh(), false);
+}
