@@ -1,7 +1,7 @@
 import type { Cosmetics, Layout, PublicView, Phase, Settings } from './game';
 
 export type ClientMsg =
-  | { t: 'hello'; name: string; avatar: string; cosmetics: Cosmetics; layout?: Layout; pub?: boolean }
+  | { t: 'hello'; name: string; avatar: string; cosmetics: Cosmetics; layout?: Layout; pub?: boolean; token?: string }
   | { t: 'settings'; patch: Partial<Settings> }
   | { t: 'addBot' }
   | { t: 'kick'; id: string }

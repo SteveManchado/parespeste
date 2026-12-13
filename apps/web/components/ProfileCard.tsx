@@ -1,0 +1,296 @@
+'use client';
+
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { useEffect, useState, useSyncExternalStore } from 'react';
+import { createPortal } from 'react-dom';
+import { PESTE_ID } from '@pp/engine';
+import { authEnabled, useAuth } from '@/lib/auth';
+import { getItem } from '@/lib/cosmetics';
+import { useT } from '@/lib/i18n';
+import { levelOf, useProfile } from '@/lib/profile';
+import { acceptFriend, getPublicProfile, requestFriend, useSocial, type PublicProfile } from '@/lib/social';
+import { Avatar, CardBack, CardFace } from './bits';
+import { Sock, sockName } from './Sock';
+
+/**
+ * Ficha de perfil de un jugador: se abre al tocar su asiento en la mesa, su fila en la sala
+ * o su nombre en tus amigos. Con cuenta muestra su perfil público y deja agregarlo.
+ */
+export interface ProfileSeed {
+  name: string;
+  /** emoji del ícono (o «@nombre») */
+  avatar?: string;
+  /** claves de cosméticos sin categoría («dorado», «cesto»…) */
+  frame?: string;
+  back?: string;
+  peste?: string;
+  /** id de la cuenta (Supabase); sin él es invitado o bot */
+  account?: string | null;
+  bot?: boolean;
+  you?: boolean;
+}
+
+// ---------- quién está abierto (una sola ficha a la vez, en cualquier página) ----------
+let current: ProfileSeed | null = null;
+const listeners = new Set<() => void>();
+export function openProfile(seed: ProfileSeed) {
+  current = seed;
+  listeners.forEach((l) => l());
+}
+export function closeProfile() {
+  current = null;
+  listeners.forEach((l) => l());
+}
+const subscribe = (cb: () => void) => {
+  listeners.add(cb);
+  return () => listeners.delete(cb);
+};
+
+export function ProfileHost() {
+  const seed = useSyncExternalStore(
+    subscribe,
+    () => current,
+    () => null,
+  );
+  if (!seed) return null;
+  return createPortal(<ProfileCard key={`${seed.account ?? ''}:${seed.name}`} seed={seed} onClose={closeProfile} />, document.body);
+}
+
+const keyOf = (id: string | null | undefined) => (id ? (id.includes(':') ? id.split(':')[1] : id) : undefined);
+
+function ProfileCard({ seed, onClose }: { seed: ProfileSeed; onClose: () => void }) {
+  const t = useT();
+  const auth = useAuth();
+  const social = useSocial();
+  // en una sala no hay enlaces que te saquen de la partida
+  const path = usePathname() ?? '';
+  const inRoom = path.startsWith('/sala');
+  const onAccount = path.startsWith('/cuenta');
+  const [remote, setProf] = useState<PublicProfile | null>(null);
+  const local = useProfile();
+  const [loading, setLoading] = useState(!!seed.account && !!auth.user);
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState<string | null>(null);
+  const [stateOverride, setStateOverride] = useState<PublicProfile['state'] | undefined>(undefined);
+
+  const viewer = auth.user?.id ?? null;
+  useEffect(() => {
+    if (!seed.account || !viewer) {
+      setLoading(false);
+      return;
+    }
+    let alive = true;
+    setLoading(true);
+    getPublicProfile(seed.account).then((p) => {
+      if (!alive) return;
+      setProf(p);
+      setLoading(false);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [seed.account, viewer]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+
+  const me = !!(seed.you || remote?.me || (seed.account && seed.account === auth.user?.id));
+  // tu propia ficha: con tus datos de este dispositivo (lo último que escribiste)
+  const prof: PublicProfile | null =
+    me && local
+      ? {
+          id: auth.user?.id ?? '',
+          username: local.name,
+          tag: remote?.tag ?? (auth.user ? auth.user.id.replace(/-/g, '').slice(0, 4).toUpperCase() : ''),
+          avatar: local.equipped.avatar,
+          frame: local.equipped.frame,
+          back: local.equipped.back,
+          peste: local.equipped.peste,
+          xp: local.xp,
+          games: local.stats.games,
+          pairs: local.stats.pairs,
+          firsts: local.stats.firsts,
+          pestes: local.stats.pestes,
+          bio: local.bio?.trim() || null,
+          fav: local.fav ?? null,
+          since: remote?.since ?? null,
+          state: null,
+          me: true,
+        }
+      : remote;
+  const name = prof?.username ?? seed.name;
+  const avatar = (prof?.avatar && getItem(prof.avatar)?.emoji) || seed.avatar || '🧦';
+  const frame = keyOf(prof?.frame) ?? seed.frame ?? 'none';
+  const back = keyOf(prof?.back) ?? seed.back ?? 'cesto';
+  const peste = keyOf(prof?.peste) ?? seed.peste ?? 'clasica';
+  const live = seed.account ? social.friends.find((f) => f.id === seed.account)?.state : undefined;
+  const rel = stateOverride !== undefined ? stateOverride : (live ?? prof?.state ?? null);
+  const level = prof ? levelOf(prof.xp).level : null;
+  const itemName = (cat: string, key: string) => {
+    const it = getItem(`${cat}:${key}`);
+    return it ? t(it.name) : key;
+  };
+
+  const add = async () => {
+    if (!seed.account) return;
+    setBusy(true);
+    setNote(null);
+    const r = await requestFriend(seed.account);
+    setBusy(false);
+    if (r === 'friend' || r === 'outgoing') setStateOverride(r);
+    else if (r === 'limit') setNote(t('Llegaste al límite de solicitudes. Espera a que te respondan.'));
+    else setNote(t('No se pudo enviar la solicitud. Inténtalo otra vez.'));
+  };
+  const accept = async () => {
+    if (!seed.account) return;
+    setBusy(true);
+    await acceptFriend(seed.account);
+    setBusy(false);
+    setStateOverride('friend');
+  };
+
+  const since = prof?.since ? new Date(prof.since) : null;
+
+  return (
+    <div className="modal-backdrop" onClick={onClose}>
+      <div className="modal panel profile-modal" onClick={(e) => e.stopPropagation()} role="dialog" aria-label={t('Perfil de {name}', { name })}>
+        <button type="button" className="modal-x" onClick={onClose} aria-label={t('Cerrar')}>
+          ✕
+        </button>
+
+        <div className="pf-head">
+          <Avatar emoji={avatar} frame={frame} size={84} />
+          <div className="pf-id">
+            <h2>
+              {name}
+              {prof?.tag && <span className="muted pf-tag">#{prof.tag}</span>}
+            </h2>
+            <div className="row" style={{ gap: 6 }}>
+              {level !== null && <span className="tag butter">{t('Nv {n}', { n: level })}</span>}
+              {seed.bot && <span className="tag">{t('🤖 Bot')}</span>}
+              {!seed.bot && !seed.account && <span className="tag">{t('Invitado')}</span>}
+              {me && <span className="tag mint">{t('(tú)')}</span>}
+              {rel === 'friend' && !me && <span className="tag mint">{t('✓ Amigos')}</span>}
+            </div>
+            {since && (
+              <small className="muted">
+                {t('Juega desde {date}', { date: since.toLocaleDateString(t.lang, { month: 'long', year: 'numeric' }) })}
+              </small>
+            )}
+          </div>
+        </div>
+
+        {loading && !me ? (
+          <p className="muted pf-bio">{t('Cargando perfil…')}</p>
+        ) : prof?.bio ? (
+          <p className="pf-bio">“{prof.bio}”</p>
+        ) : prof ? (
+          <p className="muted pf-bio empty">{me ? t('Aún no escribiste nada sobre ti.') : t('Aún no escribió nada sobre sí.')}</p>
+        ) : null}
+
+        <div className="pf-style">
+          <div className="pf-tile">
+            <span className="pf-art">
+              <Avatar emoji={avatar} frame={frame} size={46} />
+            </span>
+            <b>{itemName('frame', frame)}</b>
+            <small className="muted">{t('Marco')}</small>
+          </div>
+          <div className="pf-tile">
+            <span className="pf-art">
+              <CardBack back={back} />
+            </span>
+            <b>{itemName('back', back)}</b>
+            <small className="muted">{t('Dorso')}</small>
+          </div>
+          <div className="pf-tile">
+            <span className="pf-art">
+              <CardFace kind={PESTE_ID} skin={peste} />
+            </span>
+            <b>{itemName('peste', peste)}</b>
+            <small className="muted">{t('La Peste')}</small>
+          </div>
+          {prof?.fav && (
+            <div className="pf-tile">
+              <span className="pf-art">
+                <Sock kind={prof.fav} size={40} />
+              </span>
+              <b>{t(sockName(prof.fav))}</b>
+              <small className="muted">{t('Calcetín favorito')}</small>
+            </div>
+          )}
+        </div>
+
+        {prof && (
+          <div className="pf-stats">
+            <span>
+              <b>{prof.games}</b>
+              <small>{t('🎮 Partidas')}</small>
+            </span>
+            <span>
+              <b>{prof.firsts}</b>
+              <small>{t('🥇 Primero')}</small>
+            </span>
+            <span>
+              <b>{prof.pairs}</b>
+              <small>{t('🧦 Pares')}</small>
+            </span>
+            <span>
+              <b>{prof.pestes}</b>
+              <small>{t('🪰 Pestes')}</small>
+            </span>
+          </div>
+        )}
+
+        <div className="pf-actions">
+          {me ? (
+            onAccount ? null : inRoom ? (
+              <p className="muted">{t('Puedes cambiar tu «sobre mí» y tu calcetín favorito en la página Perfil.')}</p>
+            ) : (
+              <Link href="/cuenta#perfil" className="btn lav" onClick={onClose}>
+                ✏️ {t('Editar mi perfil')}
+              </Link>
+            )
+          ) : seed.bot ? (
+            <p className="muted">{t('Es un bot de la casa: juega solo y no tiene perfil.')}</p>
+          ) : !seed.account ? (
+            <p className="muted">{t('Juega como invitado: todavía no tiene cuenta, así que no se puede agregar.')}</p>
+          ) : !auth.user ? (
+            authEnabled && (
+              <p className="muted">
+                {inRoom ? t('Inicia sesión') : <Link href="/cuenta">{t('Inicia sesión')}</Link>} {t('para ver su perfil completo y agregarlo a tus amigos.')}
+              </p>
+            )
+          ) : loading ? null : !prof ? (
+            <p className="muted">{t('No se pudo cargar este perfil.')}</p>
+          ) : rel === 'friend' ? (
+            inRoom ? (
+              <p className="muted">{t('Ya son amigos 🧦')}</p>
+            ) : (
+              <Link href={`/amigos?chat=${seed.account}`} className="btn ghost" onClick={onClose}>
+                💬 {t('Enviar mensaje')}
+              </Link>
+            )
+          ) : rel === 'outgoing' ? (
+            <button type="button" className="btn ghost" disabled>
+              ⏳ {t('Solicitud enviada')}
+            </button>
+          ) : rel === 'incoming' ? (
+            <button type="button" className="btn mint" disabled={busy} onClick={accept}>
+              ✓ {t('Aceptar solicitud')}
+            </button>
+          ) : (
+            <button type="button" className="btn mint" disabled={busy} onClick={add}>
+              ➕ {t('Agregar amigo')}
+            </button>
+          )}
+          {note && <p className="muted pf-note">{note}</p>}
+        </div>
+      </div>
+    </div>
+  );
+}

@@ -95,6 +95,11 @@ let where: Presence = 'online';
 let activeThread: string | null = null;
 let noticeSeq = 0;
 
+/** Tu sesión actual (para que el servidor compruebe quién eres). null si no has iniciado sesión. */
+export async function accessToken(): Promise<string | null> {
+  return token();
+}
+
 async function token(): Promise<string | null> {
   const sb = supa();
   if (!sb) return null;
@@ -251,6 +256,35 @@ export async function findPlayers(q: string): Promise<FoundPlayer[]> {
   if (!sb || q.trim().length < 2) return [];
   const { data } = await sb.rpc('find_players', { q: q.trim() });
   return (data ?? []) as FoundPlayer[];
+}
+
+export interface PublicProfile {
+  id: string;
+  username: string;
+  tag: string;
+  avatar: string | null;
+  frame: string | null;
+  back: string | null;
+  peste: string | null;
+  xp: number;
+  games: number;
+  pairs: number;
+  firsts: number;
+  pestes: number;
+  bio: string | null;
+  fav: string | null;
+  since: string | null;
+  state: FoundPlayer['state'];
+  me: boolean;
+}
+
+/** Perfil público de otra persona (null si no existe o no hay sesión). */
+export async function getPublicProfile(uid: string): Promise<PublicProfile | null> {
+  const sb = supa();
+  if (!sb) return null;
+  const { data, error } = await sb.rpc('public_profile', { uid });
+  if (error || !Array.isArray(data) || !data.length) return null;
+  return data[0] as PublicProfile;
 }
 
 export async function requestFriend(id: string): Promise<string> {

@@ -6,6 +6,7 @@ import type { ChatMsg, ClientMsg, PublicView, RoomPeek, ServerMsg } from '@pp/en
 import { PARTY_HOST, isLocalHost } from './config';
 import { avatarEmoji, equippedKey, getProfile } from './profile';
 import { getSettings } from './settings';
+import { accessToken } from './social';
 
 export interface RoomError {
   id: number;
@@ -34,11 +35,14 @@ export function useRoom(code: string) {
   const sock = useRef<PartySocket | null>(null);
   const seq = useRef(0);
 
-  const hello = useCallback(() => {
-    const ws = sock.current;
-    if (!ws) return;
+  const hello = useCallback(async () => {
+    if (!sock.current) return;
     const p = getProfile();
     setPending(true);
+    // con sesión iniciada, el servidor comprueba tu cuenta: así los demás pueden ver tu perfil y agregarte
+    const token = (await accessToken().catch(() => null)) ?? undefined;
+    const ws = sock.current;
+    if (!ws) return;
     ws.send(
       JSON.stringify({
         t: 'hello',
@@ -48,6 +52,7 @@ export function useRoom(code: string) {
         layout: getSettings().layout,
         // «Jugar rápido» crea salas públicas (?pub=1); «Crear sala privada», privadas.
         pub: new URLSearchParams(window.location.search).get('pub') === '1',
+        token,
       } satisfies ClientMsg),
     );
   }, []);

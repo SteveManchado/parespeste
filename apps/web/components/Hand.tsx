@@ -216,7 +216,7 @@ export function Hand({ cards, skin, back, selected, fresh, shaking, targetIndex,
   return (
     <div
       ref={board}
-      className={`hand ${free ? 'free' : ''} ${cover ? 'covered' : ''} ${offering ? 'offering' : ''}`}
+      className={`hand ${free ? 'free' : ''} ${cover ? 'covered' : ''} ${offering ? 'offering' : ''} ${order.length > 14 ? 'lots' : order.length > 10 ? 'many' : ''}`}
       onPointerMove={onMove}
       onPointerUp={onUp}
       onPointerCancel={endDrag}

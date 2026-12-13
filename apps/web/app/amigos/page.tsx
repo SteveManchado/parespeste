@@ -9,6 +9,8 @@ import { authEnabled, useAuth } from '@/lib/auth';
 import { newRoomCode } from '@/lib/config';
 import { useT } from '@/lib/i18n';
 import { useProfile } from '@/lib/profile';
+import { getItem } from '@/lib/cosmetics';
+import { openProfile } from '@/components/ProfileCard';
 import {
   acceptFriend,
   findPlayers,
@@ -20,6 +22,12 @@ import {
   type FoundPlayer,
   type Presence,
 } from '@/lib/social';
+
+/** Toca a alguien (fuera de sus botones) para ver su perfil. */
+function showFriend(e: React.MouseEvent, f: Pick<FoundPlayer, 'id' | 'username' | 'avatar' | 'frame'>) {
+  if ((e.target as HTMLElement).closest('button, a, input')) return;
+  openProfile({ name: f.username, avatar: (f.avatar && getItem(f.avatar)?.emoji) || '🧦', frame: f.frame?.split(':')[1], account: f.id });
+}
 
 const ORDER: Record<Presence, number> = { playing: 0, lobby: 1, online: 2, offline: 3 };
 
@@ -147,7 +155,7 @@ function AmigosInner() {
                 <div className="friend-list">
                   {!found.length && <p className="muted">{t('No encontramos a nadie con ese nombre.')}</p>}
                   {found.map((p) => (
-                    <div key={p.id} className="friend-row">
+                    <div key={p.id} className="friend-row clickable" onClick={(e) => showFriend(e, p)}>
                       <FriendAvatar f={p} size={36} />
                       <FriendName f={p} />
                       <span className="grow" />
@@ -175,7 +183,7 @@ function AmigosInner() {
                 <h2>👋 {t('Solicitudes')}</h2>
                 <div className="friend-list">
                   {incoming.map((f) => (
-                    <div key={f.id} className="friend-row">
+                    <div key={f.id} className="friend-row clickable" onClick={(e) => showFriend(e, f)}>
                       <FriendAvatar f={f} size={36} />
                       <FriendName f={f} />
                       <span className="grow" />
@@ -206,7 +214,7 @@ function AmigosInner() {
                     const p = s.presence[f.id] ?? 'offline';
                     const unread = s.unread[f.id] ?? 0;
                     return (
-                      <div key={f.id} className={`friend-row ${p === 'offline' ? 'is-off' : ''}`}>
+                      <div key={f.id} className={`friend-row clickable ${p === 'offline' ? 'is-off' : ''}`} onClick={(e) => showFriend(e, f)}>
                         <FriendAvatar f={f} size={40} presence={p} />
                         <div className="grow">
                           <FriendName f={f} />
@@ -240,7 +248,7 @@ function AmigosInner() {
                 <h2>📨 {t('Solicitudes enviadas')}</h2>
                 <div className="friend-list">
                   {outgoing.map((f) => (
-                    <div key={f.id} className="friend-row">
+                    <div key={f.id} className="friend-row clickable" onClick={(e) => showFriend(e, f)}>
                       <FriendAvatar f={f} size={36} />
                       <FriendName f={f} />
                       <span className="grow" />

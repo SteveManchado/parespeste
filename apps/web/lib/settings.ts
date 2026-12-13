@@ -2,6 +2,7 @@
 
 import { useSyncExternalStore } from 'react';
 import type { Layout } from '@pp/engine';
+import type { Lang } from './i18n';
 
 export interface ClientSettings {
   sound: boolean;
@@ -17,7 +18,7 @@ export interface ClientSettings {
   /** Al tocar un calcetín, la pareja que tienes brilla. */
   pairHelp: boolean;
   /** Idioma: 'auto' usa el del navegador. */
-  lang: 'auto' | 'es' | 'en' | 'fr';
+  lang: 'auto' | Lang;
   /** Tema: día, noche o el del sistema. */
   theme: 'auto' | 'day' | 'night';
 }
@@ -66,12 +67,16 @@ export function setSettings(patch: Partial<ClientSettings>) {
   listeners.forEach((l) => l());
 }
 
+export function subscribeSettings(cb: () => void) {
+  listeners.add(cb);
+  return () => {
+    listeners.delete(cb);
+  };
+}
+
 export function useSettings(): ClientSettings {
   return useSyncExternalStore(
-    (cb) => {
-      listeners.add(cb);
-      return () => listeners.delete(cb);
-    },
+    subscribeSettings,
     () => load(),
     () => DEFAULT_CLIENT_SETTINGS,
   );

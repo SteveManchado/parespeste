@@ -1,10 +1,11 @@
 import { getSock, PESTE_ID } from '@pp/engine';
-import { tr } from '@/lib/i18n';
+import { useT } from '@/lib/i18n';
 import { PESTE_ART } from '@/lib/art';
 
 // Dibujos ilustrados (public/art). Se generan con art-src/slice.py a partir de las hojas 4x4.
 
 export function Sock({ kind, skin = 'clasica', size }: { kind: string; skin?: string; size?: number }) {
+  const t = useT(); // con el hook (no tr) el texto coincide con el del servidor al hidratar
   const s = getSock(kind);
   const src = kind === PESTE_ID && PESTE_ART.has(skin) ? `/art/peste/${skin}.webp` : `/art/socks/${s.id}.webp`;
   return (
@@ -12,7 +13,7 @@ export function Sock({ kind, skin = 'clasica', size }: { kind: string; skin?: st
     <img
       className="sock"
       src={src}
-      alt={tr(s.name)}
+      alt={t(s.name)}
       width={size}
       draggable={false}
     />

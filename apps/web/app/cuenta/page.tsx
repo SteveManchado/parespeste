@@ -8,6 +8,10 @@ import { authEnabled, sendReset, signIn, signInWithGoogle, signOut, signUp, upda
 import { Rich, useT, type T } from '@/lib/i18n';
 import { sfx } from '@/lib/sound';
 import { SUPABASE_ANON_KEY, SUPABASE_URL } from '@/lib/config';
+import { SOCKS } from '@pp/engine';
+import { Sock } from '@/components/Sock';
+import { openProfile } from '@/components/ProfileCard';
+import { equippedKey, type Profile } from '@/lib/profile';
 
 export default function Cuenta() {
   const p = useProfile();
@@ -50,10 +54,79 @@ export default function Cuenta() {
           </div>
         </div>
 
+        <PublicProfilePanel p={p} t={t} />
+
         <AccountPanel t={t} />
       </main>
       <Footer />
     </>
+  );
+}
+
+/** Lo que ven los demás al tocar tu nombre: «sobre mí» y calcetín favorito. */
+function PublicProfilePanel({ p, t }: { p: Profile; t: T }) {
+  const auth = useAuth();
+  const bio = p.bio ?? '';
+  return (
+    <div className="panel public-profile" id="perfil" style={{ marginTop: 16 }}>
+      <h2>{t('🪪 Tu perfil público')}</h2>
+      <p className="muted" style={{ marginTop: 0 }}>
+        {t('Es lo que ven los demás cuando tocan tu nombre en la mesa, en la sala o en sus amigos: tu ícono, marco, dorso, La Peste, nivel y estadísticas, más lo que pongas aquí.')}
+      </p>
+      <label className="pp-label" htmlFor="pp-bio">
+        {t('Sobre mí')}
+        <small className="muted">{bio.length}/140</small>
+      </label>
+      <textarea
+        id="pp-bio"
+        value={bio}
+        maxLength={140}
+        rows={2}
+        placeholder={t('Ej.: Siempre me quedo con La Peste 🪰 ¡Juguemos!')}
+        onChange={(e) => updateProfile((x) => ({ ...x, bio: e.target.value.replace(/[\r\n]+/g, ' ').slice(0, 140) }))}
+      />
+      <div className="pp-label">{t('Calcetín favorito')}</div>
+      <div className="fav-picker" role="radiogroup" aria-label={t('Calcetín favorito')}>
+        <button type="button" role="radio" aria-checked={!p.fav} className={!p.fav ? 'on' : ''} onClick={() => updateProfile((x) => ({ ...x, fav: undefined }))}>
+          <span className="none">✕</span>
+          <small>{t('Ninguno')}</small>
+        </button>
+        {SOCKS.map((s) => (
+          <button
+            type="button"
+            key={s.id}
+            role="radio"
+            aria-checked={p.fav === s.id}
+            className={p.fav === s.id ? 'on' : ''}
+            onClick={() => updateProfile((x) => ({ ...x, fav: s.id }))}
+            title={t(s.name)}
+          >
+            <Sock kind={s.id} size={34} />
+            <small>{t(s.name)}</small>
+          </button>
+        ))}
+      </div>
+      <div className="row" style={{ marginTop: 12 }}>
+        <button
+          type="button"
+          className="btn ghost"
+          onClick={() =>
+            openProfile({
+              name: p.name,
+              avatar: avatarEmoji(p),
+              frame: equippedKey(p, 'frame'),
+              back: equippedKey(p, 'back'),
+              peste: equippedKey(p, 'peste'),
+              account: auth.user?.id ?? null,
+              you: true,
+            })
+          }
+        >
+          👁️ {t('Ver cómo me ven')}
+        </button>
+        {!auth.user && <small className="muted">{t('Inicia sesión para que los demás vean tu perfil y puedan agregarte.')}</small>}
+      </div>
+    </div>
   );
 }
 

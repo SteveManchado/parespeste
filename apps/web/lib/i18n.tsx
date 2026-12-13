@@ -1,27 +1,40 @@
 'use client';
 
-import { Fragment, type ReactNode } from 'react';
-import { getSettings, useSettings, type ClientSettings } from './settings';
+import { Fragment, useSyncExternalStore, type ReactNode } from 'react';
+import { getSettings, subscribeSettings, type ClientSettings } from './settings';
 import { EN } from './i18n/en';
 import { FR } from './i18n/fr';
+import { PT } from './i18n/pt';
+import { IT } from './i18n/it';
+import { DE } from './i18n/de';
 
 // Traducciones al estilo «gettext»: la clave es el texto en español.
 // Si falta una traducción se muestra el español, así nunca queda un hueco.
 
-export type Lang = 'es' | 'en' | 'fr';
+export type Lang = 'es' | 'en' | 'fr' | 'pt' | 'it' | 'de';
 export const LANGS: { id: Lang; label: string; flag: string }[] = [
   { id: 'es', label: 'Español', flag: '🇪🇸' },
   { id: 'en', label: 'English', flag: '🇬🇧' },
+  { id: 'pt', label: 'Português', flag: '🇧🇷' },
   { id: 'fr', label: 'Français', flag: '🇫🇷' },
+  { id: 'it', label: 'Italiano', flag: '🇮🇹' },
+  { id: 'de', label: 'Deutsch', flag: '🇩🇪' },
 ];
 
-const DICTS: Record<Lang, Record<string, string>> = { es: {}, en: EN, fr: FR };
+const DICTS: Record<Lang, Record<string, string>> = { es: {}, en: EN, fr: FR, pt: PT, it: IT, de: DE };
+const isLang = (l: string): l is Lang => Object.prototype.hasOwnProperty.call(DICTS, l);
 
 export function resolveLang(pref: ClientSettings['lang']): Lang {
-  if (pref !== 'auto') return pref;
-  if (typeof navigator === 'undefined') return 'es';
-  const nav = (navigator.languages?.[0] ?? navigator.language ?? 'es').slice(0, 2).toLowerCase();
-  return nav === 'en' || nav === 'fr' ? nav : 'es';
+  if (pref !== 'auto' && isLang(pref)) return pref;
+  // En el servidor siempre español (Node también tiene `navigator`, en inglés):
+  // así el HTML inicial coincide con la primera pintura del navegador.
+  if (typeof window === 'undefined') return 'es';
+  const prefs = navigator.languages?.length ? navigator.languages : [navigator.language ?? 'es'];
+  for (const l of prefs) {
+    const code = (l || '').slice(0, 2).toLowerCase();
+    if (isLang(code)) return code;
+  }
+  return 'es';
 }
 
 export type Vars = Record<string, string | number | null | undefined>;
@@ -39,10 +52,18 @@ export function tr(text: string, vars?: Vars) {
 
 export type T = (text: string, vars?: Vars) => string;
 
+/** Idioma actual. Al hidratar usa español (como el servidor) y luego cambia al del jugador. */
+export function useLang(): Lang {
+  return useSyncExternalStore(
+    subscribeSettings,
+    () => resolveLang(getSettings().lang),
+    () => 'es',
+  );
+}
+
 /** Hook: devuelve `t()` y se vuelve a pintar al cambiar el idioma. */
 export function useT(): T & { lang: Lang } {
-  const s = useSettings();
-  const lang = resolveLang(s.lang);
+  const lang = useLang();
   const t = ((text: string, vars?: Vars) => translate(lang, text, vars)) as T & { lang: Lang };
   t.lang = lang;
   return t;

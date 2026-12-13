@@ -96,7 +96,7 @@
 [data-theme='night'] .tag.peste {
   color: #c9e36d;
 }
-[data-theme='night'] a {
+[data-theme='night'] a:not(.btn) {
   color: #c4b6ff;
 }
 [data-theme='night'] .washer {
@@ -137,6 +137,9 @@ h4 {
   margin: 0 0 0.4em;
   line-height: 1.1;
   font-weight: 600;
+  /* palabras largas (alemán, nombres) no se salen en pantallas estrechas */
+  overflow-wrap: break-word;
+  hyphens: auto;
 }
 button {
   font-family: inherit;
@@ -189,7 +192,8 @@ button {
 .btn.butter {
   --b: var(--butter);
   --bd: var(--butter-d);
-  --fg: var(--ink);
+  /* tinta fija: en modo noche --ink es casi blanca y no se leería sobre el amarillo */
+  --fg: #3b2f4a;
 }
 .btn.lav {
   --b: var(--lav);
@@ -5297,4 +5301,323 @@ body:has(.react-pop) .chat-pops {
   overflow: hidden;
   text-overflow: ellipsis;
   color: var(--ink-soft);
+}
+
+/* ================= QA: los botones flotantes (reacciones y chat) no tapan tu mano ================= */
+@media (max-width: 1099px) {
+  .table-body.solo {
+    padding-bottom: 84px;
+  }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .table-body.solo {
+    padding-bottom: 6px;
+  }
+  /* aquí tu mano se desliza dentro de su panel: dejamos sitio al final para los botones */
+  .table-body.solo .my-area {
+    padding-bottom: 58px;
+  }
+}
+
+/* ================= QA: barra superior en tabletas y portátiles pequeños (761–1099 px) =================
+   Antes el menú se partía en 2–3 filas y la barra fija ocupaba ~150 px de alto. */
+@media (min-width: 761px) and (max-width: 1099px) {
+  .topnav {
+    gap: 6px;
+    padding: 8px 10px;
+  }
+  .topnav nav {
+    flex-wrap: nowrap;
+    gap: 2px;
+    min-width: 0;
+  }
+  .topnav nav a {
+    padding: 7px 8px;
+    font-size: 0.9rem;
+    white-space: nowrap;
+  }
+  .topnav-tools {
+    gap: 6px;
+  }
+  .chip-profile .chip-name,
+  .chip-profile .tag {
+    display: none;
+  }
+  .chip-profile {
+    padding: 3px;
+  }
+}
+@media (min-width: 761px) and (max-width: 960px) {
+  .topnav .logo-text {
+    display: none;
+  }
+}
+
+/* ================= Muchos calcetines o muchos jugadores ================= */
+/* mano grande: calcetines más pequeños para que quepan más por fila */
+:root {
+  --hand-cw: var(--card-w);
+}
+.hand.many {
+  --card-w: calc(var(--hand-cw) * 0.88);
+}
+.hand.lots {
+  --card-w: calc(var(--hand-cw) * 0.78);
+}
+.hand.many,
+.hand.lots {
+  gap: 6px;
+}
+/* 6 a 8 jugadores en tablet y computador: una sola fila de asientos */
+@media (min-width: 601px) and (min-height: 521px) {
+  .table-body.solo .seats:has(> .seat:nth-child(6)) {
+    flex-wrap: nowrap;
+    gap: 8px;
+  }
+  .table-body.solo .seats:has(> .seat:nth-child(6)) > .seat {
+    flex: 0 1 128px;
+    min-width: 0;
+    padding-left: 6px;
+    padding-right: 6px;
+  }
+  .table-body.solo .seats:has(> .seat:nth-child(6)) .name {
+    max-width: 100%;
+  }
+}
+@media (min-width: 601px) and (max-width: 1099px) and (min-height: 521px) {
+  .table-body.solo .seats:has(> .seat:nth-child(6)) .mini-fan,
+  .table-body.solo .seats:has(> .seat:nth-child(6)) .count-long {
+    display: none;
+  }
+  .table-body.solo .seats:has(> .seat:nth-child(6)) .count-short {
+    display: inline;
+    white-space: nowrap;
+  }
+  .table-body.solo .seats:has(> .seat:nth-child(6)) .avatar {
+    --size: 36px !important;
+  }
+}
+/* 7 u 8 jugadores en celular: dos filas más bajas */
+@media (max-width: 600px) {
+  .seats:has(> .seat:nth-child(7)) {
+    row-gap: 12px;
+    padding-top: 14px;
+  }
+  .seats:has(> .seat:nth-child(7)) > .seat {
+    padding: 4px 3px 3px;
+    gap: 1px;
+  }
+  .seats:has(> .seat:nth-child(7)) .avatar {
+    --size: 28px !important;
+  }
+  .seats:has(> .seat:nth-child(7)) .name {
+    font-size: 0.68rem;
+  }
+}
+
+/* ================= Perfiles: tocar a un jugador abre su ficha ================= */
+.seat[role='button'],
+.player-row.clickable,
+.friend-row.clickable {
+  cursor: pointer;
+}
+.seat[role='button']:focus-visible,
+.player-row.clickable:focus-visible {
+  outline: 3px solid var(--lav);
+  outline-offset: 2px;
+}
+@media (hover: hover) {
+  .seat[role='button']:hover {
+    border-color: color-mix(in srgb, var(--lav) 70%, transparent);
+  }
+  .player-row.clickable:hover,
+  .friend-row.clickable:hover {
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--lav) 55%, transparent);
+  }
+}
+.profile-modal {
+  width: min(460px, 100%);
+  display: grid;
+  gap: 14px;
+}
+.pf-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding-right: 34px;
+}
+.pf-id {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.pf-id h2 {
+  margin: 0;
+  font-size: 1.45rem;
+  overflow-wrap: anywhere;
+}
+.pf-tag {
+  font-size: 0.85rem;
+  margin-left: 4px;
+  font-family: var(--font-body);
+}
+.pf-bio {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 16px;
+  background: var(--tint-lav);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.pf-bio.empty {
+  background: none;
+  padding: 0;
+  font-weight: 400;
+}
+.pf-style {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(72px, 1fr));
+  gap: 8px;
+}
+.pf-tile {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 2px;
+  padding: 10px 3px 8px;
+  border-radius: 16px;
+  background: var(--surface-2);
+  text-align: center;
+  line-height: 1.15;
+}
+.pf-tile b {
+  font-size: 0.8rem;
+  overflow-wrap: break-word;
+  hyphens: auto;
+  max-width: 100%;
+}
+.pf-tile small {
+  font-size: 0.72rem;
+}
+.pf-art {
+  display: grid;
+  place-items: center;
+  height: 64px;
+  margin-bottom: 4px;
+  --card-w: 44px;
+}
+.pf-art .card {
+  animation: none;
+}
+.pf-art .card .label {
+  display: none;
+}
+.pf-art > .sock {
+  width: 40px;
+  height: 60px;
+  object-fit: contain;
+}
+.pf-stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  text-align: center;
+}
+.pf-stats span {
+  display: grid;
+  padding: 8px 4px;
+  border-radius: 14px;
+  background: var(--surface-2);
+}
+.pf-stats b {
+  font-family: var(--font-title);
+  font-size: 1.2rem;
+}
+.pf-stats small {
+  font-size: 0.72rem;
+  color: var(--ink-soft);
+}
+.pf-actions {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  text-align: center;
+}
+.pf-actions p {
+  margin: 0;
+}
+.pf-note {
+  font-size: 0.85rem;
+}
+@media (max-width: 420px) {
+  .pf-head {
+    gap: 10px;
+  }
+  .pf-head .avatar {
+    --size: 64px !important;
+  }
+  .pf-stats {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+/* Mi cuenta: perfil público */
+.public-profile textarea {
+  width: 100%;
+  resize: vertical;
+  min-height: 60px;
+  font: inherit;
+}
+.pp-label {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-weight: 800;
+  margin: 10px 0 6px;
+}
+.fav-picker {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 4px 2px 8px;
+  scrollbar-width: thin;
+}
+.fav-picker button {
+  flex: none;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 2px;
+  width: 64px;
+  padding: 6px 2px;
+  border-radius: 14px;
+  border: 2px solid transparent;
+  background: var(--surface-2);
+  color: var(--ink);
+  cursor: pointer;
+  font: inherit;
+}
+.fav-picker button small {
+  font-size: 0.66rem;
+  line-height: 1.1;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fav-picker button.on {
+  border-color: var(--mint);
+  background: var(--tint-mint);
+}
+.fav-picker .none {
+  display: grid;
+  place-items: center;
+  height: 34px;
+  font-weight: 900;
+  color: var(--ink-soft);
+}
+.fav-picker .sock {
+  width: 34px;
+  height: 44px;
+  object-fit: contain;
 }

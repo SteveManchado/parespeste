@@ -24,6 +24,26 @@ interface Env {
   DEV_AUTH?: string;
 }
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+/** Comprueba una sesión de Supabase y devuelve el id de la cuenta (null si no es válida). */
+async function verifySession(env: Env, token: string): Promise<{ id: string; friends?: string[] } | null> {
+  if (env.DEV_AUTH === '1' && token.startsWith('dev:')) {
+    const [, id = '', fr = ''] = token.split(':');
+    return UUID_RE.test(id) ? { id, friends: fr ? fr.split(',') : [] } : null;
+  }
+  const { SUPABASE_URL: url, SUPABASE_KEY: key } = env;
+  if (!url || !key || !token || token.length > 4000) return null;
+  try {
+    const res = await fetch(`${url}/auth/v1/user`, { headers: { apikey: key, Authorization: `Bearer ${token}` } });
+    if (!res.ok) return null;
+    const u = (await res.json()) as { id?: string };
+    return u.id && UUID_RE.test(u.id) ? { id: u.id } : null;
+  } catch {
+    return null;
+  }
+}
+
 const GRACE_MS = 60_000;
 const HEARTBEAT_MS = 60_000;
 
@@ -134,8 +154,25 @@ export class Room extends Server<Env> {
     this.lastPhase = phase;
   }
 
+  /** Enlaza al jugador con su cuenta si trae una sesión válida (para ver su perfil y agregarlo). */
+  private linkAccount(pid: string, token: unknown) {
+    const p = this.game.member(pid);
+    if (!p) return;
+    if (typeof token !== 'string' || !token) {
+      p.account = null;
+      return;
+    }
+    void verifySession(this.env, token).then((who) => {
+      const now = this.game.member(pid);
+      const id = who?.id ?? null;
+      if (!now || now.account === id) return;
+      now.account = id;
+      this.update();
+    });
+  }
+
   onMessage(conn: Connection, raw: WSMessage) {
-    if (typeof raw !== 'string' || raw.length > 4000) return;
+    if (typeof raw !== 'string' || raw.length > 8000) return;
     let msg: ClientMsg;
     try {
       msg = JSON.parse(raw);
@@ -163,6 +200,7 @@ export class Room extends Server<Env> {
       const brandNew = isNew && g.s.phase === 'lobby' && !g.s.players.some((x) => !x.bot) && !g.s.spectators.length;
       if (brandNew) g.s.settings.isPublic = msg.pub === true;
       const p = g.join({ id: pid, name, avatar, cosmetics: cleanCosmetics(msg.cosmetics), layout });
+      this.linkAccount(pid, msg.token);
       if (isNew) {
         this.chatFrom.set(pid, this.chatSeq); // no ve lo que se habló antes de llegar
         this.system(`${p.name} llegó a la lavandería`);
@@ -443,7 +481,6 @@ type HubIn =
   | { t: 'dm'; to: string; text: string };
 
 const RANK: Record<HubStatus, number> = { online: 1, lobby: 2, playing: 3 };
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const MAX_TABS = 6;
 
 export class Hub extends Server<Env> {
@@ -478,21 +515,8 @@ export class Hub extends Server<Env> {
     return conns.length;
   }
 
-  private async verify(token: string): Promise<{ id: string; friends?: string[] } | null> {
-    if (this.env.DEV_AUTH === '1' && token.startsWith('dev:')) {
-      const [, id = '', fr = ''] = token.split(':');
-      return UUID_RE.test(id) ? { id, friends: fr ? fr.split(',') : [] } : null;
-    }
-    const { SUPABASE_URL: url, SUPABASE_KEY: key } = this.env;
-    if (!url || !key || !token || token.length > 4000) return null;
-    try {
-      const res = await fetch(`${url}/auth/v1/user`, { headers: { apikey: key, Authorization: `Bearer ${token}` } });
-      if (!res.ok) return null;
-      const u = (await res.json()) as { id?: string };
-      return u.id && UUID_RE.test(u.id) ? { id: u.id } : null;
-    } catch {
-      return null;
-    }
+  private verify(token: string) {
+    return verifySession(this.env, token);
   }
 
   /** Lee tus amigos de Supabase con TU sesión (las reglas RLS deciden qué se ve). */

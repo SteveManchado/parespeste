@@ -10,7 +10,7 @@ import { FRAME_ART, REACTION_ART, avatarArt, backKey, backStyle } from '@/lib/ar
 import { Sock, sockName } from './Sock';
 import { avatarEmoji, levelOf, useProfile } from '@/lib/profile';
 import { setSettings, useSettings } from '@/lib/settings';
-import { LANGS, resolveLang, useT } from '@/lib/i18n';
+import { LANGS, useLang, useT, type Lang } from '@/lib/i18n';
 import { useAuth } from '@/lib/auth';
 import { incomingCount, unreadTotal, useSocial } from '@/lib/social';
 
@@ -132,11 +132,10 @@ export function ThemeToggle() {
 
 /** Selector de idioma compacto. */
 export function LangPicker() {
-  const s = useSettings();
   const t = useT();
-  const cur = resolveLang(s.lang);
+  const cur = useLang();
   return (
-    <select className="lang-pick" aria-label={t('Idioma')} value={cur} onChange={(e) => setSettings({ lang: e.target.value as 'es' | 'en' | 'fr' })}>
+    <select className="lang-pick" aria-label={t('Idioma')} value={cur} onChange={(e) => setSettings({ lang: e.target.value as Lang })}>
       {LANGS.map((l) => (
         <option key={l.id} value={l.id}>
           {l.flag} {l.id.toUpperCase()}

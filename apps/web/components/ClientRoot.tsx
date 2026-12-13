@@ -5,6 +5,7 @@ import { useSettings } from '@/lib/settings';
 import { useT } from '@/lib/i18n';
 import { useAuth } from '@/lib/auth';
 import { SocialBoot } from './Social';
+import { ProfileHost } from './ProfileCard';
 
 export function ClientRoot({ children }: { children: React.ReactNode }) {
   const s = useSettings();
@@ -41,6 +42,7 @@ export function ClientRoot({ children }: { children: React.ReactNode }) {
     <>
       {children}
       <SocialBoot />
+      <ProfileHost />
     </>
   );
 }

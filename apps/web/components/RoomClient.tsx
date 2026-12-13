@@ -27,6 +27,7 @@ import { useStreamHost, type StreamCtl } from '@/lib/streamHand';
 import { flipOrientation, useTouchDevice } from '@/lib/orientation';
 import { setWhere } from '@/lib/social';
 import { InviteFriendsButton } from './Social';
+import { openProfile } from './ProfileCard';
 import { avatarEmoji, claimReward, equip, equippedKey, rewardFor, useProfile, owns, type Reward } from '@/lib/profile';
 import { getItem, itemsOf } from '@/lib/cosmetics';
 import { useAuth } from '@/lib/auth';
@@ -528,7 +529,13 @@ function LobbyView({
               {view.players.map((p) => {
                 const ready = p.bot || p.id === view.hostId || p.lobbyReady;
                 return (
-                  <div className={`player-row ${ready ? 'is-ready' : ''}`} key={p.id} style={{ position: 'relative' }}>
+                  <div
+                    className={`player-row clickable ${ready ? 'is-ready' : ''}`}
+                    key={p.id}
+                    style={{ position: 'relative' }}
+                    title={t('Ver perfil de {name}', { name: p.name })}
+                    onClick={(e) => !(e.target as HTMLElement).closest('button') && showProfile(p, view.you)}
+                  >
                     <Avatar emoji={p.avatar} frame={p.cosmetics.frame} size={40} />
                     <div className="grow">
                       {p.name} {p.id === view.you && <span className="muted">{t('(tú)')}</span>}
@@ -697,6 +704,19 @@ function LobbyView({
 }
 
 // ======================================================================
+/** Datos para abrir la ficha de perfil de un jugador de la sala. */
+const showProfile = (p: PublicPlayer, you: string) =>
+  openProfile({
+    name: p.name,
+    avatar: p.avatar,
+    frame: p.cosmetics.frame,
+    back: p.cosmetics.back,
+    peste: p.cosmetics.peste,
+    account: p.account,
+    bot: p.bot,
+    you: p.id === you,
+  });
+
 // La mesa de juego
 
 function GameView({
@@ -1085,7 +1105,15 @@ function Seat({
   const isV = view.victimId === p.id;
   const cls = ['seat', isR ? 'robber' : '', isV ? 'victim' : '', p.out ? 'out' : '', p.id === view.you ? 'me' : ''].join(' ');
   return (
-    <div className={cls} style={{ ['--arc' as string]: arc.toFixed(3) }}>
+    <div
+      className={cls}
+      style={{ ['--arc' as string]: arc.toFixed(3) }}
+      role="button"
+      tabIndex={0}
+      title={t('Ver perfil de {name}', { name: p.name })}
+      onClick={() => showProfile(p, view.you)}
+      onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), showProfile(p, view.you))}
+    >
       {view.phase === 'turn' && isR && <span className="role">{t('🫳 Roba')}</span>}
       {view.phase === 'turn' && isV && <span className="role">{t('😬 Le roban')}</span>}
       {view.phase === 'prep' && p.ready && <span className="role">{t('✓ Listo')}</span>}

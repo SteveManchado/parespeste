@@ -11,7 +11,7 @@ Por defecto salen con texto genérico y como «Supabase Auth». Para que se vean
 | **Reset password** | `🔑 Tu nueva contraseña de ParesPeste` | `recuperar-contrasena.html` |
 
 Copia el archivo entero en «Message body» (pestaña Source) y guarda.
-El idioma (español, inglés o francés) sale del idioma del juego al registrarse (`lang` en los
+El idioma (español, inglés, portugués, francés, italiano o alemán) sale del idioma del juego al registrarse (`lang` en los
 datos de la cuenta); si no hay, va en español.
 
 ## 2. Remitente propio (Authentication › Emails › SMTP Settings)

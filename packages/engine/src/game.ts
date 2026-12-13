@@ -102,6 +102,8 @@ export interface PlayerInfo {
   cosmetics: Cosmetics;
   bot?: boolean;
   layout?: Layout;
+  /** Cuenta del jugador (id de Supabase), solo si el servidor comprobó su sesión. */
+  account?: string | null;
 }
 
 export interface PlayerState extends PlayerInfo {
@@ -219,6 +221,8 @@ export interface PublicPlayer {
   pausesLeft: number;
   games: number;
   losses: number;
+  /** Cuenta verificada del jugador (para ver su perfil y agregarlo); null = invitado o bot. */
+  account: string | null;
 }
 
 export interface PublicView {
@@ -1152,6 +1156,7 @@ export class Game {
         pausesLeft: p.pausesLeft,
         games: p.games,
         losses: p.losses,
+        account: p.bot ? null : (p.account ?? null),
       })),
       spectators: s.spectators.map((p) => ({ id: p.id, name: p.name, avatar: p.avatar })),
       hand: me ? me.hand : [],

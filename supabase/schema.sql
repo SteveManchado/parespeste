@@ -233,3 +233,44 @@ grant execute on function public.find_players(text) to authenticated;
 grant execute on function public.friend_request(uuid) to authenticated;
 grant execute on function public.friend_accept(uuid) to authenticated;
 grant execute on function public.friend_remove(uuid) to authenticated;
+
+-- =====================================================================
+-- Perfil público: lo que ven los demás al tocar tu nombre en la mesa, en la sala o en tus amigos.
+-- Solo devuelve nombre, etiqueta, nivel, cosméticos equipados, estadísticas de juego,
+-- tu «sobre mí» (máx. 140 letras) y tu calcetín favorito. Nunca el correo ni las compras.
+-- state: null | 'friend' | 'incoming' | 'outgoing' (tu relación con esa persona).
+-- =====================================================================
+create or replace function public.public_profile(uid uuid)
+returns table (
+  id uuid, username text, tag text, avatar text, frame text, back text, peste text,
+  xp integer, games integer, pairs integer, firsts integer, pestes integer,
+  bio text, fav text, since timestamptz, state text, me boolean
+)
+language sql stable security definer set search_path = public
+as $$
+  select
+    p.id,
+    coalesce(nullif(p.username, ''), p.data->>'name', 'Jugador'),
+    public.friend_tag(p.id),
+    p.data->'equipped'->>'avatar',
+    p.data->'equipped'->>'frame',
+    p.data->'equipped'->>'back',
+    p.data->'equipped'->>'peste',
+    coalesce((p.data->>'xp')::int, 0),
+    coalesce((p.data->'stats'->>'games')::int, 0),
+    coalesce((p.data->'stats'->>'pairs')::int, 0),
+    coalesce((p.data->'stats'->>'firsts')::int, 0),
+    coalesce((p.data->'stats'->>'pestes')::int, 0),
+    nullif(left(trim(regexp_replace(coalesce(p.data->>'bio', ''), '[[:cntrl:]]+', ' ', 'g')), 140), ''),
+    left(p.data->>'fav', 24),
+    (select u.created_at from auth.users u where u.id = p.id),
+    (select case when f.accepted then 'friend' when f.a = auth.uid() then 'outgoing' else 'incoming' end
+       from public.friendships f
+      where (f.a = auth.uid() and f.b = p.id) or (f.a = p.id and f.b = auth.uid())),
+    p.id = auth.uid()
+  from public.profiles p
+  where auth.uid() is not null and p.id = uid;
+$$;
+
+revoke all on function public.public_profile(uuid) from public;
+grant execute on function public.public_profile(uuid) to authenticated;
