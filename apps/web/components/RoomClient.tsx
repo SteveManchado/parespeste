@@ -1151,8 +1151,16 @@ function ReactionDock({ send, withChat }: { send: Send; withChat: boolean }) {
   const profile = useProfile();
   const t = useT();
   const [open, setOpen] = useState(false);
+  // el servidor acepta una reacción cada 1,2 s: mientras tanto el panel se ve en pausa
+  const [cool, setCool] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const pack = getItem('emotes:peste-total');
+  const react = (e: string) => {
+    if (cool) return;
+    send({ t: 'emote', emote: e });
+    setCool(true);
+    setTimeout(() => setCool(false), 1250);
+  };
   const premium = profile && pack && owns(profile, pack) ? PREMIUM_EMOTES : [];
 
   // se cierra al tocar fuera o con Esc; mientras está abierto se pueden mandar varias
@@ -1173,9 +1181,9 @@ function ReactionDock({ send, withChat }: { send: Send; withChat: boolean }) {
   return (
     <div ref={box} className={`react-dock ${withChat ? '' : 'solo'}`}>
       {open && (
-        <div className="react-pop" role="menu" aria-label={t('Reacciones')}>
+        <div className={`react-pop ${cool ? 'cool' : ''}`} role="menu" aria-label={t('Reacciones')}>
           {[...EMOTES, ...premium].map((e) => (
-            <button key={e} type="button" role="menuitem" onClick={() => send({ t: 'emote', emote: e })} aria-label={t('Reacción {e}', { e })}>
+            <button key={e} type="button" role="menuitem" aria-disabled={cool} onClick={() => react(e)} aria-label={t('Reacción {e}', { e })}>
               <Emote e={e} />
             </button>
           ))}

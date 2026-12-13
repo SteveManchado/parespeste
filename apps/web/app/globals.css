@@ -4993,3 +4993,24 @@ body:has(.react-pop) .chat-pops {
     font-size: 1.2rem;
   }
 }
+
+/* Con «reducir animaciones» (Windows/macOS o el ajuste del juego) la animación de las
+   reacciones terminaba al instante en su último fotograma, invisible: ahora se quedan
+   quietas y visibles hasta que se quitan (2 s). */
+@media (prefers-reduced-motion: reduce) {
+  .emote-bubble {
+    animation: none !important;
+    opacity: 1;
+    transform: none;
+  }
+}
+.reduced .emote-bubble {
+  animation: none !important;
+  opacity: 1;
+  transform: none;
+}
+.react-pop.cool button {
+  opacity: 0.45;
+  cursor: wait;
+  transform: none;
+}
