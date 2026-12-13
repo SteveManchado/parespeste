@@ -559,6 +559,10 @@ export default function Tienda() {
             );
           })}
         </div>
+        <p className="muted small" style={{ marginTop: 14 }}>
+          {t('Pagos únicos, sin suscripción. Precios en dólares con impuestos incluidos; el pago lo procesa Paddle.com, nuestro revendedor.')}{' '}
+          <Link href="/reembolsos">{t('Reembolso en 14 días')}</Link> · <Link href="/terminos">{t('Términos')}</Link>
+        </p>
       </main>
       <Footer />
     </>

@@ -219,6 +219,7 @@ export function Footer() {
       <Link href="/reglas">{t('Cómo jugar')}</Link>
       <Link href="/privacidad">{t('Privacidad')}</Link>
       <Link href="/terminos">{t('Términos')}</Link>
+      <Link href="/reembolsos">{t('Reembolsos')}</Link>
       <Link href="/contacto">{t('Contacto')}</Link>
       <ConsentLink />
     </footer>
