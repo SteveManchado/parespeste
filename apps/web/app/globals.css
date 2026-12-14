@@ -7284,3 +7284,133 @@ body:has(.react-pop) .chat-pops {
   flex-wrap: wrap;
   gap: 6px;
 }
+
+/* ---------- radio (presiona y habla) ---------- */
+/* encima del botón de reacciones, en la misma columna */
+.radio-dock {
+  --fab: 56px;
+  --edge: 16px;
+  --gap: 10px;
+  position: fixed;
+  right: calc(var(--edge) + var(--fab) + var(--gap));
+  bottom: calc(var(--edge) + var(--fab) + var(--gap) + env(safe-area-inset-bottom));
+  z-index: 54;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+.radio-dock.solo {
+  right: var(--edge);
+}
+.radio-fab {
+  width: var(--fab);
+  height: var(--fab);
+  border-radius: 50%;
+  border: 3px solid var(--surface);
+  background: var(--mint);
+  font-size: 1.45rem;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  box-shadow: 0 8px 20px rgba(59, 47, 74, 0.28);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  transition: transform 0.15s;
+}
+.radio-fab:hover {
+  transform: scale(1.06);
+}
+.radio-fab.asking {
+  opacity: 0.75;
+}
+.radio-fab.rec {
+  background: var(--coral);
+  transform: scale(1.12);
+  animation: radio-pulse 1s ease-in-out infinite;
+}
+.radio-fab.sending {
+  opacity: 0.6;
+}
+.radio-left {
+  font-weight: 900;
+  font-size: 1.2rem;
+  color: #fff;
+}
+@keyframes radio-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(255, 122, 107, 0.55), 0 8px 20px rgba(59, 47, 74, 0.28);
+  }
+  50% {
+    box-shadow: 0 0 0 12px rgba(255, 122, 107, 0), 0 8px 20px rgba(59, 47, 74, 0.28);
+  }
+}
+.radio-ear {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 2px solid var(--surface);
+  background: var(--paper, #fff);
+  font-size: 1rem;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(59, 47, 74, 0.22);
+}
+.radio-ear.off {
+  opacity: 0.7;
+}
+/* quién habla: arriba, en el centro */
+.radio-air {
+  position: fixed;
+  top: calc(64px + env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 6px 18px rgba(59, 47, 74, 0.25);
+  font-size: 0.95rem;
+  pointer-events: none;
+}
+.radio-bars {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 14px;
+}
+.radio-bars i {
+  width: 3px;
+  background: var(--mint-d);
+  border-radius: 2px;
+  animation: radio-bar 0.8s ease-in-out infinite;
+}
+.radio-bars i:nth-child(2) {
+  animation-delay: 0.2s;
+}
+.radio-bars i:nth-child(3) {
+  animation-delay: 0.4s;
+}
+@keyframes radio-bar {
+  0%,
+  100% {
+    height: 4px;
+  }
+  50% {
+    height: 14px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .radio-fab.rec,
+  .radio-bars i {
+    animation: none;
+  }
+}

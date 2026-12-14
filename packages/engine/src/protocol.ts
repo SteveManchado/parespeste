@@ -29,6 +29,8 @@ export type ClientMsg =
   | { t: 'arrange'; pos: Record<string, [number, number]> }
   | { t: 'chat'; text: string }
   | { t: 'emote'; emote: string }
+  /** Radio: un mensaje de voz ya grabado (audio en base64, como mucho RADIO_MAX_MS). */
+  | { t: 'radio'; audio: string; mime: string; ms: number }
   | { t: 'leave' }
   /** Reporte de fallo: el servidor guarda la partida completa con este id (el jugador no la ve). */
   | { t: 'bugReport'; id: string };
@@ -48,6 +50,7 @@ export type ServerMsg =
   | { t: 'chat'; msgs: ChatMsg[] }
   | { t: 'error'; error: string; warn?: boolean }
   | { t: 'emote'; from: string; emote: string }
+  | { t: 'radio'; from: string; audio: string; mime: string; ms: number }
   | { t: 'peek'; room: RoomPeek }
   | { t: 'joinError'; error: string }
   /** Tu cuenta entró a esta sala desde otro dispositivo: ese ocupa tu lugar y este queda fuera. */
@@ -64,6 +67,11 @@ export interface RoomPeek {
   /** Se puede entrar solo a mirar. */
   spectate?: boolean;
 }
+
+/** Radio: duración máxima de un mensaje de voz y tamaño máximo (en caracteres base64). */
+export const RADIO_MAX_MS = 10_000;
+export const RADIO_MAX_B64 = 240_000;
+export const RADIO_MIMES = ['audio/webm', 'audio/ogg', 'audio/mp4', 'audio/aac', 'audio/mpeg'];
 
 export const EMOTES = ['😂', '🤢', '😱', '😏', '🧦', '👏', '😭', '🔥', '🪰', '💞'];
 /** Emotes que se desbloquean en la tienda (pack "Peste Total"). */

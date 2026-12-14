@@ -1,6 +1,9 @@
 import { Server, getServerByName, routePartykitRequest, type Connection, type WSMessage } from 'partyserver';
 import {
   ALL_EMOTES,
+  RADIO_MAX_B64,
+  RADIO_MAX_MS,
+  RADIO_MIMES,
   Game,
   LAYOUTS,
   type Layout,
@@ -304,7 +307,11 @@ export class Room extends Server<Env> {
     const layout = LAYOUTS.includes(msg.layout as Layout) ? (msg.layout as Layout) : undefined;
     // Sala recién creada: es pública solo si se creó con «Jugar rápido». «Crear sala privada» la deja privada.
     const brandNew = isNew && g.s.phase === 'lobby' && !g.s.players.some((x) => !x.bot) && !g.s.spectators.length;
-    if (brandNew) g.s.settings.isPublic = msg.pub === true;
+    if (brandNew) {
+      g.s.settings.isPublic = msg.pub === true;
+      // radio: encendida en salas privadas (amigos); apagada en las públicas (desconocidos)
+      g.s.settings.radio = msg.pub !== true;
+    }
     const p = g.join({ id: pid, name, avatar, cosmetics: cleanCosmetics(msg.cosmetics), layout, watch: isNew && msg.watch === true });
     // enlazada a su cuenta (para ver su perfil y agregarlo)
     p.account = account;
@@ -317,7 +324,8 @@ export class Room extends Server<Env> {
   }
 
   onMessage(conn: Connection, raw: WSMessage) {
-    if (typeof raw !== 'string' || raw.length > 8000) return;
+    // los mensajes de radio traen audio: son los únicos que pueden ser grandes
+    if (typeof raw !== 'string' || raw.length > (raw.startsWith('{"t":"radio"') ? RADIO_MAX_B64 + 400 : 8000)) return;
     let msg: ClientMsg;
     try {
       msg = JSON.parse(raw);
@@ -441,6 +449,24 @@ export class Room extends Server<Env> {
         if (Date.now() - last < 1200) return;
         this.lastChat.set(`e:${pid}`, Date.now());
         this.sendAll({ t: 'emote', from: pid, emote: msg.emote });
+        return;
+      }
+      case 'radio': {
+        // solo quien juega (no los que miran), con la radio encendida y un mensaje a la vez
+        if (!g.s.settings.radio || me.bot || !g.player(pid)) return;
+        const ms = Math.round(Number(msg.ms));
+        const mime = String(msg.mime ?? '').split(';')[0].trim();
+        if (typeof msg.audio !== 'string' || !msg.audio || msg.audio.length > RADIO_MAX_B64) return;
+        if (!/^[A-Za-z0-9+/=]+$/.test(msg.audio) || !RADIO_MIMES.includes(mime) || !(ms > 0)) return;
+        const until = this.lastChat.get(`r:${pid}`) ?? 0;
+        if (Date.now() < until) return;
+        const dur = Math.min(ms, RADIO_MAX_MS);
+        this.lastChat.set(`r:${pid}`, Date.now() + dur + 300);
+        const out = JSON.stringify({ t: 'radio', from: pid, audio: msg.audio, mime, ms: dur } satisfies ServerMsg);
+        for (const c of this.getConnections()) {
+          const cp = this.pids.get(c.id);
+          if (cp && cp !== pid && g.member(cp)) c.send(out);
+        }
         return;
       }
       case 'sit':

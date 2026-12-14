@@ -34,6 +34,7 @@ import { backKey, backStyle } from '@/lib/art';
 import { setSettings, useSettings } from '@/lib/settings';
 import { buzz, sfx } from '@/lib/sound';
 import { hush, say } from '@/lib/voice';
+import { hushRadio, radioSupported, setRadioFilter, useOnAir, useRadioRecorder } from '@/lib/radio';
 import { Rich, trServer, useT, type T } from '@/lib/i18n';
 import { burst, confetti, flyPair, pulse } from '@/lib/fx';
 import { AdSlot, Avatar, AvatarInline, CardBack, Emote, LangPicker, RotateButton, Seg, Switch, ThemeToggle } from './bits';
@@ -509,6 +510,14 @@ export function RoomClient({ code }: { code: string }) {
 
       {settings.chatOn && <ChatDock chat={chat} send={send} view={view} paused={!!view.pause && inGame} />}
       <ReactionDock send={send} withChat={settings.chatOn && !(view.pause && inGame)} />
+      <RadioDock
+        code={code}
+        view={view}
+        send={send}
+        muted={muted}
+        withChat={settings.chatOn && !(view.pause && inGame)}
+        onDenied={() => toast(t('Sin permiso para el micrófono. Actívalo en el navegador para usar la radio'), undefined, 4500)}
+      />
 
       {view.startAt !== null && !inGame && <Countdown view={view} send={send} serverNow={room.serverNow} />}
       {view.pause && inGame && <PauseOverlay view={view} send={send} serverNow={room.serverNow} chat={settings.chatOn ? chat : null} />}
@@ -908,6 +917,13 @@ function LobbyView({
                 <small>{s.isPublic ? t('Aparece en la lista de la portada') : t('Solo entra quien tenga el código')}</small>
               </label>
               <Switch label={t('Sala pública')} on={s.isPublic} onChange={(v) => isHost && send({ t: 'settings', patch: { isPublic: v } })} />
+            </div>
+            <div className="setting-row">
+              <label>
+                {t('📻 Radio')}
+                <small>{s.radio ? t('Mantén pulsado 🎙️ para mandar un mensaje de voz') : t('Sin mensajes de voz')}</small>
+              </label>
+              <Switch label={t('📻 Radio')} on={!!s.radio} onChange={(v) => isHost && send({ t: 'settings', patch: { radio: v } })} />
             </div>
             <div className="setting-row">
               <label>
@@ -1662,6 +1678,137 @@ function ReactionDock({ send, withChat }: { send: Send; withChat: boolean }) {
         {open ? '✕' : '😄'}
       </button>
     </div>
+  );
+}
+
+// ======================================================================
+// Radio (presiona y habla)
+
+function RadioDock({
+  code,
+  view,
+  send,
+  muted,
+  withChat,
+  onDenied,
+}: {
+  code: string;
+  view: PublicView;
+  send: Send;
+  muted: string[];
+  withChat: boolean;
+  onDenied: () => void;
+}) {
+  const t = useT();
+  const on = !!view.settings.radio;
+  const iPlay = view.players.some((p) => p.id === view.you && !p.left);
+  // escuchar o no: solo para ti y solo en esta sala
+  const offKey = `pp_radio_off_${code}`;
+  const [deaf, setDeaf] = useState(false);
+  useEffect(() => setDeaf(sessionStorage.getItem(offKey) === '1'), [offKey]);
+  const toggleDeaf = () => {
+    const v = !deaf;
+    setDeaf(v);
+    sessionStorage.setItem(offKey, v ? '1' : '0');
+  };
+
+  useEffect(() => {
+    setRadioFilter((from) => on && !deaf && !muted.includes(from));
+    if (!on || deaf) hushRadio();
+  }, [on, deaf, muted]);
+  useEffect(() => () => hushRadio(), []);
+
+  const { state, startedAt, start, stop } = useRadioRecorder(send, onDenied);
+  const canTalk = on && iPlay && radioSupported();
+  useEffect(() => {
+    if (!canTalk) stop();
+  }, [canTalk, stop]);
+
+  // en el computador: mantener la barra espaciadora (si no estás escribiendo)
+  useEffect(() => {
+    if (!canTalk) return;
+    const typing = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement | null;
+      return !!el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable);
+    };
+    const down = (e: KeyboardEvent) => {
+      if (e.code !== 'Space' || e.repeat || typing(e)) return;
+      e.preventDefault();
+      void start();
+    };
+    const up = (e: KeyboardEvent) => {
+      if (e.code !== 'Space' || typing(e)) return;
+      e.preventDefault();
+      stop();
+    };
+    window.addEventListener('keydown', down);
+    window.addEventListener('keyup', up);
+    window.addEventListener('blur', stop);
+    return () => {
+      window.removeEventListener('keydown', down);
+      window.removeEventListener('keyup', up);
+      window.removeEventListener('blur', stop);
+    };
+  }, [canTalk, start, stop]);
+
+  // segundos que quedan mientras grabas
+  const [now, setNow] = useState(0);
+  useEffect(() => {
+    if (state !== 'rec') return;
+    const id = setInterval(() => setNow(Date.now()), 200);
+    return () => clearInterval(id);
+  }, [state]);
+  const left = state === 'rec' ? Math.max(0, Math.ceil((10_000 - (now - startedAt)) / 1000)) : 0;
+
+  const airId = useOnAir();
+  const who = airId ? [...view.players, ...view.spectators].find((p) => p.id === airId) : null;
+
+  if (!on) return null;
+  const label =
+    state === 'rec' ? t('Suelta para enviar') : state === 'asking' ? t('Abriendo el micrófono…') : t('Mantén pulsado para hablar');
+  return (
+    <>
+      {who && (
+        <div className="radio-air" role="status">
+          <span className="radio-bars" aria-hidden>
+            <i />
+            <i />
+            <i />
+          </span>
+          📻 {who.avatar} <b>{who.name}</b>
+        </div>
+      )}
+      <div className={`radio-dock ${withChat ? '' : 'solo'}`}>
+        <button
+          type="button"
+          className={`radio-ear ${deaf ? 'off' : ''}`}
+          onClick={toggleDeaf}
+          title={deaf ? t('Escuchar la radio') : t('Silenciar la radio')}
+          aria-label={deaf ? t('Escuchar la radio') : t('Silenciar la radio')}
+          aria-pressed={deaf}
+        >
+          {deaf ? '🔇' : '📻'}
+        </button>
+        {canTalk && (
+          <button
+            type="button"
+            className={`radio-fab ${state}`}
+            title={label}
+            aria-label={label}
+            onPointerDown={(e) => {
+              e.preventDefault();
+              (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
+              void start();
+            }}
+            onPointerUp={stop}
+            onPointerCancel={stop}
+            onContextMenu={(e) => e.preventDefault()}
+          >
+            {state === 'rec' ? <span className="radio-left">{left}</span> : '🎙️'}
+          </button>
+        )}
+      </div>
+    </>
   );
 }
 

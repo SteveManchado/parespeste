@@ -1175,4 +1175,13 @@ export const DE: Record<string, string> = {
   "Entras de espectador: si luego quieres jugar, pulsa «Quiero jugar»": "Du kommst als Zuschauer: Wenn du später spielen willst, tippe auf „Ich will mitspielen“",
   "🧦 {n} personas registradas": "🧦 {n} registrierte Personen",
   "{n} en el ranking": "{n} in der Rangliste",
+  "Sin permiso para el micrófono. Actívalo en el navegador para usar la radio": "Kein Zugriff aufs Mikrofon. Erlaube ihn im Browser, um das Funkgerät zu nutzen",
+  "📻 Radio": "📻 Funk",
+  "Mantén pulsado 🎙️ para mandar un mensaje de voz": "Halte 🎙️ gedrückt, um eine Sprachnachricht zu senden",
+  "Sin mensajes de voz": "Keine Sprachnachrichten",
+  "Suelta para enviar": "Loslassen zum Senden",
+  "Abriendo el micrófono…": "Mikrofon wird geöffnet…",
+  "Mantén pulsado para hablar": "Gedrückt halten zum Sprechen",
+  "Escuchar la radio": "Funk anhören",
+  "Silenciar la radio": "Funk stummschalten",
 };

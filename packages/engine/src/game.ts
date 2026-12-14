@@ -43,6 +43,8 @@ export interface Settings {
   randomSeats?: boolean;
   /** Se puede entrar solo a mirar (y, si la sala es pública, la partida en curso sale en la portada). */
   spectate?: boolean;
+  /** Radio (presiona y habla): mensajes de voz cortos entre los jugadores. */
+  radio?: boolean;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -55,6 +57,7 @@ export const DEFAULT_SETTINGS: Settings = {
   pauseSeconds: 120,
   randomSeats: false,
   spectate: true,
+  radio: true,
 };
 
 export const TURN_OPTIONS = [15, 20, 30, 45, 60];
@@ -490,6 +493,7 @@ export class Game {
     if (patch.pairs !== undefined && PAIR_OPTIONS.includes(patch.pairs)) st.pairs = patch.pairs;
     if (patch.pauseSeconds !== undefined && PAUSE_OPTIONS.includes(patch.pauseSeconds)) st.pauseSeconds = patch.pauseSeconds;
     if (patch.randomSeats !== undefined) st.randomSeats = !!patch.randomSeats;
+    if (patch.radio !== undefined) st.radio = !!patch.radio;
     if (patch.spectate !== undefined) {
       st.spectate = !!patch.spectate;
       // sin espectadores, los que solo miraban pasan a esperar su lugar como cualquiera

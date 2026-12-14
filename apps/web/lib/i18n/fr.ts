@@ -1175,4 +1175,13 @@ export const FR: Record<string, string> = {
   "Entras de espectador: si luego quieres jugar, pulsa «Quiero jugar»": "Tu entres en spectateur : si tu veux jouer ensuite, appuie sur « Je veux jouer »",
   "🧦 {n} personas registradas": "🧦 {n} personnes inscrites",
   "{n} en el ranking": "{n} au classement",
+  "Sin permiso para el micrófono. Actívalo en el navegador para usar la radio": "Pas d’accès au micro. Autorise-le dans le navigateur pour utiliser la radio",
+  "📻 Radio": "📻 Radio",
+  "Mantén pulsado 🎙️ para mandar un mensaje de voz": "Maintiens 🎙️ pour envoyer un message vocal",
+  "Sin mensajes de voz": "Pas de messages vocaux",
+  "Suelta para enviar": "Relâche pour envoyer",
+  "Abriendo el micrófono…": "Ouverture du micro…",
+  "Mantén pulsado para hablar": "Maintiens pour parler",
+  "Escuchar la radio": "Écouter la radio",
+  "Silenciar la radio": "Couper la radio",
 };

@@ -530,3 +530,14 @@ describe('espectadores', () => {
     expect(g.s.players.some((p) => p.id === 'w')).toBe(true);
   });
 });
+
+describe('radio', () => {
+  it('el anfitrión la enciende y la apaga', () => {
+    const { g } = setup(2);
+    expect(g.updateSettings('p0', { radio: false }).ok).toBe(true);
+    expect(g.s.settings.radio).toBe(false);
+    expect(g.updateSettings('p1', { radio: true }).ok).toBe(false);
+    g.updateSettings('p0', { radio: true });
+    expect(g.viewFor('p1').settings.radio).toBe(true);
+  });
+});

@@ -1175,4 +1175,13 @@ export const PT: Record<string, string> = {
   "Entras de espectador: si luego quieres jugar, pulsa «Quiero jugar»": "Você entra como espectador: se depois quiser jogar, toque em «Quero jogar»",
   "🧦 {n} personas registradas": "🧦 {n} pessoas cadastradas",
   "{n} en el ranking": "{n} no ranking",
+  "Sin permiso para el micrófono. Actívalo en el navegador para usar la radio": "Sem permissão para o microfone. Ative no navegador para usar o rádio",
+  "📻 Radio": "📻 Rádio",
+  "Mantén pulsado 🎙️ para mandar un mensaje de voz": "Segure 🎙️ para mandar uma mensagem de voz",
+  "Sin mensajes de voz": "Sem mensagens de voz",
+  "Suelta para enviar": "Solte para enviar",
+  "Abriendo el micrófono…": "Abrindo o microfone…",
+  "Mantén pulsado para hablar": "Segure para falar",
+  "Escuchar la radio": "Ouvir o rádio",
+  "Silenciar la radio": "Silenciar o rádio",
 };
