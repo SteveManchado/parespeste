@@ -4532,8 +4532,11 @@ a,
   gap: 6px;
   max-height: 560px;
   overflow-y: auto;
+  overflow-x: hidden;
 }
 .rank-row {
+  /* en la lista completa (con alto máximo) las filas no se aplastan: se desliza la lista */
+  flex: none;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -4553,6 +4556,27 @@ a,
   width: 30px;
   text-align: center;
   font: 700 1.05rem var(--font-title);
+}
+.rank-who {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: none;
+  border: 0;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+.rank-who.open {
+  cursor: pointer;
+  border-radius: 10px;
+}
+.rank-who.open:hover .rank-name {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
 }
 .rank-name {
   flex: 1;
@@ -6909,4 +6933,52 @@ body:has(.react-pop) .chat-pops {
 .tuto-card > .row {
   flex-wrap: nowrap;
   gap: 8px;
+}
+
+/* ================= Tiras que se deslizan de lado =================
+   Nunca se deslizan también hacia abajo (un botón que late o una etiqueta no deben abrir
+   un segundo scroll que las haga más altas), y el borde que tiene más contenido se
+   desvanece (clases que pone lib/scrollHints.ts) para que se note que hay más. */
+.layout-picker,
+.emote-bar,
+.shop-tabs,
+.shop-toolbar .selects,
+.shop-toolbar .chips,
+.look-pick,
+.fav-picker,
+.my-area .actions {
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  /* sin barra (en Windows ocupa alto propio y hace la tira más alta): el borde desvanecido avisa que hay más */
+  scrollbar-width: none;
+}
+.layout-picker::-webkit-scrollbar,
+.emote-bar::-webkit-scrollbar,
+.shop-tabs::-webkit-scrollbar,
+.shop-toolbar .selects::-webkit-scrollbar,
+.shop-toolbar .chips::-webkit-scrollbar,
+.look-pick::-webkit-scrollbar,
+.fav-picker::-webkit-scrollbar,
+.my-area .actions::-webkit-scrollbar {
+  display: none;
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  /* margen para la sombra de los botones: con overflow-y oculto no se corta */
+  .table-body.solo .my-area .actions,
+  .table-body.solo .layout-picker {
+    padding-top: 3px;
+    padding-bottom: 4px;
+  }
+}
+.x-more-r {
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent);
+}
+.x-more-l {
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 36px);
+  mask-image: linear-gradient(to right, transparent, #000 36px);
+}
+.x-more-l.x-more-r {
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 36px, #000 calc(100% - 36px), transparent);
+  mask-image: linear-gradient(to right, transparent, #000 36px, #000 calc(100% - 36px), transparent);
 }

@@ -1122,4 +1122,9 @@ export const IT: Record<string, string> = {
   "Asientos al azar": "Posti a caso",
   "Se sortean en cada ronda": "Sorteggiati a ogni round",
   "El anfitrión decide quién va al lado de quién": "L'host decide chi siede accanto a chi",
+  "Salir del tutorial": "Esci dal tutorial",
+  "✕ Salir": "✕ Esci",
+  "Perfil abierto": "Profilo aperto",
+  "En el ranking pueden tocar tu ícono para ver tu ficha y enviarte solicitud de amistad": "Nella classifica possono toccare la tua icona per vedere la tua scheda e mandarti una richiesta di amicizia",
+  "Actívalo para que en el ranking puedan ver tu ficha y agregarte": "Attivalo perché dalla classifica possano vedere la tua scheda e aggiungerti",
 };

@@ -244,10 +244,13 @@ export function Tutorial() {
       </div>
       <div className="panel tuto-card">
         <div className="row between" style={{ alignItems: 'flex-start' }}>
-          <h2 style={{ margin: 0 }}>{t(s.title)}</h2>
+          <h2 style={{ margin: 0, flex: 1 }}>{t(s.title)}</h2>
           <button className="icon-btn" title={t('Escuchar')} aria-label={t('Escuchar')} onClick={() => say(t(s.text), { urgent: true, force: true })}>
             🔊
           </button>
+          <Link href="/" className="icon-btn" title={t('Salir del tutorial')} aria-label={t('Salir del tutorial')}>
+            ✕
+          </Link>
         </div>
         <p className="tuto-text">
           <Rich text={t(s.text)} />
@@ -353,9 +356,15 @@ export function Tutorial() {
           </div>
         ) : (
           <div className="row between tuto-nav">
-            <button className="btn ghost" onClick={() => enter(step - 1)} disabled={step === 0}>
-              {t('← Atrás')}
-            </button>
+            {step === 0 ? (
+              <Link className="btn ghost" href="/">
+                {t('✕ Salir')}
+              </Link>
+            ) : (
+              <button className="btn ghost" onClick={() => enter(step - 1)}>
+                {t('← Atrás')}
+              </button>
+            )}
             <button className={`btn ${done ? 'pulse' : ''}`} onClick={() => enter(step + 1)} disabled={!done}>
               {step === 0 ? t('¡Empezar!') : t('Siguiente →')}
             </button>

@@ -371,3 +371,71 @@ describe('asientos', () => {
     expect(ids(b.g)).not.toEqual(['p0', 'p1', 'p2', 'p3', 'p4', 'p5']);
   });
 });
+
+describe('derrota segura: no se espera a que la acepte', () => {
+  const peste = (id: string) => ({ id, kind: PESTE_ID });
+  const sock = (id: string, kind = 'dino') => ({ id, kind });
+
+  function inTurn(n: number, seed = 3) {
+    const { g, advance } = setup(n, seed);
+    g.start('p0');
+    g.s.players.forEach((p) => g.ready(p.id, true));
+    advance(DICE_MS * 8);
+    expect(g.s.phase).toBe('turn');
+    return g;
+  }
+
+  it('si le robas su último calcetín al único rival y te quedas con La Peste, la ronda termina ya', () => {
+    const g = inTurn(3);
+    const r = g.player(g.s.robberId)!;
+    const v = g.player(g.s.victimId)!;
+    // el tercero ya salió; el ladrón tiene La Peste y le roba al rival su último calcetín
+    for (const p of g.s.players) if (p !== r && p !== v) {
+      p.hand = [];
+      p.out = true;
+      p.place = 1;
+    }
+    r.hand = [peste('pz'), sock('a1')];
+    v.hand = [sock('a2')];
+    expect(g.steal(r.id, 0).ok).toBe(true);
+    expect(v.out).toBe(true);
+    expect(g.s.phase).toBe('over');
+    expect(g.s.loserId).toBe(r.id);
+  });
+
+  it('si al único rival solo le queda La Peste, se roba sola y pierdes sin poder postergarlo', () => {
+    const g = inTurn(2);
+    const r = g.player(g.s.robberId)!;
+    const v = g.player(g.s.victimId)!;
+    // r roba, guarda su par y se queda solo con La Peste: el siguiente ladrón (v) está obligado a robársela
+    r.hand = [peste('pz'), sock('a1')];
+    v.hand = [sock('a2'), sock('b1', 'rana'), sock('b2', 'rana')];
+    expect(g.steal(r.id, 0).ok).toBe(true); // r se lleva a2
+    expect(g.pair(r.id, 'a1', 'a2').ok).toBe(true);
+    expect(g.endTurn(r.id, true).ok).toBe(true);
+    // ahora roba v y a r solo le queda La Peste: el robo es automático y v pierde
+    expect(g.s.phase).toBe('over');
+    expect(g.s.loserId).toBe(v.id);
+    expect(r.out).toBe(true);
+    expect(g.s.events.some((e) => e.type === 'steal' && e.robber === v.id && e.kind === PESTE_ID)).toBe(true);
+  });
+
+  it('si el que queda solo no tiene La Peste (sigue en la lavadora), puede seguir jugando', () => {
+    const g = inTurn(3, 9);
+    const r = g.player(g.s.robberId)!;
+    const v = g.player(g.s.victimId)!;
+    for (const p of g.s.players) if (p !== r && p !== v) {
+      p.hand = [];
+      p.out = true;
+      p.place = 1;
+    }
+    r.hand = [sock('a1')];
+    v.hand = [sock('a2')];
+    g.s.pile = [peste('pz'), ...g.s.pile];
+    expect(g.steal(r.id, 0).ok).toBe(true);
+    expect(g.s.phase).toBe('turn');
+    expect(g.pair(r.id, 'a1', 'a2').ok).toBe(true);
+    expect(g.s.phase).toBe('over');
+    expect(g.s.loserId).toBe(null);
+  });
+});

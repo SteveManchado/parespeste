@@ -20,6 +20,8 @@ export interface Profile {
   /** Perfil público: «sobre mí» (máx. 140 letras) y tu calcetín favorito (id del calcetín). */
   bio?: string;
   fav?: string;
+  /** Perfil abierto: en el ranking se puede tocar tu ícono para ver tu ficha y agregarte. */
+  open?: boolean;
   /** Pase de administrador: todo desbloqueado. No se compra ni se guarda en el perfil:
    *  lo da una fila de `purchases` con bundle = ADMIN_PASS (ver supabase/schema.sql). */
   admin?: boolean;

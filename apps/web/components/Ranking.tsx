@@ -6,9 +6,12 @@ import { authEnabled, supa, useAuth } from '@/lib/auth';
 import { levelOf } from '@/lib/profile';
 import { useT } from '@/lib/i18n';
 import { Avatar } from './bits';
+import { openProfile } from './ProfileCard';
 import { Art } from './Sock';
 
 interface Row {
+  /** solo viene si esa persona tiene el perfil abierto (o si eres tú) */
+  uid: string | null;
   username: string;
   avatar: string | null;
   frame: string | null;
@@ -89,14 +92,38 @@ export function Ranking() {
             {shown.map((r, i) => {
               const emoji = (r.avatar && getItem(r.avatar)?.emoji) || '🧦';
               const frame = r.frame ? r.frame.split(':')[1] : undefined;
-              return (
-                <li key={`${r.username}-${i}`} className={`rank-row ${r.me ? 'me' : ''} ${i < 3 ? `top top-${i + 1}` : ''}`}>
-                  <span className="rank-pos">{i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : i + 1}</span>
+              const who = (
+                <>
                   <Avatar emoji={emoji} frame={frame} size={34} />
                   <span className="rank-name">
                     {r.username}
                     {r.me && <span className="muted"> {t('(tú)')}</span>}
                   </span>
+                </>
+              );
+              return (
+                <li key={`${r.username}-${i}`} className={`rank-row ${r.me ? 'me' : ''} ${i < 3 ? `top top-${i + 1}` : ''}`}>
+                  <span className="rank-pos">{i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : i + 1}</span>
+                  {r.uid ? (
+                    <button
+                      type="button"
+                      className="rank-who open"
+                      title={t('Ver perfil de {name}', { name: r.username })}
+                      onClick={() =>
+                        openProfile({
+                          name: r.username,
+                          avatar: emoji,
+                          frame: frame ?? 'none',
+                          account: r.uid,
+                          you: r.me,
+                        })
+                      }
+                    >
+                      {who}
+                    </button>
+                  ) : (
+                    <span className="rank-who">{who}</span>
+                  )}
                   <span className="rank-sub hide-sm">
                     {t('{g} partidas · {p} pares', { g: r.games, p: r.pairs })}
                   </span>

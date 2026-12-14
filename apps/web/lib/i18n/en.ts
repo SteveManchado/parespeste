@@ -1122,4 +1122,9 @@ export const EN: Record<string, string> = {
   "Asientos al azar": "Random seats",
   "Se sortean en cada ronda": "Drawn at random every round",
   "El anfitrión decide quién va al lado de quién": "The host decides who sits next to whom",
+  "Salir del tutorial": "Exit tutorial",
+  "✕ Salir": "✕ Exit",
+  "Perfil abierto": "Open profile",
+  "En el ranking pueden tocar tu ícono para ver tu ficha y enviarte solicitud de amistad": "In the ranking, people can tap your icon to see your profile and send you a friend request",
+  "Actívalo para que en el ranking puedan ver tu ficha y agregarte": "Turn it on so people can see your profile from the ranking and add you",
 };

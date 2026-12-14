@@ -54,8 +54,13 @@ create index if not exists purchases_user_idx on public.purchases (user_id);
 
 -- Ranking público (portada). Los perfiles siguen siendo privados: esta función solo
 -- devuelve nombre, ícono, marco, XP y estadísticas de juego de quienes jugaron al menos una partida.
-create or replace function public.ranking(lim integer default 500)
+-- «uid» solo sale si esa persona activó «Perfil abierto» (data.open = true): así su ficha se
+-- puede abrir desde el ranking. De los demás nunca sale su id.
+-- (se borra antes de crearla porque cambió lo que devuelve: ahora incluye «uid»)
+drop function if exists public.ranking(integer);
+create function public.ranking(lim integer default 500)
 returns table (
+  uid uuid,
   username text,
   avatar text,
   frame text,
@@ -72,6 +77,7 @@ security definer
 set search_path = public
 as $$
   select
+    case when p.data->>'open' = 'true' or p.id = auth.uid() then p.id end as uid,
     coalesce(nullif(p.username, ''), p.data->>'name', 'Jugador') as username,
     p.data->'equipped'->>'avatar' as avatar,
     p.data->'equipped'->>'frame' as frame,

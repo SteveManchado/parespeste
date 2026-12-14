@@ -8,12 +8,14 @@ import { SocialBoot } from './Social';
 import { ProfileHost } from './ProfileCard';
 import { BugReportHost } from './BugReport';
 import { installBugTrail } from '@/lib/bugReport';
+import { installScrollHints } from '@/lib/scrollHints';
 
 export function ClientRoot({ children }: { children: React.ReactNode }) {
   const s = useSettings();
   const t = useT();
   useAuth(); // arranca la sesión (si hay cuentas) y sincroniza el perfil
   useEffect(() => installBugTrail(), []);
+  useEffect(() => installScrollHints(), []);
 
   useEffect(() => {
     const root = document.documentElement;

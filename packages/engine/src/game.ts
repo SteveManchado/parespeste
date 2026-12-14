@@ -743,6 +743,21 @@ export class Game {
     this.s.aim = null;
     this.s.deadline = this.now() + this.s.settings.turnSeconds * 1000;
     this.emit({ type: 'turn', robber: robberId, victim: victim.id });
+    // Quedan dos y el vecino solo tiene La Peste: robarla es obligatorio y quien la roba pierde.
+    // No se espera a que lo «acepte»: se roba sola y termina la ronda.
+    if (this.active().length === 2 && victim.hand.length === 1 && victim.hand[0].kind === PESTE_ID) {
+      this.take(robberId, 0);
+    }
+  }
+
+  /** Derrota segura: queda un solo jugador y tiene La Peste (ya no hay a quién pasársela). */
+  private settleIfLost(): boolean {
+    const act = this.active();
+    if (act.length === 1 && act[0].hand.some((c) => c.kind === PESTE_ID)) {
+      this.finish();
+      return true;
+    }
+    return false;
   }
 
   // ----- acciones -----
@@ -826,9 +841,16 @@ export class Game {
     if (this.holding()) return fail('Espera a que terminen los dados');
     if (this.s.phase !== 'turn' || this.s.step !== 'steal') return fail('Ahora no se puede robar');
     if (this.s.robberId !== id) return fail('No es tu turno de robar');
-    const robber = this.player(id)!;
     const victim = this.player(this.s.victimId)!;
     if (!victim || victim.hand.length === 0) return fail('No hay cartas que robar');
+    this.take(id, index);
+    return ok;
+  }
+
+  /** El robo en sí (ya validado). */
+  private take(id: string, index: number) {
+    const robber = this.player(id)!;
+    const victim = this.player(this.s.victimId)!;
     const i = Math.max(0, Math.min(victim.hand.length - 1, Math.floor(index)));
     const [card] = victim.hand.splice(i, 1);
     robber.hand.push(card);
@@ -840,7 +862,8 @@ export class Game {
     this.s.deadline = this.now() + this.s.settings.turnSeconds * 1000;
     this.emit({ type: 'steal', robber: id, victim: victim.id, cardId: card.id, kind: card.kind, index: i });
     this.checkOut(victim);
-    return ok;
+    // si el robado salió y el que queda solo tiene La Peste, la ronda ya está decidida
+    this.settleIfLost();
   }
 
   pair(id: string, a: string, b: string): Result {
@@ -892,6 +915,7 @@ export class Game {
     this.s.drew = true;
     this.s.drawnId = card.id;
     this.emit({ type: 'draw', by: id, cardId: card.id, kind: card.kind });
+    this.settleIfLost();
     return ok;
   }
 

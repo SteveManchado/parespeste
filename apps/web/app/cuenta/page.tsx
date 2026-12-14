@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { Avatar, Footer, TopNav } from '@/components/bits';
+import { Avatar, Footer, Switch, TopNav } from '@/components/bits';
 import { avatarEmoji, levelOf, resetProfile, updateProfile, useProfile } from '@/lib/profile';
 import { authEnabled, sendReset, signIn, signInWithGoogle, signOut, signUp, updatePassword, useAuth } from '@/lib/auth';
 import { Rich, useT, type T } from '@/lib/i18n';
@@ -73,6 +73,17 @@ function PublicProfilePanel({ p, t }: { p: Profile; t: T }) {
       <p className="muted" style={{ marginTop: 0 }}>
         {t('Es lo que ven los demás cuando tocan tu nombre en la mesa, en la sala o en sus amigos: tu ícono, marco, dorso, La Peste, nivel y estadísticas, más lo que pongas aquí.')}
       </p>
+      <div className="setting-row" style={{ marginBottom: 10 }}>
+        <label>
+          {t('Perfil abierto')}
+          <small>
+            {p.open
+              ? t('En el ranking pueden tocar tu ícono para ver tu ficha y enviarte solicitud de amistad')
+              : t('Actívalo para que en el ranking puedan ver tu ficha y agregarte')}
+          </small>
+        </label>
+        <Switch label={t('Perfil abierto')} on={!!p.open} onChange={(v) => updateProfile((x) => ({ ...x, open: v }))} />
+      </div>
       <label className="pp-label" htmlFor="pp-bio">
         {t('Sobre mí')}
         <small className="muted">{bio.length}/140</small>
