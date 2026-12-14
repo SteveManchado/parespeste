@@ -1518,7 +1518,7 @@ function HandPreview({ me, send, onClose }: { me: PublicPlayer; send: Send; onCl
         <p className="muted hand-preview-sub">
           {t('Esto ve quien te roba: tus {n} calcetines boca abajo, en forma de {shape}.', { n: me.count, shape: t(LAYOUT_INFO[me.layout].label).toLowerCase() })}
         </p>
-        <div className="backs-slot hand-preview-backs">
+        <div className="hand-preview-backs">
           <BacksLayout count={me.count} back={me.cosmetics.back} layout={me.layout} seed={me.layoutSeed} offer={me.offer} aim={null} free={me.free} pickable={false} offerLabel={t('🎣 Ofrecido')} />
         </div>
         <LayoutPicker me={me} hot={false} send={send} />

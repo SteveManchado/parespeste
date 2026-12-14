@@ -7190,14 +7190,69 @@ body:has(.react-pop) .chat-pops {
   font-size: 0.88rem;
 }
 .hand-preview-backs {
-  /* en la mesa su alto lo da el paño central; aquí, en la ventana, se lo damos nosotros */
+  /* el alto lo da el dibujo (sin hueco de sobra); el ancho se limita para que quepa a lo alto
+     de la pantalla (--bh = alto del dibujo en % de su ancho) */
   flex: none;
-  height: min(42dvh, 300px);
+  height: auto;
+  container-type: normal;
+  display: block;
   margin: 4px 0 10px;
   padding: 10px;
   border-radius: 16px;
   background: var(--surface-2);
 }
-.hand-preview .layout-picker {
-  margin-top: 0;
+.hand-preview-backs .backs-wrap,
+.table-body.solo .hand-preview-backs .backs-wrap {
+  max-width: min(620px, 100%, calc(var(--hp-h, 40dvh) * 100 / var(--bh, 30))) !important;
+}
+/* las formas, en filas (no en la tira deslizable de la mesa: aquí no hay botones flotantes
+   al lado, así que también se quita su margen); .table-body.solo gana a las reglas de la mesa */
+.hand-preview .layout-picker,
+.table-body.solo .hand-preview .layout-picker {
+  margin: 0;
+  flex-wrap: wrap;
+  justify-content: center;
+  overflow: visible;
+  padding: 0;
+}
+.hand-preview .layout-picker .lbl,
+.table-body.solo .hand-preview .layout-picker .lbl {
+  display: block;
+  flex: none;
+  width: 100%;
+  max-width: none;
+  font-size: 0.82rem;
+  text-align: center;
+}
+.hand-preview .layout-picker button,
+.table-body.solo .hand-preview .layout-picker button {
+  padding: 5px 10px;
+  font-size: 0.82rem;
+}
+/* celular acostado (poca altura): todo más compacto para que no haya que desplazar */
+@media (max-height: 520px) {
+  .hand-preview {
+    --hp-h: 46dvh;
+    padding: 12px 14px;
+  }
+  .hand-preview-title {
+    font-size: 1.1rem;
+  }
+  .hand-preview-sub,
+  .hand-preview .layout-picker .lbl,
+  .table-body.solo .hand-preview .layout-picker .lbl {
+    display: none;
+  }
+  .hand-preview-backs {
+    padding: 6px;
+    margin: 4px 0 8px;
+  }
+  .hand-preview .layout-picker button,
+  .table-body.solo .hand-preview .layout-picker button {
+    padding: 3px 8px;
+    font-size: 0.78rem;
+  }
+  .hand-preview .actions {
+    margin-top: 8px;
+  }
 }
