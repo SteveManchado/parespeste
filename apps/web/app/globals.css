@@ -6414,3 +6414,280 @@ body:has(.react-pop) .chat-pops {
   background: rgba(255, 255, 255, 0.14);
   color: #f7f2ff;
 }
+
+/* ================= Fondos de perfil que se mueven ================= */
+/* Cada fondo tiene una capa animada (::before / ::after) detrás del contenido: el
+   elemento aísla su pila para que la capa quede encima de su fondo y debajo de todo lo demás. */
+.profile-modal[class*='fondo-'],
+.fondo-swatch,
+.fondo-mini {
+  position: relative;
+  isolation: isolate;
+}
+.fondo-swatch,
+.fondo-mini {
+  overflow: hidden;
+}
+:is(.fondo-menta, .fondo-lavanda, .fondo-lunares, .fondo-rayas, .fondo-atardecer, .fondo-burbujas, .fondo-cuadros, .fondo-nocturno, .fondo-arcade, .fondo-galaxia, .fondo-slime, .fondo-oro)::before,
+:is(.fondo-atardecer, .fondo-burbujas, .fondo-nocturno, .fondo-arcade, .fondo-galaxia, .fondo-slime, .fondo-oro)::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+/* menta y lavanda: luces suaves que flotan */
+.fondo-menta::before {
+  background: radial-gradient(circle at 30% 30%, #ffffffb3, transparent 35%), radial-gradient(circle at 70% 75%, #5fd3ad66, transparent 40%);
+  background-size: 200% 200%;
+  animation: fondo-flota 7s ease-in-out infinite alternate;
+}
+.fondo-lavanda::before {
+  background: radial-gradient(circle at 70% 30%, #ffffffb3, transparent 35%), radial-gradient(circle at 25% 75%, #a98bf066, transparent 40%);
+  background-size: 200% 200%;
+  animation: fondo-flota 8s ease-in-out infinite alternate-reverse;
+}
+@keyframes fondo-flota {
+  from {
+    background-position: 0% 0%;
+  }
+  to {
+    background-position: 100% 100%;
+  }
+}
+
+/* lunares: los lunares se deslizan en diagonal */
+.fondo-lunares,
+.panel.fondo-lunares[class] {
+  background: #fff3c9;
+}
+.fondo-lunares::before {
+  background: radial-gradient(circle, #f5a8b8 0 7px, transparent 8px), radial-gradient(circle, #9ad8f0 0 7px, transparent 8px);
+  background-size: 34px 34px;
+  background-position: 0 0, 17px 17px;
+  animation: fondo-lunares 5s linear infinite;
+}
+@keyframes fondo-lunares {
+  to {
+    background-position: 34px 34px, 51px 51px;
+  }
+}
+
+/* rayas: corren como un caramelo girando (el dibujo se repite cada 88·√2 px) */
+.fondo-rayas,
+.panel.fondo-rayas[class] {
+  background: #fff6f9;
+}
+.fondo-rayas::before {
+  background: repeating-linear-gradient(135deg, #ffd9e3 0 22px, #fff6f9 22px 44px, #d6f1ff 44px 66px, #fff6f9 66px 88px);
+  background-size: 124.45px 124.45px;
+  animation: fondo-rayas 4s linear infinite;
+}
+@keyframes fondo-rayas {
+  to {
+    background-position: 124.45px 0;
+  }
+}
+
+/* atardecer: nubes que pasan y un sol que late */
+.fondo-atardecer::before {
+  background: radial-gradient(ellipse 70px 16px at 20% 35%, #ffffffb3, transparent 70%), radial-gradient(ellipse 50px 12px at 70% 60%, #ffffff99, transparent 70%);
+  background-size: 200% 100%;
+  animation: fondo-nubes 14s linear infinite;
+}
+.fondo-atardecer::after {
+  background: radial-gradient(circle at 80% 18%, #fff7cf 0 26px, #ffe39a99 40px, transparent 85px);
+  animation: fondo-late 2.6s ease-in-out infinite alternate;
+}
+@keyframes fondo-nubes {
+  from {
+    background-position: 0% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+@keyframes fondo-late {
+  from {
+    opacity: 0.45;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* burbujas: suben, unas más rápido que otras */
+.fondo-burbujas,
+.panel.fondo-burbujas[class] {
+  background: linear-gradient(170deg, #dff4ff, #a9dcf5);
+}
+.fondo-burbujas::before {
+  background: radial-gradient(circle at 30px 40px, #ffffffd9 0 10px, #ffffff66 11px 13px, transparent 14px),
+    radial-gradient(circle at 104px 105px, #ffffffd9 0 17px, #ffffff66 18px 20px, transparent 21px),
+    radial-gradient(circle at 58px 160px, #ffffffcc 0 6px, transparent 7px);
+  background-size: 140px 180px;
+  animation: fondo-sube 8s linear infinite;
+}
+.fondo-burbujas::after {
+  background: radial-gradient(circle at 20px 30px, #ffffffbb 0 5px, transparent 6px), radial-gradient(circle at 70px 90px, #ffffffbb 0 8px, #ffffff55 9px 10px, transparent 11px);
+  background-size: 95px 120px;
+  background-position: 40px 0;
+  animation: fondo-sube-2 4.5s linear infinite;
+}
+@keyframes fondo-sube {
+  to {
+    background-position: 0 -180px;
+  }
+}
+@keyframes fondo-sube-2 {
+  to {
+    background-position: 40px -120px;
+  }
+}
+
+/* mantel: se mece despacio */
+.fondo-cuadros,
+.panel.fondo-cuadros[class] {
+  background: #fff8ee;
+}
+.fondo-cuadros::before {
+  background: linear-gradient(90deg, rgba(232, 96, 78, 0.35) 50%, transparent 50%), linear-gradient(rgba(232, 96, 78, 0.35) 50%, transparent 50%);
+  background-size: 36px 36px;
+  animation: fondo-mantel 6s linear infinite;
+}
+@keyframes fondo-mantel {
+  to {
+    background-position: 36px 36px, 36px 36px;
+  }
+}
+
+/* cielo nocturno: estrellas que titilan (dos grupos a destiempo) */
+.fondo-nocturno,
+.panel.fondo-nocturno[class] {
+  background: radial-gradient(circle at 82% 14%, #fff6c8 0 16px, #fff6c833 22px, transparent 30px), linear-gradient(180deg, #1d2550, #3b2f6e 70%, #4b3a7a);
+}
+.fondo-nocturno::before,
+.fondo-galaxia::after {
+  background: radial-gradient(1.5px 1.5px at 20% 30%, #fff, transparent), radial-gradient(2px 2px at 40% 70%, #fff, transparent),
+    radial-gradient(1.5px 1.5px at 12% 80%, #fff, transparent), radial-gradient(2px 2px at 90% 60%, #fff, transparent),
+    radial-gradient(1.5px 1.5px at 58% 22%, #fff, transparent);
+  animation: fondo-titila 1.8s ease-in-out infinite alternate;
+}
+.fondo-nocturno::after {
+  background: radial-gradient(2px 2px at 65% 45%, #fff, transparent), radial-gradient(1.5px 1.5px at 30% 50%, #fff, transparent),
+    radial-gradient(2px 2px at 75% 85%, #fff, transparent), radial-gradient(1.5px 1.5px at 8% 20%, #fff, transparent),
+    radial-gradient(1.5px 1.5px at 48% 90%, #fff, transparent);
+  animation: fondo-titila 2.3s ease-in-out 0.9s infinite alternate-reverse;
+}
+@keyframes fondo-titila {
+  from {
+    opacity: 0.15;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* arcade: la cuadrícula avanza hacia ti y el brillo rosa late */
+.fondo-arcade,
+.panel.fondo-arcade[class] {
+  background: #141126;
+}
+.fondo-arcade::before {
+  background: linear-gradient(rgba(56, 242, 196, 0.22) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 92, 205, 0.22) 1px, transparent 1px);
+  background-size: 24px 24px;
+  animation: fondo-rejilla 1.2s linear infinite;
+}
+.fondo-arcade::after {
+  background: radial-gradient(circle at 50% 120%, #ff5ccd77, transparent 60%);
+  animation: fondo-late 1.4s ease-in-out infinite alternate;
+}
+@keyframes fondo-rejilla {
+  to {
+    background-position: 0 24px, 0 24px;
+  }
+}
+
+/* galaxia: la nebulosa gira y las estrellas titilan */
+.fondo-galaxia,
+.panel.fondo-galaxia[class] {
+  background: #160f2e;
+}
+.fondo-galaxia::before {
+  background: radial-gradient(ellipse at 30% 40%, #b14be0aa, transparent 45%), radial-gradient(ellipse at 70% 60%, #3fb6e0aa, transparent 45%);
+  background-size: 180% 180%;
+  animation: fondo-nebulosa 9s ease-in-out infinite alternate;
+}
+@keyframes fondo-nebulosa {
+  0% {
+    background-position: 0% 0%;
+  }
+  50% {
+    background-position: 100% 30%;
+  }
+  100% {
+    background-position: 40% 100%;
+  }
+}
+
+/* slime: gotea despacio y brilla */
+.fondo-slime,
+.panel.fondo-slime[class] {
+  background: radial-gradient(circle at 30% 85%, #fff4a8aa 0 10px, transparent 11px), linear-gradient(180deg, #fff3b0, #f6cf5a);
+}
+.fondo-slime::before {
+  background: radial-gradient(circle at 20% 0, #ffd84a 0 38px, transparent 39px), radial-gradient(circle at 48% 0, #ffd84a 0 26px, transparent 27px),
+    radial-gradient(circle at 78% 0, #ffd84a 0 44px, transparent 45px);
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+  animation: fondo-gotea 2.8s ease-in-out infinite alternate;
+}
+@keyframes fondo-gotea {
+  to {
+    background-size: 100% 135%;
+  }
+}
+
+/* brillo que cruza (oro y slime) */
+.fondo-oro::before,
+.fondo-slime::after {
+  background: linear-gradient(115deg, transparent 40%, #ffffffc0 50%, transparent 60%);
+  background-size: 300% 100%;
+  background-repeat: no-repeat;
+  animation: fondo-brillo 3.4s ease-in-out infinite;
+}
+.fondo-oro::after {
+  background: radial-gradient(2px 2px at 18% 30%, #fff, transparent), radial-gradient(2.5px 2.5px at 72% 22%, #fff, transparent),
+    radial-gradient(2px 2px at 40% 78%, #fff, transparent), radial-gradient(2.5px 2.5px at 88% 70%, #fff, transparent);
+  animation: fondo-titila 1.1s ease-in-out infinite alternate;
+}
+.fondo-oro,
+.panel.fondo-oro[class] {
+  background: linear-gradient(160deg, #fff0b8, #f2c94c 50%, #d9a520);
+}
+@keyframes fondo-brillo {
+  0% {
+    background-position: 100% 0;
+  }
+  60%,
+  100% {
+    background-position: 0% 0;
+  }
+}
+
+/* Movimiento reducido del sistema (en Windows: «Efectos de animación» apagado, muy común):
+   los fondos siguen vivos pero lentos y suaves. El ajuste «Reducir movimiento» del juego
+   (clase .reduced) sí los deja quietos del todo. */
+@media (prefers-reduced-motion: reduce) {
+  [class*='fondo-']::before,
+  [class*='fondo-']::after {
+    animation-duration: 14s !important;
+    animation-iteration-count: infinite !important;
+  }
+}
+.reduced :is([class*='fondo-'])::before,
+.reduced :is([class*='fondo-'])::after {
+  animation: none !important;
+}
