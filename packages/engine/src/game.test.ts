@@ -488,3 +488,45 @@ describe('estilos de los bots', () => {
     expect(b.cosmetics.back).toBe('cesto');
   });
 });
+
+describe('espectadores', () => {
+  it('quien entra a mirar no se sienta, ni en la siguiente ronda', () => {
+    const { g } = setup(2);
+    g.join({ id: 'w', name: 'W', avatar: '👀', cosmetics: cos, watch: true });
+    expect(g.s.spectators.map((p) => p.id)).toEqual(['w']);
+    g.setLobbyReady('p1', true);
+    expect(g.start('p0').ok).toBe(true);
+    expect(g.s.players.some((p) => p.id === 'w')).toBe(false);
+    expect(g.viewFor('w').spectator).toBe(true);
+    expect(g.viewFor('w').hand).toEqual([]);
+  });
+
+  it('al pedir jugar se sienta ya en la sala, o en la siguiente ronda si hay partida', () => {
+    const { g } = setup(2);
+    g.join({ id: 'w', name: 'W', avatar: '👀', cosmetics: cos, watch: true });
+    expect(g.sit('w').ok).toBe(true);
+    expect(g.s.players.some((p) => p.id === 'w')).toBe(true);
+
+    const b = setup(2).g;
+    b.start('p0');
+    b.join({ id: 'w', name: 'W', avatar: '👀', cosmetics: cos, watch: true });
+    b.sit('w');
+    expect(b.s.spectators[0].watching).toBe(false);
+  });
+
+  it('el que mira no cuenta para empezar ni hereda el anfitrión si hay jugadores', () => {
+    const { g } = setup(1);
+    g.join({ id: 'w', name: 'W', avatar: '👀', cosmetics: cos, watch: true });
+    expect(g.requestStart('p0').ok).toBe(false);
+    g.join({ id: 'p1', name: 'P1', avatar: '🐸', cosmetics: cos });
+    g.leave('p0');
+    expect(g.s.hostId).toBe('p1');
+  });
+
+  it('con espectadores apagados, entrar a mirar es entrar a jugar', () => {
+    const { g } = setup(2);
+    g.updateSettings('p0', { spectate: false });
+    g.join({ id: 'w', name: 'W', avatar: '👀', cosmetics: cos, watch: true });
+    expect(g.s.players.some((p) => p.id === 'w')).toBe(true);
+  });
+});

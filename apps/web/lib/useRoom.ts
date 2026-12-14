@@ -69,6 +69,8 @@ export function useRoom(code: string) {
         cosmetics: { back: equippedKey(p, 'back'), frame: equippedKey(p, 'frame'), peste: equippedKey(p, 'peste'), fondo: equippedKey(p, 'fondo'), table: equippedKey(p, 'table') },
         // «Jugar rápido» crea salas públicas (?pub=1); «Crear sala privada», privadas.
         pub: new URLSearchParams(window.location.search).get('pub') === '1',
+        // «👀 Mirar» en la portada: se entra solo a mirar (?ver=1)
+        watch: new URLSearchParams(window.location.search).get('ver') === '1',
         token,
       } satisfies ClientMsg),
     );

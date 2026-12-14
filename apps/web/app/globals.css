@@ -7277,3 +7277,10 @@ body:has(.react-pop) .chat-pops {
   justify-content: center;
   flex-wrap: wrap;
 }
+
+/* etiquetas de la portada (juego gratis · personas registradas) */
+.hero-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}

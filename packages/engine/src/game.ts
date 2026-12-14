@@ -41,6 +41,8 @@ export interface Settings {
   pauseSeconds: number;
   /** Asientos al azar en cada ronda; si no, el orden que deja el anfitrión en la sala. */
   randomSeats?: boolean;
+  /** Se puede entrar solo a mirar (y, si la sala es pública, la partida en curso sale en la portada). */
+  spectate?: boolean;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -52,6 +54,7 @@ export const DEFAULT_SETTINGS: Settings = {
   pairs: 0,
   pauseSeconds: 120,
   randomSeats: false,
+  spectate: true,
 };
 
 export const TURN_OPTIONS = [15, 20, 30, 45, 60];
@@ -111,10 +114,14 @@ export interface PlayerInfo {
   layout?: Layout;
   /** Cuenta del jugador (id de Supabase), solo si el servidor comprobó su sesión. */
   account?: string | null;
+  /** Entra solo a mirar: queda como espectador y no se sienta en la siguiente ronda. */
+  watch?: boolean;
 }
 
 export interface PlayerState extends PlayerInfo {
   bot: boolean;
+  /** Solo mira (no se sienta en la siguiente ronda hasta que pida jugar). */
+  watching?: boolean;
   connected: boolean;
   hand: Card[];
   out: boolean;
@@ -241,7 +248,7 @@ export interface PublicView {
   hostId: string | null;
   settings: Settings;
   players: PublicPlayer[];
-  spectators: { id: string; name: string; avatar: string }[];
+  spectators: { id: string; name: string; avatar: string; watching: boolean }[];
   hand: Card[];
   warningsLeft: number;
   pileCount: number;
@@ -417,13 +424,28 @@ export class Game {
       games: 0,
       losses: 0,
     };
-    if ((this.s.phase === 'lobby' || this.s.phase === 'over') && this.s.players.length < this.s.settings.maxPlayers) {
+    p.watching = !!info.watch && this.s.settings.spectate !== false;
+    if (!p.watching && (this.s.phase === 'lobby' || this.s.phase === 'over') && this.s.players.length < this.s.settings.maxPlayers) {
       this.s.players.push(p);
     } else {
       this.s.spectators.push(p);
     }
-    if (!this.s.hostId && !p.bot) this.s.hostId = p.id;
+    if (!this.s.hostId && !p.bot && !p.watching) this.s.hostId = p.id;
     return p;
+  }
+
+  /** Quien entró a mirar pide jugar: se sienta ya si hay lugar en la sala, o en la siguiente ronda. */
+  sit(id: string): Result {
+    const i = this.s.spectators.findIndex((p) => p.id === id);
+    if (i < 0) return fail('Ya estás jugando');
+    const p = this.s.spectators[i];
+    p.watching = false;
+    if ((this.s.phase === 'lobby' || this.s.phase === 'over') && this.s.players.length < this.s.settings.maxPlayers) {
+      this.s.spectators.splice(i, 1);
+      this.s.players.push(p);
+    }
+    if (!this.s.hostId) this.s.hostId = p.id;
+    return ok;
   }
 
   addBot(by: string, cosmetics?: Cosmetics): Result {
@@ -468,6 +490,11 @@ export class Game {
     if (patch.pairs !== undefined && PAIR_OPTIONS.includes(patch.pairs)) st.pairs = patch.pairs;
     if (patch.pauseSeconds !== undefined && PAUSE_OPTIONS.includes(patch.pauseSeconds)) st.pauseSeconds = patch.pauseSeconds;
     if (patch.randomSeats !== undefined) st.randomSeats = !!patch.randomSeats;
+    if (patch.spectate !== undefined) {
+      st.spectate = !!patch.spectate;
+      // sin espectadores, los que solo miraban pasan a esperar su lugar como cualquiera
+      if (!st.spectate) for (const p of this.s.spectators) p.watching = false;
+    }
     return ok;
   }
 
@@ -504,7 +531,9 @@ export class Game {
   }
 
   private passHost(fromId: string) {
-    const next = [...this.s.players, ...this.s.spectators].find((p) => !p.bot && p.connected && !p.left && p.id !== fromId);
+    const next =
+      [...this.s.players, ...this.s.spectators].find((p) => !p.bot && !p.watching && p.connected && !p.left && p.id !== fromId) ??
+      this.s.spectators.find((p) => !p.bot && p.connected && p.id !== fromId);
     if (next) this.s.hostId = next.id;
     else if (!this.member(fromId) || this.member(fromId)!.left) this.s.hostId = null;
   }
@@ -607,8 +636,11 @@ export class Game {
 
     // limpiar jugadores que se fueron y sentar espectadores
     this.s.players = this.s.players.filter((p) => !p.left);
-    while (this.s.spectators.length && this.s.players.length < this.s.settings.maxPlayers) {
-      this.s.players.push(this.s.spectators.shift()!);
+    // (los que solo miran se quedan mirando)
+    for (const w of this.s.spectators.filter((x) => !x.watching)) {
+      if (this.s.players.length >= this.s.settings.maxPlayers) break;
+      this.s.spectators.splice(this.s.spectators.indexOf(w), 1);
+      this.s.players.push(w);
     }
     const n = this.s.players.length;
     if (n < MIN_PLAYERS) return fail('Se necesitan al menos 2 jugadores (puedes añadir bots)');
@@ -1019,7 +1051,7 @@ export class Game {
     if (by !== this.s.hostId) return fail('Solo el anfitrión puede empezar');
     if (this.s.phase !== 'lobby' && this.s.phase !== 'over') return fail('La partida ya está en curso');
     if (this.s.startAt !== null) return ok;
-    const seats = this.s.players.filter((p) => !p.left).length + this.s.spectators.length;
+    const seats = this.s.players.filter((p) => !p.left).length + this.s.spectators.filter((p) => !p.watching).length;
     if (seats < MIN_PLAYERS) return fail('Se necesitan al menos 2 jugadores (puedes añadir bots)');
     if (this.notReady().length) return fail('Faltan jugadores por marcar «Listo»');
     this.s.startAt = this.now() + START_COUNTDOWN_MS;
@@ -1220,7 +1252,7 @@ export class Game {
         losses: p.losses,
         account: p.bot ? null : (p.account ?? null),
       })),
-      spectators: s.spectators.map((p) => ({ id: p.id, name: p.name, avatar: p.avatar })),
+      spectators: s.spectators.map((p) => ({ id: p.id, name: p.name, avatar: p.avatar, watching: !!p.watching })),
       hand: me ? me.hand : [],
       warningsLeft: me ? me.warningsLeft : 0,
       pileCount: s.pile.length,

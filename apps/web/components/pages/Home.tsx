@@ -11,7 +11,7 @@ import { Ranking } from '@/components/Ranking';
 import { apiUrl, newRoomCode, normalizeCode } from '@/lib/config';
 import { updateProfile, useProfile } from '@/lib/profile';
 import { Rich, useT } from '@/lib/i18n';
-import { authEnabled, useAuth } from '@/lib/auth';
+import { authEnabled, supa, useAuth } from '@/lib/auth';
 
 // posiciones de las 5 medias de la portada (la del centro, la grande, es siempre La Peste)
 const HERO_SPOTS = [
@@ -46,6 +46,19 @@ export function Home() {
   // mientras, las medias quedan ocultas para que no se vea el cambio
   const [hero, setHero] = useState<{ socks: string[]; peste: string } | null>(null);
   useEffect(() => setHero(pickHero()), []);
+  // cuántas personas tienen cuenta (solo el número)
+  const [registered, setRegistered] = useState<number | null>(null);
+  useEffect(() => {
+    const sb = supa();
+    if (!sb) return;
+    let alive = true;
+    sb.rpc('player_count').then(({ data, error }) => {
+      if (alive && !error && typeof data === 'number') setRegistered(data);
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   useEffect(() => {
     let alive = true;
@@ -78,7 +91,12 @@ export function Home() {
       <main className="shell">
         <section className="hero">
           <div>
-            <span className="tag peste">{t('🪰 Juego de cartas multijugador · gratis')}</span>
+            <div className="hero-tags">
+              <span className="tag peste">{t('🪰 Juego de cartas multijugador · gratis')}</span>
+              {registered !== null && registered > 0 && (
+                <span className="tag mint">{t('🧦 {n} personas registradas', { n: registered.toLocaleString() })}</span>
+              )}
+            </div>
             <h1 className="hero-title">
               <Rich text={t('¡Nadie quiere los calcetines **apestosos**!')} />
             </h1>
@@ -184,12 +202,25 @@ export function Home() {
                       {t('Sala de {name}', { name: r.host || t('alguien') })}
                     </div>
                   </div>
-                  <span className="tag mint">
-                    {r.players}/{r.max} 🧦
-                  </span>
-                  <Link className="btn small" href={`/sala/${r.code}`}>
-                    {t('Unirme')}
-                  </Link>
+                  {r.watch ? (
+                    <span className="tag" title={t('Partida en curso')}>
+                      🎲 {t('En juego')}
+                      {r.watchers ? ` · 🍿 ${r.watchers}` : ''}
+                    </span>
+                  ) : (
+                    <span className="tag mint">
+                      {r.players}/{r.max} 🧦
+                    </span>
+                  )}
+                  {r.watch ? (
+                    <Link className="btn small ghost" href={`/sala/${r.code}?ver=1`}>
+                      {t('👀 Mirar')}
+                    </Link>
+                  ) : (
+                    <Link className="btn small" href={`/sala/${r.code}`}>
+                      {t('Unirme')}
+                    </Link>
+                  )}
                 </div>
               ))}
             </div>

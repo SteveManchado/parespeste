@@ -73,7 +73,7 @@ export function Ranking() {
     <section className="panel ranking" style={{ marginTop: 16 }}>
       <div className="row between">
         <h2 style={{ margin: 0 }}>{t('🏆 Ranking de la lavandería')}</h2>
-        {rows && <span className="muted" style={{ fontSize: '0.85rem' }}>{t('{n} jugadores con cuenta', { n: rows.length })}</span>}
+        {rows && <span className="muted" style={{ fontSize: '0.85rem' }}>{t('{n} en el ranking', { n: rows.length })}</span>}
       </div>
       <div className="chips rank-tabs" role="tablist">
         {METRICS.map((m) => (

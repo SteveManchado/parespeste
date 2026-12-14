@@ -96,6 +96,17 @@ $$;
 revoke all on function public.ranking(integer) from public;
 grant execute on function public.ranking(integer) to anon, authenticated;
 
+-- Cuántas personas tienen cuenta (portada). Solo devuelve el número: nada de quiénes son.
+create or replace function public.player_count()
+returns bigint
+language sql stable security definer set search_path = public
+as $$
+  select count(*) from auth.users;
+$$;
+
+revoke all on function public.player_count() from public;
+grant execute on function public.player_count() to anon, authenticated;
+
 -- =====================================================================
 -- Amigos
 -- Una fila por pareja: «a» envió la solicitud a «b». accepted = true cuando «b» la acepta.

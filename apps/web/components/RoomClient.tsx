@@ -419,8 +419,11 @@ export function RoomClient({ code }: { code: string }) {
 
   if (!view && room.peek && !room.pending && !autoJoin && auth.ready) {
     const pk = room.peek;
+    const watchLink = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('ver') === '1';
     const info =
-      pk.phase === 'lobby'
+      watchLink && pk.spectate !== false
+        ? t('Entras de espectador: si luego quieres jugar, pulsa «Quiero jugar»')
+        : pk.phase === 'lobby'
         ? t('{n}/{max} jugadores esperando', { n: pk.players, max: pk.max })
         : pk.phase === 'over'
           ? t('{n}/{max} jugadores · entre rondas', { n: pk.players, max: pk.max })
@@ -672,7 +675,10 @@ function LobbyView({
   const meReady = !!meP?.lobbyReady;
   // Faltan por marcar «Listo»: personas conectadas que no son el anfitrión (los que miran también).
   const waiting = view.players.filter((p) => !p.bot && !p.left && p.connected && p.id !== view.hostId && !p.lobbyReady);
-  const seatsTaken = n + view.spectators.length;
+  const seatsTaken = n + view.spectators.filter((x) => !x.watching).length;
+  const watchers = view.spectators.filter((x) => x.watching);
+  const queued = view.spectators.filter((x) => !x.watching);
+  const iWatch = !!watchers.find((x) => x.id === view.you);
   const canStart = seatsTaken >= 2 && waiting.length === 0;
   const fmtPause = (v: number) => (v === 0 ? t('No') : v < 60 ? `${v}s` : `${v / 60} min`);
   return (
@@ -793,9 +799,14 @@ function LobbyView({
                 </div>
               ))}
             </div>
-            {view.spectators.length > 0 && (
+            {queued.length > 0 && (
               <p className="muted" style={{ fontSize: '0.9rem' }}>
-                {t('👀 Mirando: {names} (entran en la siguiente ronda)', { names: view.spectators.map((x) => x.name).join(', ') })}
+                {t('👀 Mirando: {names} (entran en la siguiente ronda)', { names: queued.map((x) => x.name).join(', ') })}
+              </p>
+            )}
+            {watchers.length > 0 && (
+              <p className="muted" style={{ fontSize: '0.9rem' }}>
+                {t('🍿 Espectadores: {names}', { names: watchers.map((x) => x.name).join(', ') })}
               </p>
             )}
             <div className="actions" style={{ marginTop: 14 }}>
@@ -806,6 +817,13 @@ function LobbyView({
                   </button>
                   <button className={`btn big ${canStart ? 'pulse' : ''}`} onClick={() => send({ t: 'start' })} disabled={!canStart}>
                     {view.phase === 'over' ? t('🔁 Otra ronda') : t('▶ Empezar')}
+                  </button>
+                </>
+              ) : iWatch ? (
+                <>
+                  <p className="muted center" style={{ margin: 0 }}>{t('Estás de espectador')}</p>
+                  <button className="btn" onClick={() => send({ t: 'sit' })}>
+                    {t('🎮 Quiero jugar')}
                   </button>
                 </>
               ) : view.spectator ? (
@@ -890,6 +908,19 @@ function LobbyView({
                 <small>{s.isPublic ? t('Aparece en la lista de la portada') : t('Solo entra quien tenga el código')}</small>
               </label>
               <Switch label={t('Sala pública')} on={s.isPublic} onChange={(v) => isHost && send({ t: 'settings', patch: { isPublic: v } })} />
+            </div>
+            <div className="setting-row">
+              <label>
+                {t('Espectadores')}
+                <small>
+                  {s.spectate === false
+                    ? t('Nadie puede entrar solo a mirar')
+                    : s.isPublic
+                      ? t('Cualquiera puede mirar la partida desde la portada')
+                      : t('Quien tenga el código puede entrar a mirar')}
+                </small>
+              </label>
+              <Switch label={t('Espectadores')} on={s.spectate !== false} onChange={(v) => isHost && send({ t: 'settings', patch: { spectate: v } })} />
             </div>
             <div className="setting-row">
               <label>
@@ -1248,7 +1279,9 @@ export function MyZone({
   let spoken = '';
   const S = (s: string) => (spoken = s);
   const R = (k: string, v?: Record<string, string | number | null | undefined>) => <Rich text={S(t(k, v))} />;
-  if (view.spectator) hint = { em: '👀', text: S(t('Estás mirando esta ronda. Entrarás en la siguiente')) };
+  const iWatch = !!view.spectators.find((x) => x.id === view.you)?.watching;
+  if (iWatch) hint = { em: '🍿', text: S(t('Estás de espectador. Si quieres jugar, entrarás en la siguiente ronda')) };
+  else if (view.spectator) hint = { em: '👀', text: S(t('Estás mirando esta ronda. Entrarás en la siguiente')) };
   else if (me?.out) hint = { em: '🎉', text: S(t('¡Saliste en el puesto #{n}! Mira cómo termina y chatea con los demás', { n: me.place })) };
   else if (prep && me?.ready) hint = { em: '⏳', text: S(t('Listo. Esperando a que los demás terminen de buscar pares…')) };
   else if (prep)
@@ -1390,6 +1423,13 @@ export function MyZone({
               <span className="em">{hint.em}</span>
               <span>{hint.text}</span>
             </div>
+            {iWatch && (
+              <div className="actions">
+                <button className="btn small" onClick={() => send({ t: 'sit' })}>
+                  {t('🎮 Quiero jugar')}
+                </button>
+              </div>
+            )}
           </div>
         )}
     </>

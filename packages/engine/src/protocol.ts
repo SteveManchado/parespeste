@@ -1,7 +1,8 @@
 import type { Cosmetics, Layout, PublicView, Phase, Settings } from './game';
 
 export type ClientMsg =
-  | { t: 'hello'; name: string; avatar: string; cosmetics: Cosmetics; layout?: Layout; pub?: boolean; token?: string }
+  | { t: 'hello'; name: string; avatar: string; cosmetics: Cosmetics; layout?: Layout; pub?: boolean; token?: string; watch?: boolean }
+  | { t: 'sit' }
   | { t: 'settings'; patch: Partial<Settings> }
   /** cosmetics: estilos al azar que elige quien lo añade (el cliente conoce el catálogo) */
   | { t: 'addBot'; cosmetics?: Cosmetics }
@@ -60,6 +61,8 @@ export interface RoomPeek {
   players: number;
   max: number;
   taken: { avatar: string; name: string }[];
+  /** Se puede entrar solo a mirar. */
+  spectate?: boolean;
 }
 
 export const EMOTES = ['😂', '🤢', '😱', '😏', '🧦', '👏', '😭', '🔥', '🪰', '💞'];
@@ -85,4 +88,8 @@ export interface RoomSummary {
   max: number;
   phase: string;
   updatedAt: number;
+  /** Partida en curso que se puede mirar (sala pública con espectadores). */
+  watch?: boolean;
+  /** Cuántos la están mirando. */
+  watchers?: number;
 }

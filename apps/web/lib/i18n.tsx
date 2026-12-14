@@ -90,6 +90,7 @@ const SERVER_PATTERNS: [RegExp, string, string[]][] = [
   [/^(.+) salió de la sala\.?$/, '{name} salió de la sala', ['name']],
   [/^¡Ronda (\d+)! A buscar pares…$/, '¡Ronda {n}! A buscar pares…', ['n']],
   [/^(.+) se fue\.?$/, '{name} se fue', ['name']],
+  [/^(.+) quiere jugar$/, '{name} quiere jugar', ['name']],
   [/^⏸️ (.+) pausó el juego$/, '⏸️ {name} pausó el juego', ['name']],
   [/^👑 (.+) ahora es el anfitrión$/, '👑 {name} ahora es el anfitrión', ['name']],
 ];

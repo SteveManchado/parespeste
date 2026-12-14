@@ -22,6 +22,10 @@ interface Env {
   SUPABASE_KEY?: string;
   /** Solo en local (.dev.vars): acepta sesiones de prueba «dev:<id>:<amigo1,amigo2>». */
   DEV_AUTH?: string;
+  /** Webhook de un canal de Discord (secreto: `wrangler secret put DISCORD_WEBHOOK`). Sin él no se avisa nada. */
+  DISCORD_WEBHOOK?: string;
+  /** Dirección de la web, para los enlaces de los avisos. */
+  SITE_URL?: string;
 }
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -46,6 +50,14 @@ async function verifySession(env: Env, token: string): Promise<{ id: string; fri
 
 const GRACE_MS = 60_000;
 const HEARTBEAT_MS = 60_000;
+/** Avisos de Discord: como mucho uno por minuto de «sala abierta» por sala y 20 por minuto en total. */
+const DISCORD_OPEN_EVERY_MS = 30 * 60_000;
+const DISCORD_MAX_PER_MIN = 20;
+
+/** Un nombre de jugador dentro de un aviso de Discord: sin formato ni menciones. */
+function dname(name: string): string {
+  return name.replace(/[\\*_~`|>#\[\]()@<:]/g, '').trim() || 'Jugador';
+}
 
 function newId() {
   return Math.random().toString(36).slice(2, 10);
@@ -84,6 +96,7 @@ export class Room extends Server<Env> {
   private timer: ReturnType<typeof setTimeout> | null = null;
   private lastReport = 0;
   private lastReportKey = '';
+  private lastOpenNotice = 0;
   /** A quién sacó el anfitrión (conexión, id y cuenta): no puede volver a esta sala. */
   private banned = new Set<string>();
   private lastBug = new Map<string, number>();
@@ -131,6 +144,7 @@ export class Room extends Server<Env> {
       players: g.s.players.filter((p) => !p.left).length,
       max: g.s.settings.maxPlayers,
       taken: [...g.s.players, ...g.s.spectators].filter((p) => !p.left).map((p) => ({ avatar: p.avatar, name: p.name })),
+      spectate: g.s.settings.spectate !== false,
     };
   }
 
@@ -186,8 +200,61 @@ export class Room extends Server<Env> {
     const phase = this.game.s.phase;
     if (phase === 'over' && this.lastPhase !== 'over' && this.lastPhase !== '') {
       this.clearChat('🧹 Partida terminada: el chat anterior se borró');
+      this.noticeEnd();
     }
+    if (phase === 'prep' && (this.lastPhase === 'lobby' || this.lastPhase === 'over')) this.noticeStart();
     this.lastPhase = phase;
+  }
+
+  // ----- avisos en Discord (solo de salas públicas: de las privadas no se cuenta nada) -----
+
+  private get site() {
+    return (this.env.SITE_URL || 'https://parespeste.v3d1.com').replace(/\/$/, '');
+  }
+
+  private discord(content: string) {
+    if (!this.env.DISCORD_WEBHOOK || !this.game.s.settings.isPublic) return;
+    void (async () => {
+      try {
+        // pasa por la lista de salas (una sola instancia): así se limita el total de avisos
+        const stub = await getServerByName(this.env.RoomList, 'main');
+        await stub.fetch('https://rooms/discord', { method: 'POST', body: JSON.stringify({ content }) });
+      } catch {
+        /* los avisos son opcionales */
+      }
+    })();
+  }
+
+  /** Partida entre personas (al menos 2): las de una persona contra bots no se anuncian. */
+  private peopleGame() {
+    return this.game.s.players.filter((p) => !p.bot && !p.left).length >= 2;
+  }
+
+  private noticeOpen() {
+    const now = Date.now();
+    if (now - this.lastOpenNotice < DISCORD_OPEN_EVERY_MS) return;
+    this.lastOpenNotice = now;
+    const g = this.game;
+    const host = dname(g.player(g.s.hostId)?.name ?? '');
+    this.discord(`🧺 **${host}** abrió una sala pública: **${g.s.code}**\n🧦 Entra a jugar: <${this.site}/sala/${g.s.code}>`);
+  }
+
+  private noticeStart() {
+    const g = this.game;
+    if (!this.peopleGame()) return;
+    const names = g.s.players.filter((p) => !p.left).map((p) => (p.bot ? `🤖 ${dname(p.name)}` : dname(p.name)));
+    const watch = g.s.settings.spectate !== false ? `\n👀 Mírala en directo: <${this.site}/sala/${g.s.code}?ver=1>` : '';
+    this.discord(`🎲 Empieza una partida en **${g.s.code}**: ${names.join(', ')}${watch}`);
+  }
+
+  private noticeEnd() {
+    const g = this.game;
+    if (!this.peopleGame()) return;
+    const first = g.s.players.find((p) => p.place === 1);
+    const loser = g.player(g.s.loserId);
+    const parts = [first ? `🏆 **${dname(first.name)}** ganó en **${g.s.code}**` : `🏁 Terminó la partida en **${g.s.code}**`];
+    if (loser) parts.push(`🪰 ${dname(loser.name)} se quedó con La Peste`);
+    this.discord(parts.join(' · '));
   }
 
   /**
@@ -237,7 +304,7 @@ export class Room extends Server<Env> {
     // Sala recién creada: es pública solo si se creó con «Jugar rápido». «Crear sala privada» la deja privada.
     const brandNew = isNew && g.s.phase === 'lobby' && !g.s.players.some((x) => !x.bot) && !g.s.spectators.length;
     if (brandNew) g.s.settings.isPublic = msg.pub === true;
-    const p = g.join({ id: pid, name, avatar, cosmetics: cleanCosmetics(msg.cosmetics), layout });
+    const p = g.join({ id: pid, name, avatar, cosmetics: cleanCosmetics(msg.cosmetics), layout, watch: isNew && msg.watch === true });
     // enlazada a su cuenta (para ver su perfil y agregarlo)
     p.account = account;
     if (isNew) {
@@ -375,6 +442,10 @@ export class Room extends Server<Env> {
         this.sendAll({ t: 'emote', from: pid, emote: msg.emote });
         return;
       }
+      case 'sit':
+        res = g.sit(pid);
+        if (res.ok) this.system(`${me.name} quiere jugar`);
+        break;
       case 'leave':
         g.leave(pid);
         this.system(`${me.name} se fue`);
@@ -468,9 +539,14 @@ export class Room extends Server<Env> {
   private async report(heartbeat = false) {
     const g = this.game;
     const humans = g.s.players.filter((p) => !p.bot && p.connected).length;
-    const listed = g.s.settings.isPublic && g.s.phase === 'lobby' && humans > 0 && g.s.players.length < g.s.settings.maxPlayers;
+    const open = g.s.settings.isPublic && g.s.phase === 'lobby' && humans > 0 && g.s.players.length < g.s.settings.maxPlayers;
+    // partida en curso de una sala pública con espectadores: sale en la portada para mirarla
+    const watch = g.s.settings.isPublic && g.s.settings.spectate !== false && (g.s.phase === 'prep' || g.s.phase === 'turn') && humans > 0;
+    const listed = open || watch;
+    if (open) this.noticeOpen();
     const host = g.player(g.s.hostId)?.name ?? '';
-    const key = listed ? `${g.s.players.length}/${g.s.settings.maxPlayers}/${host}` : 'off';
+    const watchers = g.s.spectators.filter((p) => p.watching && p.connected).length;
+    const key = listed ? `${g.s.players.length}/${g.s.settings.maxPlayers}/${host}/${watch ? 'w' + watchers : 'o'}` : 'off';
     const now = Date.now();
     if (key === this.lastReportKey && !(heartbeat && listed && now - this.lastReport > HEARTBEAT_MS - 5000)) return;
     const summary: RoomSummary = {
@@ -480,6 +556,8 @@ export class Room extends Server<Env> {
       max: g.s.settings.maxPlayers,
       phase: g.s.phase,
       updatedAt: now,
+      watch,
+      watchers,
     };
     try {
       const stub = await getServerByName(this.env.RoomList, 'main');
@@ -512,6 +590,7 @@ export class RoomList extends Server<Env> {
 
   async onRequest(req: Request): Promise<Response> {
     const url = new URL(req.url);
+    if (req.method === 'POST' && url.pathname === '/discord') return this.discord(req);
     const rooms = await this.load();
     if (req.method === 'POST' && url.pathname === '/update') {
       const body = (await req.json()) as (RoomSummary & { remove?: boolean }) | null;
@@ -534,8 +613,33 @@ export class RoomList extends Server<Env> {
       for (const k of stale) rooms.delete(k);
       await this.ctx.storage.delete(stale);
     }
-    const list = [...rooms.values()].sort((a, b) => b.players - a.players).slice(0, 30);
+    // primero las salas abiertas (para jugar), luego las partidas que se pueden mirar
+    const list = [...rooms.values()].sort((a, b) => Number(!!a.watch) - Number(!!b.watch) || b.players - a.players).slice(0, 30);
     return Response.json(list);
+  }
+
+  // avisos de Discord de todas las salas: se limitan aquí para no saturar el canal
+  private sent: number[] = [];
+  private async discord(req: Request): Promise<Response> {
+    const hook = this.env.DISCORD_WEBHOOK;
+    const body = (await req.json().catch(() => null)) as { content?: string } | null;
+    const content = typeof body?.content === 'string' ? body.content.slice(0, 1900) : '';
+    if (!hook || !content) return new Response('off');
+    const now = Date.now();
+    this.sent = this.sent.filter((t) => now - t < 60_000);
+    if (this.sent.length >= DISCORD_MAX_PER_MIN) return new Response('limit');
+    this.sent.push(now);
+    try {
+      // sin menciones: un nombre como «@everyone» no avisa a nadie
+      await fetch(hook, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ content, allowed_mentions: { parse: [] } }),
+      });
+    } catch {
+      /* nada */
+    }
+    return new Response('ok');
   }
 }
 
