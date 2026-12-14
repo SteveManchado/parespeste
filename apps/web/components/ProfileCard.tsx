@@ -7,6 +7,7 @@ import { createPortal } from 'react-dom';
 import { PESTE_ID } from '@pp/engine';
 import { authEnabled, useAuth } from '@/lib/auth';
 import { DARK_FONDOS, getItem } from '@/lib/cosmetics';
+import { MESAS } from '@/lib/artManifest';
 import { useT } from '@/lib/i18n';
 import { levelOf, useProfile } from '@/lib/profile';
 import { acceptFriend, getPublicProfile, requestFriend, useSocial, type PublicProfile } from '@/lib/social';
@@ -26,6 +27,8 @@ export interface ProfileSeed {
   back?: string;
   peste?: string;
   fondo?: string;
+  /** mesa elegida (clave: «lavanderia», «neon»…) */
+  mesa?: string;
   /** id de la cuenta (Supabase); sin él es invitado o bot */
   account?: string | null;
   bot?: boolean;
@@ -114,6 +117,7 @@ function ProfileCard({ seed, onClose }: { seed: ProfileSeed; onClose: () => void
           back: local.equipped.back,
           peste: local.equipped.peste,
           fondo: local.equipped.fondo,
+          mesa: local.equipped.table,
           xp: local.xp,
           games: local.stats.games,
           pairs: local.stats.pairs,
@@ -132,6 +136,8 @@ function ProfileCard({ seed, onClose }: { seed: ProfileSeed; onClose: () => void
   const back = keyOf(prof?.back) ?? seed.back ?? 'cesto';
   const peste = keyOf(prof?.peste) ?? seed.peste ?? 'clasica';
   const fondo = keyOf(prof?.fondo) ?? seed.fondo ?? 'crema';
+  const mesaKey = keyOf(prof?.mesa) ?? seed.mesa ?? 'lavanderia';
+  const mesa = MESAS.has(mesaKey) ? mesaKey : 'lavanderia';
   const live = seed.account ? social.friends.find((f) => f.id === seed.account)?.state : undefined;
   const rel = stateOverride !== undefined ? stateOverride : (live ?? prof?.state ?? null);
   const level = prof ? levelOf(prof.xp).level : null;
@@ -169,14 +175,24 @@ function ProfileCard({ seed, onClose }: { seed: ProfileSeed; onClose: () => void
           ✕
         </button>
 
+        {/* su mesa, con su ícono y sus cartas encima (como en el probador de la tienda) */}
+        <div className="stage pf-stage" style={{ backgroundImage: `url(/art/mesas/${mesa}-sm.webp)` }}>
+          <div className="stage-me">
+            <Avatar emoji={avatar} frame={frame} size={84} />
+            <span className="stage-name">{name}</span>
+          </div>
+          <div className="stage-cards">
+            <CardBack back={back} style={{ ['--card-w' as string]: '58px' }} />
+            <CardFace kind={PESTE_ID} skin={peste} style={{ ['--card-w' as string]: '58px' }} />
+          </div>
+        </div>
+
         <div className="pf-head">
-          <Avatar emoji={avatar} frame={frame} size={84} />
           <div className="pf-id">
-            <h2>
-              {name}
-              {prof?.tag && <span className="muted pf-tag">#{prof.tag}</span>}
-            </h2>
+            {/* el nombre ya va sobre la mesa; aquí, para lectores de pantalla y su #código */}
+            <h2 className="sr-only">{name}</h2>
             <div className="row" style={{ gap: 6 }}>
+              {prof?.tag && <span className="muted pf-tag">#{prof.tag}</span>}
               {level !== null && <span className="tag butter">{t('Nv {n}', { n: level })}</span>}
               {seed.bot && <span className="tag">{t('🤖 Bot')}</span>}
               {!seed.bot && !seed.account && <span className="tag">{t('Invitado')}</span>}

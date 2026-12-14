@@ -463,3 +463,28 @@ describe('ceder el anfitrión', () => {
     expect(g.s.hostId).toBe('p0');
   });
 });
+
+describe('cada ronda empieza en desorden', () => {
+  it('no se conserva la forma elegida en la ronda anterior', () => {
+    const { g } = setup(3);
+    g.setLayout('p1', 'libre');
+    g.setLayout('p2', 'fila');
+    expect(g.start('p0').ok).toBe(true);
+    for (const p of g.s.players) expect(p.layout).toBe('desorden');
+    g.setLayout('p1', 'libre');
+    g.s.phase = 'over';
+    expect(g.start('p0').ok).toBe(true);
+    expect(g.s.players.find((p) => p.id === 'p1')!.layout).toBe('desorden');
+  });
+});
+
+describe('estilos de los bots', () => {
+  it('usa los estilos que manda quien lo añade, o los básicos si no manda ninguno', () => {
+    const { g } = setup(1);
+    g.addBot('p0', { back: 'galaxia', frame: 'fuego', peste: 'pirata', fondo: 'nocturno' });
+    g.addBot('p0');
+    const [a, b] = g.s.players.filter((p) => p.bot);
+    expect(a.cosmetics).toEqual({ back: 'galaxia', frame: 'fuego', peste: 'pirata', fondo: 'nocturno' });
+    expect(b.cosmetics.back).toBe('cesto');
+  });
+});

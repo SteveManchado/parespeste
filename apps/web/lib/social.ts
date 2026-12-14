@@ -267,6 +267,7 @@ export interface PublicProfile {
   back: string | null;
   peste: string | null;
   fondo: string | null;
+  mesa: string | null;
   xp: number;
   games: number;
   pairs: number;

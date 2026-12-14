@@ -5,7 +5,6 @@ import PartySocket from 'partysocket';
 import type { ChatMsg, ClientMsg, PublicView, RoomPeek, ServerMsg } from '@pp/engine';
 import { PARTY_HOST, isLocalHost } from './config';
 import { avatarEmoji, equippedKey, getProfile } from './profile';
-import { getSettings } from './settings';
 import { accessToken } from './social';
 import { noteRoom, setRoomReporter, trace } from './bugReport';
 
@@ -67,8 +66,7 @@ export function useRoom(code: string) {
         t: 'hello',
         name: p.name,
         avatar: sessionStorage.getItem(roomAvatarKey(code)) || avatarEmoji(p),
-        cosmetics: { back: equippedKey(p, 'back'), frame: equippedKey(p, 'frame'), peste: equippedKey(p, 'peste'), fondo: equippedKey(p, 'fondo') },
-        layout: getSettings().layout,
+        cosmetics: { back: equippedKey(p, 'back'), frame: equippedKey(p, 'frame'), peste: equippedKey(p, 'peste'), fondo: equippedKey(p, 'fondo'), table: equippedKey(p, 'table') },
         // «Jugar rápido» crea salas públicas (?pub=1); «Crear sala privada», privadas.
         pub: new URLSearchParams(window.location.search).get('pub') === '1',
         token,

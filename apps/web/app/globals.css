@@ -6994,3 +6994,28 @@ body:has(.react-pop) .chat-pops {
   -webkit-mask-image: linear-gradient(to right, transparent, #000 36px, #000 calc(100% - 36px), transparent);
   mask-image: linear-gradient(to right, transparent, #000 36px, #000 calc(100% - 36px), transparent);
 }
+
+/* Ficha de perfil: su mesa arriba, con su ícono y sus cartas encima (como el probador) */
+.pf-stage {
+  min-height: 150px;
+  margin: -4px 30px 10px 0;
+}
+.pf-stage .stage-name {
+  max-width: 150px;
+  font-size: 0.85rem;
+}
+.pf-head .pf-tag {
+  margin-left: 0;
+}
+@media (max-width: 600px) {
+  .pf-stage {
+    min-height: 128px;
+    margin-right: 28px;
+  }
+  .pf-stage .avatar {
+    --size: 64px !important;
+  }
+  .pf-stage .stage-cards .card {
+    --card-w: 48px !important;
+  }
+}

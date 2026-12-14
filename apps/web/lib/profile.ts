@@ -179,6 +179,8 @@ export function avatarEmoji(p: Profile | null): string {
 export interface Reward {
   pelusas: number;
   xp: number;
+  /** ronda solo contra bots (no cuenta para el ranking) */
+  botsOnly?: boolean;
 }
 
 export function rewardFor(place: number | null, players: number, pairs: number, loser: boolean): Reward {
@@ -188,20 +190,23 @@ export function rewardFor(place: number | null, players: number, pairs: number, 
   return { pelusas: 20 + bonus + pairs * 3 + (pos === 1 ? 25 : 0), xp: 40 + bonus + pairs * 2 };
 }
 
-export function claimReward(key: string, r: Reward, first: boolean, peste: boolean, pairs: number) {
+/** counts = false (ronda solo contra bots): da las pelusas, pero no suma estadísticas ni XP (no cuenta para el ranking). */
+export function claimReward(key: string, r: Reward, first: boolean, peste: boolean, pairs: number, counts = true) {
   const p = load();
   if (p.rewarded.includes(key)) return false;
   save({
     ...p,
     pelusas: p.pelusas + r.pelusas,
-    xp: p.xp + r.xp,
+    xp: p.xp + (counts ? r.xp : 0),
     rewarded: [...p.rewarded.slice(-40), key],
-    stats: {
-      games: p.stats.games + 1,
-      firsts: p.stats.firsts + (first ? 1 : 0),
-      pestes: p.stats.pestes + (peste ? 1 : 0),
-      pairs: p.stats.pairs + pairs,
-    },
+    stats: counts
+      ? {
+          games: p.stats.games + 1,
+          firsts: p.stats.firsts + (first ? 1 : 0),
+          pestes: p.stats.pestes + (peste ? 1 : 0),
+          pairs: p.stats.pairs + pairs,
+        }
+      : p.stats,
   });
   return true;
 }

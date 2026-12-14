@@ -60,7 +60,13 @@ function clean(text: unknown, max: number): string {
 
 function cleanCosmetics(c: Partial<Cosmetics> | undefined): Cosmetics {
   const id = (v: unknown, d: string) => (typeof v === 'string' && /^[a-z0-9-]{1,24}$/.test(v) ? v : d);
-  return { back: id(c?.back, 'cesto'), frame: id(c?.frame, 'none'), peste: id(c?.peste, 'clasica'), fondo: id(c?.fondo, 'crema') };
+  return {
+    back: id(c?.back, 'cesto'),
+    frame: id(c?.frame, 'none'),
+    peste: id(c?.peste, 'clasica'),
+    fondo: id(c?.fondo, 'crema'),
+    table: id(c?.table, 'lavanderia'),
+  };
 }
 
 // ------------------------------------------------------------------
@@ -274,7 +280,7 @@ export class Room extends Server<Env> {
         res = g.updateSettings(pid, msg.patch ?? {});
         break;
       case 'addBot':
-        res = g.addBot(pid);
+        res = g.addBot(pid, msg.cosmetics ? cleanCosmetics(msg.cosmetics) : undefined);
         break;
       case 'seat':
         res = g.moveSeat(pid, String(msg.id), Number(msg.dir));

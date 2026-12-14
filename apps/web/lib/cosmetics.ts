@@ -400,6 +400,15 @@ export function bundleReady(bundle: string) {
   return items.length > 0 && items.every(hasArt);
 }
 
+/** Estilos al azar para un bot: dorso, marco, Peste, fondo y mesa entre todo lo que tiene dibujo. */
+export function randomBotCosmetics() {
+  const pick = (c: Category) => {
+    const xs = itemsOf(c);
+    return xs[Math.floor(Math.random() * xs.length)]?.key;
+  };
+  return { back: pick('back') ?? 'cesto', frame: pick('frame') ?? 'none', peste: pick('peste') ?? 'clasica', fondo: pick('fondo') ?? 'crema', table: pick('table') ?? 'lavanderia' };
+}
+
 export const DEFAULT_EQUIPPED = {
   avatar: 'avatar:a0',
   back: 'back:cesto',

@@ -28,7 +28,7 @@ import { InviteFriendsButton } from './Social';
 import { openProfile } from './ProfileCard';
 import { BugReportButton } from './BugReport';
 import { avatarEmoji, claimReward, equippedKey, rewardFor, useProfile, owns, type Reward } from '@/lib/profile';
-import { ITEMS } from '@/lib/cosmetics';
+import { ITEMS, randomBotCosmetics } from '@/lib/cosmetics';
 import { useAuth } from '@/lib/auth';
 import { backKey, backStyle } from '@/lib/art';
 import { setSettings, useSettings } from '@/lib/settings';
@@ -272,9 +272,17 @@ export function RoomClient({ code }: { code: string }) {
     const me = view.players.find((p) => p.id === view.you);
     if (!me) return;
     const loser = view.loserId === me.id;
-    const r = rewardFor(me.place, view.players.length, me.pairs, loser);
-    if (claimReward(`${view.code}-${view.round}`, r, me.place === 1, loser, me.pairs)) setReward(r);
+    // ronda solo contra bots: no cuenta para el ranking ni las estadísticas
+    const counts = view.players.some((p) => p.id !== me.id && !p.bot);
+    const base = rewardFor(me.place, view.players.length, me.pairs, loser);
+    const r = counts ? base : { ...base, xp: 0 };
+    if (claimReward(`${view.code}-${view.round}`, r, me.place === 1, loser, me.pairs, counts)) setReward({ ...r, botsOnly: !counts });
   }, [view?.phase, view?.round]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Cada ronda empieza con «Auto» apagado (no se conserva el ajuste de la anterior)
+  useEffect(() => {
+    if (view?.round) setSettings({ autoPairs: false });
+  }, [view?.round]);
 
   // Errores del servidor como avisos
   useEffect(() => {
@@ -766,7 +774,7 @@ function LobbyView({
             <div className="actions" style={{ marginTop: 14 }}>
               {isHost ? (
                 <>
-                  <button className="btn ghost" onClick={() => send({ t: 'addBot' })} disabled={n >= s.maxPlayers}>
+                  <button className="btn ghost" onClick={() => send({ t: 'addBot', cosmetics: randomBotCosmetics() })} disabled={n >= s.maxPlayers}>
                     {t('🤖 Añadir bot')}
                   </button>
                   <button className={`btn big ${canStart ? 'pulse' : ''}`} onClick={() => send({ t: 'start' })} disabled={!canStart}>
@@ -932,6 +940,7 @@ function useShowProfile(view: PublicView) {
       back: p.cosmetics.back,
       peste: p.cosmetics.peste,
       fondo: p.cosmetics.fondo,
+      mesa: p.cosmetics.table,
       account: p.account,
       bot: p.bot,
       you: mine,
@@ -1798,7 +1807,11 @@ function Results({ view, reward, send, onClose }: { view: PublicView; reward: Re
         {reward && (
           <div className="row" style={{ justifyContent: 'center', marginBottom: 10 }}>
             <span className="currency">{t('+{n} ☁️ pelusas', { n: reward.pelusas })}</span>
-            <span className="currency">+{reward.xp} XP</span>
+            {reward.botsOnly ? (
+              <span className="muted small">{t('Contra bots: no cuenta para el ranking ni las estadísticas')}</span>
+            ) : (
+              <span className="currency">+{reward.xp} XP</span>
+            )}
           </div>
         )}
         <AdSlot slot={process.env.NEXT_PUBLIC_AD_SLOT_RESULTS} />

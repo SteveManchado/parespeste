@@ -25,6 +25,8 @@ export interface Cosmetics {
   peste: string;
   /** fondo de la tarjeta de perfil (opcional: los clientes viejos no lo mandan) */
   fondo?: string;
+  /** mesa elegida (se ve en la ficha de perfil; opcional por los clientes viejos) */
+  table?: string;
 }
 
 export interface Settings {
@@ -424,7 +426,7 @@ export class Game {
     return p;
   }
 
-  addBot(by: string): Result {
+  addBot(by: string, cosmetics?: Cosmetics): Result {
     if (by !== this.s.hostId) return fail('Solo el anfitrión puede añadir bots');
     if (this.s.phase !== 'lobby' && this.s.phase !== 'over') return fail('Solo se pueden añadir bots entre rondas');
     if (this.s.players.length >= this.s.settings.maxPlayers) return fail('La sala está llena');
@@ -437,7 +439,7 @@ export class Game {
       name,
       avatar: shuffle([...BOT_AVATARS], this.rand).find((a) => !this.avatarTaken(a)) ?? '🤖',
       layout: LAYOUTS[Math.floor(this.rand() * (LAYOUTS.length - 1))],
-      cosmetics: { back: 'cesto', frame: 'none', peste: 'clasica' },
+      cosmetics: cosmetics ?? { back: 'cesto', frame: 'none', peste: 'clasica' },
       bot: true,
     });
     return ok;
@@ -636,6 +638,11 @@ export class Game {
       p.lobbyReady = p.bot;
       p.pauseMsLeft = this.s.settings.pauseSeconds * 1000;
       p.pausesLeft = MAX_PAUSES;
+      // cada ronda empieza igual para todos: en desorden (no se conserva la forma de la ronda anterior)
+      if (!p.bot) {
+        p.layout = 'desorden';
+        p.layoutSeed += 1;
+      }
     }
     for (const p of this.s.spectators) p.lobbyReady = false;
     this.s.pile = deck;

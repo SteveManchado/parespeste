@@ -1140,4 +1140,5 @@ export const EN: Record<string, string> = {
   "Ya eres el anfitrión": "You're already the host",
   "Un bot no puede ser anfitrión": "A bot can't be the host",
   "Ese jugador está desconectado": "That player is disconnected",
+  "Contra bots: no cuenta para el ranking ni las estadísticas": "Against bots: doesn't count for the ranking or your stats",
 };

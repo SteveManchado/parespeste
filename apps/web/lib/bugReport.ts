@@ -52,7 +52,7 @@ function safeJson(v: unknown, max = 100000) {
 
 /** Describe el elemento tocado sin guardar textos largos. */
 function describe(el: Element | null): string {
-  if (!el) return '?';
+  if (!(el instanceof Element)) return '?'; // p. ej. un evento lanzado sobre document
   const target = el.closest('button, a, [role="button"], [role="switch"], [data-id], input, select, label') ?? el;
   const tag = target.tagName.toLowerCase();
   const cls = String((target as HTMLElement).className || '')

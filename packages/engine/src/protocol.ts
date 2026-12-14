@@ -3,7 +3,8 @@ import type { Cosmetics, Layout, PublicView, Phase, Settings } from './game';
 export type ClientMsg =
   | { t: 'hello'; name: string; avatar: string; cosmetics: Cosmetics; layout?: Layout; pub?: boolean; token?: string }
   | { t: 'settings'; patch: Partial<Settings> }
-  | { t: 'addBot' }
+  /** cosmetics: estilos al azar que elige quien lo añade (el cliente conoce el catálogo) */
+  | { t: 'addBot'; cosmetics?: Cosmetics }
   | { t: 'kick'; id: string }
   /** Mover a un jugador una silla a la izquierda (-1) o a la derecha (1). */
   | { t: 'seat'; id: string; dir: number }
