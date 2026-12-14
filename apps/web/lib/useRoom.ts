@@ -67,7 +67,7 @@ export function useRoom(code: string) {
         t: 'hello',
         name: p.name,
         avatar: sessionStorage.getItem(roomAvatarKey(code)) || avatarEmoji(p),
-        cosmetics: { back: equippedKey(p, 'back'), frame: equippedKey(p, 'frame'), peste: equippedKey(p, 'peste') },
+        cosmetics: { back: equippedKey(p, 'back'), frame: equippedKey(p, 'frame'), peste: equippedKey(p, 'peste'), fondo: equippedKey(p, 'fondo') },
         layout: getSettings().layout,
         // «Jugar rápido» crea salas públicas (?pub=1); «Crear sala privada», privadas.
         pub: new URLSearchParams(window.location.search).get('pub') === '1',

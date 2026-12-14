@@ -240,9 +240,11 @@ grant execute on function public.friend_remove(uuid) to authenticated;
 -- tu «sobre mí» (máx. 140 letras) y tu calcetín favorito. Nunca el correo ni las compras.
 -- state: null | 'friend' | 'incoming' | 'outgoing' (tu relación con esa persona).
 -- =====================================================================
-create or replace function public.public_profile(uid uuid)
+-- (se borra antes de crearla porque cambió lo que devuelve: ahora incluye «fondo»)
+drop function if exists public.public_profile(uuid);
+create function public.public_profile(uid uuid)
 returns table (
-  id uuid, username text, tag text, avatar text, frame text, back text, peste text,
+  id uuid, username text, tag text, avatar text, frame text, back text, peste text, fondo text,
   xp integer, games integer, pairs integer, firsts integer, pestes integer,
   bio text, fav text, since timestamptz, state text, me boolean
 )
@@ -256,6 +258,7 @@ as $$
     p.data->'equipped'->>'frame',
     p.data->'equipped'->>'back',
     p.data->'equipped'->>'peste',
+    p.data->'equipped'->>'fondo',
     coalesce((p.data->>'xp')::int, 0),
     coalesce((p.data->'stats'->>'games')::int, 0),
     coalesce((p.data->'stats'->>'pairs')::int, 0),

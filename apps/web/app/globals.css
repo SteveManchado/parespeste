@@ -6265,3 +6265,152 @@ body:has(.react-pop) .chat-pops {
     display: none;
   }
 }
+
+/* ================= Fondos de la tarjeta de perfil (categoría «fondo») ================= */
+.fondo-crema {
+  /* el de siempre: el del panel (cambia con día/noche) */
+}
+/* .panel.…[class]: gana al panel del tema noche */
+.fondo-menta,
+.panel.fondo-menta[class] {
+  background: radial-gradient(circle at 85% 10%, #ffffffaa 0 70px, transparent 71px), linear-gradient(160deg, #d9f7ec, #a8e6d1);
+}
+.fondo-lavanda,
+.panel.fondo-lavanda[class] {
+  background: radial-gradient(circle at 15% 90%, #ffffff88 0 90px, transparent 91px), linear-gradient(160deg, #efe8ff, #cdbff5);
+}
+.fondo-lunares,
+.panel.fondo-lunares[class] {
+  background: radial-gradient(circle, #f5a8b8 0 7px, transparent 8px) 0 0 / 34px 34px,
+    radial-gradient(circle, #9ad8f0 0 7px, transparent 8px) 17px 17px / 34px 34px, #fff3c9;
+}
+.fondo-rayas,
+.panel.fondo-rayas[class] {
+  background: repeating-linear-gradient(135deg, #ffd9e3 0 22px, #fff6f9 22px 44px, #d6f1ff 44px 66px, #fff6f9 66px 88px);
+}
+.fondo-atardecer,
+.panel.fondo-atardecer[class] {
+  background: radial-gradient(circle at 80% 18%, #fff1b8 0 34px, transparent 70px), linear-gradient(180deg, #ffd6a8 0%, #ffb3b8 45%, #c9b6f2 100%);
+}
+.fondo-burbujas,
+.panel.fondo-burbujas[class] {
+  background: radial-gradient(circle at 20% 30%, #ffffffcc 0 16px, #ffffff44 17px 19px, transparent 20px),
+    radial-gradient(circle at 75% 20%, #ffffffcc 0 26px, #ffffff44 27px 29px, transparent 30px),
+    radial-gradient(circle at 60% 75%, #ffffffcc 0 12px, #ffffff44 13px 15px, transparent 16px),
+    radial-gradient(circle at 88% 85%, #ffffffaa 0 20px, transparent 21px),
+    radial-gradient(circle at 10% 85%, #ffffffaa 0 9px, transparent 10px), linear-gradient(170deg, #dff4ff, #a9dcf5);
+}
+.fondo-cuadros,
+.panel.fondo-cuadros[class] {
+  background: linear-gradient(90deg, rgba(232, 96, 78, 0.35) 50%, transparent 50%) 0 0 / 36px 36px,
+    linear-gradient(rgba(232, 96, 78, 0.35) 50%, transparent 50%) 0 0 / 36px 36px, #fff8ee;
+}
+.fondo-nocturno,
+.panel.fondo-nocturno[class] {
+  background: radial-gradient(circle at 82% 14%, #fff6c8 0 16px, transparent 17px),
+    radial-gradient(1.5px 1.5px at 20% 30%, #fff, transparent), radial-gradient(1.5px 1.5px at 40% 70%, #fff, transparent),
+    radial-gradient(2px 2px at 65% 45%, #fff, transparent), radial-gradient(1.5px 1.5px at 12% 80%, #fff, transparent),
+    radial-gradient(2px 2px at 90% 60%, #fff, transparent), radial-gradient(1.5px 1.5px at 55% 15%, #fff, transparent),
+    linear-gradient(180deg, #1d2550, #3b2f6e 70%, #4b3a7a);
+}
+.fondo-arcade,
+.panel.fondo-arcade[class] {
+  background: linear-gradient(rgba(56, 242, 196, 0.18) 1px, transparent 1px) 0 0 / 24px 24px,
+    linear-gradient(90deg, rgba(255, 92, 205, 0.18) 1px, transparent 1px) 0 0 / 24px 24px,
+    radial-gradient(circle at 50% 120%, #ff5ccd55, transparent 60%), #141126;
+}
+.fondo-galaxia,
+.panel.fondo-galaxia[class] {
+  background: radial-gradient(1.5px 1.5px at 15% 25%, #fff, transparent), radial-gradient(2px 2px at 70% 35%, #fff, transparent),
+    radial-gradient(1.5px 1.5px at 45% 80%, #fff, transparent), radial-gradient(1.5px 1.5px at 85% 75%, #fff, transparent),
+    radial-gradient(ellipse at 30% 40%, #b14be0aa, transparent 55%), radial-gradient(ellipse at 75% 65%, #3fb6e0aa, transparent 55%),
+    #160f2e;
+}
+.fondo-slime,
+.panel.fondo-slime[class] {
+  background: radial-gradient(circle at 20% 0, #ffd84a 0 38px, transparent 39px), radial-gradient(circle at 48% 0, #ffd84a 0 26px, transparent 27px),
+    radial-gradient(circle at 78% 0, #ffd84a 0 44px, transparent 45px), radial-gradient(circle at 30% 85%, #fff4a8aa 0 10px, transparent 11px),
+    linear-gradient(180deg, #fff3b0, #f6cf5a);
+}
+.fondo-oro,
+.panel.fondo-oro[class] {
+  background: linear-gradient(115deg, transparent 30%, #ffffff99 45%, transparent 60%), linear-gradient(160deg, #fff0b8, #f2c94c 50%, #d9a520);
+}
+
+/* la letra y las fichas se adaptan al fondo (no al tema día/noche) */
+.fondo-light {
+  --ink: #3b2f4a;
+  --ink-soft: #5e5270;
+  --surface-2: rgba(255, 255, 255, 0.74);
+  --tint-lav: rgba(255, 255, 255, 0.82);
+  color: var(--ink);
+}
+.fondo-dark {
+  --ink: #f7f2ff;
+  --ink-soft: #d4cbea;
+  --surface-2: rgba(16, 12, 36, 0.55);
+  --tint-lav: rgba(255, 255, 255, 0.12);
+  color: var(--ink);
+}
+.profile-modal.fondo-light,
+.profile-modal.fondo-dark {
+  border-color: rgba(0, 0, 0, 0.08);
+}
+.profile-modal.fondo-light .muted,
+.profile-modal.fondo-dark .muted {
+  color: var(--ink-soft);
+}
+.profile-modal.fondo-dark .modal-x {
+  color: var(--ink);
+  background: rgba(255, 255, 255, 0.12);
+}
+.profile-modal.fondo-light .pf-stats span,
+.profile-modal.fondo-light .pf-tile,
+.profile-modal.fondo-dark .pf-stats span,
+.profile-modal.fondo-dark .pf-tile {
+  backdrop-filter: blur(4px);
+}
+
+/* miniatura en la tienda y vista previa en el probador */
+.fondo-swatch {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 56px;
+  border-radius: 12px;
+  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.06);
+}
+.fondo-swatch.fondo-crema {
+  background: var(--paper, #fff8ee);
+}
+.fondo-swatch.mini {
+  min-height: 0;
+}
+.fondo-mini {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: min(270px, 100%);
+  padding: 14px;
+  border-radius: 18px;
+  background-color: var(--paper);
+  box-shadow: 0 6px 18px rgba(59, 47, 74, 0.18);
+  color: var(--ink);
+}
+.fondo-mini > div {
+  display: grid;
+  gap: 4px;
+  justify-items: start;
+}
+.fondo-mini b {
+  font-family: var(--font-title);
+  font-size: 1.15rem;
+}
+.fondo-light .tag:not(.butter, .mint, .coral) {
+  background: rgba(255, 255, 255, 0.85);
+  color: #3b2f4a;
+}
+.fondo-dark .tag:not(.butter, .mint, .coral) {
+  background: rgba(255, 255, 255, 0.14);
+  color: #f7f2ff;
+}

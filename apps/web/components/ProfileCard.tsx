@@ -6,7 +6,7 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { PESTE_ID } from '@pp/engine';
 import { authEnabled, useAuth } from '@/lib/auth';
-import { getItem } from '@/lib/cosmetics';
+import { DARK_FONDOS, getItem } from '@/lib/cosmetics';
 import { useT } from '@/lib/i18n';
 import { levelOf, useProfile } from '@/lib/profile';
 import { acceptFriend, getPublicProfile, requestFriend, useSocial, type PublicProfile } from '@/lib/social';
@@ -25,6 +25,7 @@ export interface ProfileSeed {
   frame?: string;
   back?: string;
   peste?: string;
+  fondo?: string;
   /** id de la cuenta (Supabase); sin él es invitado o bot */
   account?: string | null;
   bot?: boolean;
@@ -112,6 +113,7 @@ function ProfileCard({ seed, onClose }: { seed: ProfileSeed; onClose: () => void
           frame: local.equipped.frame,
           back: local.equipped.back,
           peste: local.equipped.peste,
+          fondo: local.equipped.fondo,
           xp: local.xp,
           games: local.stats.games,
           pairs: local.stats.pairs,
@@ -129,6 +131,7 @@ function ProfileCard({ seed, onClose }: { seed: ProfileSeed; onClose: () => void
   const frame = keyOf(prof?.frame) ?? seed.frame ?? 'none';
   const back = keyOf(prof?.back) ?? seed.back ?? 'cesto';
   const peste = keyOf(prof?.peste) ?? seed.peste ?? 'clasica';
+  const fondo = keyOf(prof?.fondo) ?? seed.fondo ?? 'crema';
   const live = seed.account ? social.friends.find((f) => f.id === seed.account)?.state : undefined;
   const rel = stateOverride !== undefined ? stateOverride : (live ?? prof?.state ?? null);
   const level = prof ? levelOf(prof.xp).level : null;
@@ -159,7 +162,9 @@ function ProfileCard({ seed, onClose }: { seed: ProfileSeed; onClose: () => void
 
   return (
     <div className="modal-backdrop" onClick={onClose}>
-      <div className="modal panel profile-modal" onClick={(e) => e.stopPropagation()} role="dialog" aria-label={t('Perfil de {name}', { name })}>
+      <div
+        className={`modal panel profile-modal fondo-${fondo} ${fondo !== 'crema' ? (DARK_FONDOS.has(fondo) ? 'fondo-dark' : 'fondo-light') : ''}`}
+        onClick={(e) => e.stopPropagation()} role="dialog" aria-label={t('Perfil de {name}', { name })}>
         <button type="button" className="modal-x" onClick={onClose} aria-label={t('Cerrar')}>
           ✕
         </button>

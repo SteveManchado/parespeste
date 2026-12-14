@@ -23,6 +23,8 @@ export interface Cosmetics {
   back: string;
   frame: string;
   peste: string;
+  /** fondo de la tarjeta de perfil (opcional: los clientes viejos no lo mandan) */
+  fondo?: string;
 }
 
 export interface Settings {

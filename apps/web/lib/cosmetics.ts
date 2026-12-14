@@ -4,7 +4,7 @@
 import { avatarArt } from './art';
 import { BACKS, FRAMES, PESTES } from './artManifest';
 
-export type Category = 'avatar' | 'back' | 'frame' | 'table' | 'peste' | 'emotes';
+export type Category = 'avatar' | 'back' | 'frame' | 'table' | 'peste' | 'fondo' | 'emotes';
 
 export type Price =
   | { type: 'free' }
@@ -35,6 +35,7 @@ export const CATEGORY_LABEL: Record<Category, string> = {
   frame: 'Marcos',
   table: 'Mesas',
   peste: 'La Peste',
+  fondo: 'Fondos de perfil',
   emotes: 'Reacciones',
 };
 
@@ -44,6 +45,7 @@ export const CATEGORY_ICON: Record<Category, string> = {
   frame: '⭕',
   table: '🧺',
   peste: '🪰',
+  fondo: '🖼️',
   emotes: '😂',
 };
 
@@ -53,6 +55,7 @@ export const CATEGORY_HINT: Record<Category, string> = {
   frame: 'El borde de tu avatar',
   table: 'El fondo de tu mesa (solo lo ves tú)',
   peste: 'La primera persona que recibe cada Peste le pone su estilo, y todos la ven así',
+  fondo: 'El fondo de tu tarjeta de perfil: lo ve quien abre tu perfil',
   emotes: 'Reacciones para el chat',
 };
 
@@ -291,6 +294,21 @@ export const ITEMS: Item[] = [
   np('cristal', 'Peste de cristal', 'Brilla, apesta y no se rompe', lvl(18), 'lujo'),
   np('slime', 'Peste de slime dorado', 'Se pega a las manos… y brilla', pel(1600), 'slime'),
 
+  // ---------- Fondos de la tarjeta de perfil (dibujados con CSS: .fondo-<clave>) ----------
+  it('fondo', 'crema', 'Crema', 'El de siempre, limpito', free, 'clasicos'),
+  it('fondo', 'menta', 'Menta fresca', 'Huele a suavizante', free, 'clasicos', { fresh: true }),
+  it('fondo', 'lavanda', 'Lavanda', 'Para una siesta entre sábanas', pel(300), 'clasicos', { fresh: true }),
+  it('fondo', 'lunares', 'Lunares', 'Como tus calcetines de los domingos', pel(400), 'lavanderia', { fresh: true }),
+  it('fondo', 'rayas', 'Rayas de caramelo', 'Dulce y a rayas', pel(500), 'dulces', { fresh: true }),
+  it('fondo', 'atardecer', 'Atardecer', 'Melocotón, rosa y lavanda', pel(600), 'naturaleza', { fresh: true }),
+  it('fondo', 'burbujas', 'Burbujas de jabón', 'Recién salido de la lavadora', pel(700), 'lavanderia', { fresh: true }),
+  it('fondo', 'cuadros', 'Mantel de picnic', 'Cuadritos rojos y sol', lvl(5), 'naturaleza', { fresh: true }),
+  it('fondo', 'nocturno', 'Cielo nocturno', 'Estrellas sobre el tendedero', lvl(10), 'espacio', { fresh: true }),
+  it('fondo', 'arcade', 'Arcade', 'Cuadrícula de neón', pel(1200), 'gamer', { fresh: true }),
+  it('fondo', 'galaxia', 'Galaxia', 'Apesta en todo el universo', pel(1400), 'espacio', { fresh: true }),
+  it('fondo', 'slime', 'Slime dorado', 'Brilla y se pega', pel(1600), 'slime', { fresh: true }),
+  it('fondo', 'oro', 'Oro puro', 'Solo para leyendas de la lavandería', lvl(20), 'lujo', { fresh: true }),
+
   // ---------- Reacciones ----------
   it('emotes', 'basicas', 'Reacciones básicas', '😂 🤢 😱 😏 🧦 👏 😭 🔥 🪰 💞', free, 'clasicos'),
   it('emotes', 'peste-total', 'Pack Peste Total', '🤮 💀 👑 🧼 🦨 🫠', prem('peste-total'), 'especiales'),
@@ -347,5 +365,8 @@ export const DEFAULT_EQUIPPED = {
   frame: 'frame:none',
   table: 'table:lavanderia',
   peste: 'peste:clasica',
+  fondo: 'fondo:crema',
 };
+/** Fondos oscuros: la tarjeta usa letra clara. */
+export const DARK_FONDOS = new Set(['nocturno', 'arcade', 'galaxia']);
 export type Equipped = typeof DEFAULT_EQUIPPED;

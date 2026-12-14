@@ -9,6 +9,7 @@ import {
   CATEGORY_HINT,
   CATEGORY_ICON,
   CATEGORY_LABEL,
+  DARK_FONDOS,
   DEFAULT_EQUIPPED,
   ITEMS,
   RARITY_LABEL,
@@ -30,7 +31,7 @@ import { authEnabled, refreshPurchases, useAuth } from '@/lib/auth';
 import { openCheckout } from '@/lib/paddle';
 import { paymentsOn, priceFor } from '@/lib/payments';
 
-const CATS: Category[] = ['avatar', 'back', 'frame', 'peste', 'table', 'emotes'];
+const CATS: Category[] = ['avatar', 'back', 'frame', 'peste', 'fondo', 'table', 'emotes'];
 type Own = 'all' | 'mine' | 'afford' | 'locked';
 type Sort = 'set' | 'cheap' | 'pricey' | 'name' | 'new';
 type Slot = keyof typeof DEFAULT_EQUIPPED;
@@ -67,6 +68,8 @@ function Preview({ item, size = 'md' }: { item: Item; size?: 'sm' | 'md' | 'lg' 
       return <span className="table-swatch" style={{ backgroundImage: `url(/art/mesas/${item.key}-sm.webp)` }} />;
     case 'peste':
       return <CardFace kind={PESTE_ID} skin={item.key} style={{ ['--card-w' as string]: cardW }} />;
+    case 'fondo':
+      return <span className={`fondo-swatch fondo-${item.key} ${sm ? 'mini' : ''}`} />;
     case 'emotes': {
       // en miniatura solo caben 4 (en una cuadrícula de 2×2)
       const all = item.desc.split(' ');
@@ -198,6 +201,7 @@ export default function Tienda() {
     frame: tryOn('frame').key,
     back: tryOn('back').key,
     peste: tryOn('peste').key,
+    fondo: tryOn('fondo').key,
     table: TABLES.has(tryOn('table').key) ? tryOn('table').key : 'lavanderia',
   };
 
@@ -496,6 +500,15 @@ export default function Tienda() {
             <div className="stage" style={{ backgroundImage: `url(/art/mesas/${look.table}-sm.webp)` }}>
               {sel?.category === 'emotes' ? (
                 <Preview item={sel} size="lg" />
+              ) : sel?.category === 'fondo' ? (
+                // así se verá tu tarjeta de perfil
+                <div className={`fondo-mini fondo-${look.fondo} ${look.fondo !== 'crema' ? (DARK_FONDOS.has(look.fondo) ? 'fondo-dark' : 'fondo-light') : ''}`}>
+                  <Avatar emoji={look.avatar} frame={look.frame} size={60} />
+                  <div>
+                    <b>{profile?.name ?? '…'}</b>
+                    <span className="tag butter">{t('Nv {n}', { n: profile ? levelOf(profile.xp).level : 1 })}</span>
+                  </div>
+                </div>
               ) : (
                 <>
                   <div className="stage-me">

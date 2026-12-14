@@ -60,7 +60,7 @@ function clean(text: unknown, max: number): string {
 
 function cleanCosmetics(c: Partial<Cosmetics> | undefined): Cosmetics {
   const id = (v: unknown, d: string) => (typeof v === 'string' && /^[a-z0-9-]{1,24}$/.test(v) ? v : d);
-  return { back: id(c?.back, 'cesto'), frame: id(c?.frame, 'none'), peste: id(c?.peste, 'clasica') };
+  return { back: id(c?.back, 'cesto'), frame: id(c?.frame, 'none'), peste: id(c?.peste, 'clasica'), fondo: id(c?.fondo, 'crema') };
 }
 
 // ------------------------------------------------------------------

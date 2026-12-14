@@ -828,6 +828,7 @@ function useShowProfile(view: PublicView) {
       frame: p.cosmetics.frame,
       back: p.cosmetics.back,
       peste: p.cosmetics.peste,
+      fondo: p.cosmetics.fondo,
       account: p.account,
       bot: p.bot,
       you: mine,
