@@ -72,7 +72,7 @@ function PublicProfilePanel({ p, t }: { p: Profile; t: T }) {
     <div className="panel public-profile" id="perfil" style={{ marginTop: 16 }}>
       <h2>{t('🪪 Tu perfil público')}</h2>
       <p className="muted" style={{ marginTop: 0 }}>
-        {t('Es lo que ven los demás cuando tocan tu nombre en la mesa, en la sala o en sus amigos: tu ícono, marco, dorso, La Peste, nivel y estadísticas, más lo que pongas aquí.')}
+        {t('Es lo que ven los demás cuando tocan tu nombre en la mesa, en la sala o en sus amigos: tu ícono, marco, dorso, La Peste, nivel y estadísticas, más lo que pongas aquí')}
       </p>
       <div className="setting-row" style={{ marginBottom: 10 }}>
         <label>
@@ -136,7 +136,7 @@ function PublicProfilePanel({ p, t }: { p: Profile; t: T }) {
         >
           👁️ {t('Ver cómo me ven')}
         </button>
-        {!auth.user && <small className="muted">{t('Inicia sesión para que los demás vean tu perfil y puedan agregarte.')}</small>}
+        {!auth.user && <small className="muted">{t('Inicia sesión para que los demás vean tu perfil y puedan agregarte')}</small>}
       </div>
     </div>
   );

@@ -305,7 +305,7 @@ export function Tienda() {
             ☁️ {p.amount}
           </button>
           <small className="muted">
-            {t('Te faltan {n} pelusas.', { n: missing })} <Link href="/">{t('¡A jugar!')}</Link>
+            {t('Te faltan {n} pelusas', { n: missing })} <Link href="/">{t('¡A jugar!')}</Link>
           </small>
         </>
       ) : (
@@ -590,7 +590,7 @@ export function Tienda() {
           })}
         </div>
         <p className="muted small" style={{ marginTop: 14 }}>
-          {t('Pagos únicos, sin suscripción. Precios en dólares con impuestos incluidos; el pago lo procesa Paddle.com, nuestro revendedor.')}{' '}
+          {t('Pagos únicos, sin suscripción. Precios en dólares con impuestos incluidos; el pago lo procesa Paddle.com, nuestro revendedor')}{' '}
           <Link href="/reembolsos">{t('Reembolso en 14 días')}</Link> · <Link href="/terminos">{t('Términos')}</Link>
         </p>
       </main>

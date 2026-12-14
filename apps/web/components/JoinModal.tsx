@@ -99,7 +99,7 @@ export function JoinModal({ code, taken, info, error, busy, mine, onJoin, onCanc
           <div className="hint alert" style={{ marginTop: 14 }}>
             <span className="em">🪞</span>
             <span>
-              {t('{name} ya usa tu ícono en esta sala. Elige otro solo para esta sala: tu perfil no cambia.', { name: clashWith })}
+              {t('{name} ya usa tu ícono en esta sala. Elige otro solo para esta sala: tu perfil no cambia', { name: clashWith })}
             </span>
           </div>
         )}

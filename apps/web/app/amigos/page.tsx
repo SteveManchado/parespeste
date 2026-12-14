@@ -90,8 +90,8 @@ function AmigosInner() {
     setMsg(null);
     try {
       const r = await fn();
-      if (r === 'limit') setMsg(t('Tienes demasiadas solicitudes pendientes. Espera a que te respondan.'));
-      if (r === 'error') setMsg(t('No se pudo enviar la solicitud. Inténtalo otra vez.'));
+      if (r === 'limit') setMsg(t('Tienes demasiadas solicitudes pendientes. Espera a que te respondan'));
+      if (r === 'error') setMsg(t('No se pudo enviar la solicitud. Inténtalo otra vez'));
     } finally {
       setBusy(null);
     }
@@ -121,7 +121,7 @@ function AmigosInner() {
 
         {!auth.ready ? null : !me ? (
           <div className="panel center-text">
-            <p>{t('Crea una cuenta o inicia sesión para agregar amigos, ver quién está conectado, invitarlos a tu sala y mandarles mensajes.')}</p>
+            <p>{t('Crea una cuenta o inicia sesión para agregar amigos, ver quién está conectado, invitarlos a tu sala y mandarles mensajes')}</p>
             <Link href="/cuenta" className="btn mint">
               {t('Iniciar sesión')}
             </Link>
@@ -154,7 +154,7 @@ function AmigosInner() {
               {msg && <p className="tag coral">{msg}</p>}
               {found && (
                 <div className="friend-list">
-                  {!found.length && <p className="muted">{t('No encontramos a nadie con ese nombre.')}</p>}
+                  {!found.length && <p className="muted">{t('No encontramos a nadie con ese nombre')}</p>}
                   {found.map((p) => (
                     <div key={p.id} className="friend-row clickable" onClick={(e) => showFriend(e, p)}>
                       <FriendAvatar f={p} size={36} />
@@ -208,7 +208,7 @@ function AmigosInner() {
               {!s.loaded ? (
                 <p className="muted">{t('Cargando…')}</p>
               ) : !friends.length ? (
-                <p className="muted">{t('Todavía no tienes amigos. Búscalos arriba por su nombre y envíales una solicitud.')}</p>
+                <p className="muted">{t('Todavía no tienes amigos. Búscalos arriba por su nombre y envíales una solicitud')}</p>
               ) : (
                 <div className="friend-list">
                   {friends.map((f) => {

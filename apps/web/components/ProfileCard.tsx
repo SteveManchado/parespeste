@@ -153,8 +153,8 @@ function ProfileCard({ seed, onClose }: { seed: ProfileSeed; onClose: () => void
     const r = await requestFriend(seed.account);
     setBusy(false);
     if (r === 'friend' || r === 'outgoing') setStateOverride(r);
-    else if (r === 'limit') setNote(t('Llegaste al límite de solicitudes. Espera a que te respondan.'));
-    else setNote(t('No se pudo enviar la solicitud. Inténtalo otra vez.'));
+    else if (r === 'limit') setNote(t('Llegaste al límite de solicitudes. Espera a que te respondan'));
+    else setNote(t('No se pudo enviar la solicitud. Inténtalo otra vez'));
   };
   const accept = async () => {
     if (!seed.account) return;
@@ -212,7 +212,7 @@ function ProfileCard({ seed, onClose }: { seed: ProfileSeed; onClose: () => void
         ) : prof?.bio ? (
           <p className="pf-bio">“{prof.bio}”</p>
         ) : prof ? (
-          <p className="muted pf-bio empty">{me ? t('Aún no escribiste nada sobre ti.') : t('Aún no escribió nada sobre sí.')}</p>
+          <p className="muted pf-bio empty">{me ? t('Aún no escribiste nada sobre ti') : t('Aún no escribió nada sobre sí')}</p>
         ) : null}
 
         <div className="pf-style">
@@ -272,24 +272,24 @@ function ProfileCard({ seed, onClose }: { seed: ProfileSeed; onClose: () => void
         <div className="pf-actions">
           {me ? (
             onAccount ? null : inRoom ? (
-              <p className="muted">{t('Puedes cambiar tu «sobre mí» y tu calcetín favorito en la página Perfil.')}</p>
+              <p className="muted">{t('Puedes cambiar tu «sobre mí» y tu calcetín favorito en la página Perfil')}</p>
             ) : (
               <Link href="/cuenta#perfil" className="btn lav" onClick={onClose}>
                 ✏️ {t('Editar mi perfil')}
               </Link>
             )
           ) : seed.bot ? (
-            <p className="muted">{t('Es un bot de la casa: juega solo y no tiene perfil.')}</p>
+            <p className="muted">{t('Es un bot de la casa: juega solo y no tiene perfil')}</p>
           ) : !seed.account ? (
-            <p className="muted">{t('Juega como invitado: todavía no tiene cuenta, así que no se puede agregar.')}</p>
+            <p className="muted">{t('Juega como invitado: todavía no tiene cuenta, así que no se puede agregar')}</p>
           ) : !auth.user ? (
             authEnabled && (
               <p className="muted">
-                {inRoom ? t('Inicia sesión') : <Link href="/cuenta">{t('Inicia sesión')}</Link>} {t('para ver su perfil completo y agregarlo a tus amigos.')}
+                {inRoom ? t('Inicia sesión') : <Link href="/cuenta">{t('Inicia sesión')}</Link>} {t('para ver su perfil completo y agregarlo a tus amigos')}
               </p>
             )
           ) : loading ? null : !prof ? (
-            <p className="muted">{t('No se pudo cargar este perfil.')}</p>
+            <p className="muted">{t('No se pudo cargar este perfil')}</p>
           ) : rel === 'friend' ? (
             inRoom ? (
               <p className="muted">{t('Ya son amigos 🧦')}</p>

@@ -83,7 +83,7 @@ export function Wardrobe({ onClose }: { onClose: () => void }) {
           ✕
         </button>
         <h2 className="wardrobe-title">👕 {t('Armario')}</h2>
-        <p className="muted wardrobe-sub">{t('Cámbiate con lo que ya tienes. Se guarda al instante.')}</p>
+        <p className="muted wardrobe-sub">{t('Cámbiate con lo que ya tienes. Se guarda al instante')}</p>
 
         <div className="stage wardrobe-stage" style={{ backgroundImage: `url(/art/mesas/${table}-sm.webp)` }}>
           <div className="stage-me">
@@ -131,7 +131,7 @@ export function Wardrobe({ onClose }: { onClose: () => void }) {
               {favs.length}/{MAX_FAV_EMOTES}
             </span>
           </div>
-          <p className="muted wardrobe-sub">{t('Salen primero cuando reaccionas en la sala y en la partida.')}</p>
+          <p className="muted wardrobe-sub">{t('Salen primero cuando reaccionas en la sala y en la partida')}</p>
           <div className="fav-emotes" role="group" aria-label={t('Reacciones favoritas')}>
             {emotes.map((e) => {
               const n = favs.indexOf(e);

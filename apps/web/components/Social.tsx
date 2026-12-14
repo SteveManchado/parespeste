@@ -155,7 +155,7 @@ export function DMPanel({ id, onClose }: { id: string; onClose: () => void }) {
         </button>
       </div>
       <div className="dm-list" ref={list}>
-        <p className="dm-note">🔒 {t('Los mensajes no se guardan: se borran al cerrar o recargar la página.')}</p>
+        <p className="dm-note">🔒 {t('Los mensajes no se guardan: se borran al cerrar o recargar la página')}</p>
         {msgs.map((m) =>
           m.system ? (
             <p key={m.id} className="dm-note warn">
@@ -218,7 +218,7 @@ export function InviteFriendsButton({ code }: { code: string }) {
               <h2>👥 {t('Invitar amigos')}</h2>
               {!friends.length ? (
                 <p className="muted">
-                  {t('Aún no tienes amigos agregados.')} <Link href="/amigos">{t('Buscar amigos')}</Link>
+                  {t('Aún no tienes amigos agregados')} <Link href="/amigos">{t('Buscar amigos')}</Link>
                 </p>
               ) : (
                 <div className="friend-list">

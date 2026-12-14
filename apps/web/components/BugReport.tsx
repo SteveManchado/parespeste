@@ -61,7 +61,7 @@ function BugReportModal({ onClose }: { onClose: () => void }) {
           <>
             <div className="bug-em">🧺</div>
             <h2>{t('¡Gracias! Lo revisaremos')}</h2>
-            <p className="muted">{t('Tu reporte llegó. Con él podemos ver qué pasó y arreglarlo.')}</p>
+            <p className="muted">{t('Tu reporte llegó. Con él podemos ver qué pasó y arreglarlo')}</p>
             <div className="actions">
               <button className="btn" onClick={onClose}>
                 {t('Cerrar')}
@@ -77,7 +77,7 @@ function BugReportModal({ onClose }: { onClose: () => void }) {
           >
             <h2 style={{ marginTop: 0 }}>{t('🐞 Reportar un fallo')}</h2>
             <p className="muted" style={{ marginTop: 0 }}>
-              {t('Cuéntanos qué pasó. Junto a tu mensaje enviamos datos técnicos de la partida y de tu dispositivo para encontrar el fallo.')}
+              {t('Cuéntanos qué pasó. Junto a tu mensaje enviamos datos técnicos de la partida y de tu dispositivo para encontrar el fallo')}
             </p>
             <textarea
               value={text}
@@ -90,7 +90,7 @@ function BugReportModal({ onClose }: { onClose: () => void }) {
             {state === 'failed' && (
               <div className="hint alert">
                 <span className="em">⚠️</span>
-                {t('No se pudo enviar. Revisa tu conexión e inténtalo otra vez.')}
+                {t('No se pudo enviar. Revisa tu conexión e inténtalo otra vez')}
               </div>
             )}
             <div className="actions">

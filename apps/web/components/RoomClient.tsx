@@ -386,7 +386,7 @@ export function RoomClient({ code }: { code: string }) {
         <div className="panel modal center" style={{ margin: 'auto', maxWidth: 420 }}>
           <div style={{ fontSize: '2.6rem' }}>🚪</div>
           <h2>{t('El anfitrión te sacó de la sala')}</h2>
-          <p className="muted">{t('Ya no puedes volver a esta sala, pero puedes jugar en otra.')}</p>
+          <p className="muted">{t('Ya no puedes volver a esta sala, pero puedes jugar en otra')}</p>
           <div className="actions" style={{ justifyContent: 'center' }}>
             <button className="btn" onClick={() => router.push('/')}>
               {t('🎮 Ir a jugar')}
@@ -403,7 +403,7 @@ export function RoomClient({ code }: { code: string }) {
         <div className="panel modal center" style={{ margin: 'auto', maxWidth: 420 }}>
           <div style={{ fontSize: '2.6rem' }}>📱</div>
           <h2>{t('Entraste desde otro dispositivo')}</h2>
-          <p className="muted">{t('Tu cuenta solo puede ocupar un lugar en la sala, así que ahora juegas desde el otro dispositivo.')}</p>
+          <p className="muted">{t('Tu cuenta solo puede ocupar un lugar en la sala, así que ahora juegas desde el otro dispositivo')}</p>
           <div className="actions" style={{ justifyContent: 'center' }}>
             <button className="btn ghost" onClick={() => router.push('/')}>
               {t('Volver')}
@@ -471,7 +471,7 @@ export function RoomClient({ code }: { code: string }) {
   const askLeave = async () => {
     if (confirmOpen()) return;
     const ok = await askConfirm(
-      inGame ? t('¿Seguro que quieres salir de la partida? Tus calcetines se repartirán entre los demás.') : t('¿Seguro que quieres salir de la sala?'),
+      inGame ? t('¿Seguro que quieres salir de la partida? Tus calcetines se repartirán entre los demás') : t('¿Seguro que quieres salir de la sala?'),
       { icon: '🚪', yes: t('Salir'), no: t('Quedarme'), danger: true },
     );
     if (ok) leave();
@@ -1516,7 +1516,7 @@ function HandPreview({ me, send, onClose }: { me: PublicPlayer; send: Send; onCl
         </button>
         <h2 className="hand-preview-title">👁️ {t('Así te ven los demás')}</h2>
         <p className="muted hand-preview-sub">
-          {t('Esto ve quien te roba: tus {n} calcetines boca abajo, en forma de {shape}.', { n: me.count, shape: t(LAYOUT_INFO[me.layout].label).toLowerCase() })}
+          {t('Esto ve quien te roba: tus {n} calcetines boca abajo, en forma de {shape}', { n: me.count, shape: t(LAYOUT_INFO[me.layout].label).toLowerCase() })}
         </p>
         <div className="hand-preview-backs">
           <BacksLayout count={me.count} back={me.cosmetics.back} layout={me.layout} seed={me.layoutSeed} offer={me.offer} aim={null} free={me.free} pickable={false} offerLabel={t('🎣 Ofrecido')} />

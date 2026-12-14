@@ -55,7 +55,7 @@ export function Terms() {
     <article className="prose panel">
       <h1>{t('Términos de uso')}</h1>
       <p>
-        <Rich text={t('ParesPeste es un juego de **{studio}**, operado por **{owner}** ({country}).', { studio: STUDIO, owner: LEGAL_OWNER, country: t(LEGAL_COUNTRY) })} />
+        <Rich text={t('ParesPeste es un juego de **{studio}**, operado por **{owner}** ({country})', { studio: STUDIO, owner: LEGAL_OWNER, country: t(LEGAL_COUNTRY) })} />
       </p>
       <h2>{t('Compras')}</h2>
       <p>

@@ -18,7 +18,7 @@ export function NotFound() {
         <span className="nf-num">4</span>
       </div>
       <h1 className="page-title">{t('Este calcetín se quedó sin pareja')}</h1>
-      <p className="muted">{t('La página que buscas no está en el cesto: quizá se la tragó la lavadora o el enlace está mal escrito.')}</p>
+      <p className="muted">{t('La página que buscas no está en el cesto: quizá se la tragó la lavadora o el enlace está mal escrito')}</p>
       <div className="nf-actions">
         <Link href="/" className="btn big">
           {t('🎮 Ir a jugar')}
