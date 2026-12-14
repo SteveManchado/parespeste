@@ -6998,11 +6998,23 @@ body:has(.react-pop) .chat-pops {
 /* Ficha de perfil: su mesa arriba, con su ícono y sus cartas encima (como el probador) */
 .pf-stage {
   min-height: 150px;
-  margin: -4px 30px 10px 0;
+  margin: -4px 0 10px;
+}
+/* la ✕ flota sobre la esquina de la mesa (no le quita ancho) */
+.profile-modal .modal-x {
+  z-index: 6;
+  background: rgba(255, 255, 255, 0.9);
+  color: #3b2f4a;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
 }
 .pf-stage .stage-name {
   max-width: 150px;
   font-size: 0.85rem;
+}
+/* el nombre siempre por encima del marco (que sobresale) y de las cartas */
+.stage-name {
+  position: relative;
+  z-index: 5;
 }
 .pf-head .pf-tag {
   margin-left: 0;
@@ -7010,7 +7022,6 @@ body:has(.react-pop) .chat-pops {
 @media (max-width: 600px) {
   .pf-stage {
     min-height: 128px;
-    margin-right: 28px;
   }
   .pf-stage .avatar {
     --size: 64px !important;
