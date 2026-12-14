@@ -7256,3 +7256,24 @@ body:has(.react-pop) .chat-pops {
     margin-top: 8px;
   }
 }
+
+/* portada sin sesión: invitación a la cuenta */
+.home-account {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 2px dashed var(--line);
+  text-align: center;
+}
+.home-account p {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+.home-account .row {
+  gap: 8px;
+  justify-content: center;
+  flex-wrap: wrap;
+}

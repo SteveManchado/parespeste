@@ -11,7 +11,7 @@ import { Ranking } from '@/components/Ranking';
 import { apiUrl, newRoomCode, normalizeCode } from '@/lib/config';
 import { updateProfile, useProfile } from '@/lib/profile';
 import { Rich, useT } from '@/lib/i18n';
-import { useAuth } from '@/lib/auth';
+import { authEnabled, useAuth } from '@/lib/auth';
 
 // posiciones de las 5 medias de la portada (la del centro, la grande, es siempre La Peste)
 const HERO_SPOTS = [
@@ -126,6 +126,20 @@ export function Home() {
                   </button>
                 </form>
               </div>
+              {/* sin sesión: que se vea que existe la cuenta (antes solo estaba en la esquina) */}
+              {authEnabled && auth.ready && !auth.user && (
+                <div className="home-account">
+                  <p>{t('☁️ Con una cuenta guardas tu progreso, sales en el ranking y juegas con amigos')}</p>
+                  <div className="row">
+                    <Link className="btn small mint" href="/cuenta?modo=entrar">
+                      {t('Iniciar sesión')}
+                    </Link>
+                    <Link className="btn small ghost" href="/cuenta?modo=crear">
+                      {t('Crear cuenta')}
+                    </Link>
+                  </div>
+                </div>
+              )}
             </div>
           </div>
           <div className={`hero-art ${hero ? 'ready' : ''}`} aria-hidden>

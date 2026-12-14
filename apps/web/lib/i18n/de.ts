@@ -1159,4 +1159,5 @@ export const DE: Record<string, string> = {
   "Mira tus calcetines como los verá quien te robe": "Sieh deine Socken so, wie sie sieht, wer dich bestiehlt",
   "Así te ven los demás": "So sehen dich die anderen",
   "Esto ve quien te roba: tus {n} calcetines boca abajo, en forma de {shape}.": "Das sieht, wer dich bestiehlt: deine {n} Socken verdeckt, als {shape} angeordnet.",
+  "☁️ Con una cuenta guardas tu progreso, sales en el ranking y juegas con amigos": "☁️ Mit einem Konto speicherst du deinen Fortschritt, erscheinst in der Rangliste und spielst mit Freunden",
 };

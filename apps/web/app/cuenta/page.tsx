@@ -145,6 +145,14 @@ function PublicProfilePanel({ p, t }: { p: Profile; t: T }) {
 function AccountPanel({ t }: { t: T }) {
   const auth = useAuth();
   const [mode, setMode] = useState<'in' | 'up'>('in');
+  // desde la portada: /cuenta?modo=crear abre en «Crear cuenta», ?modo=entrar en «Iniciar sesión»,
+  // y en los dos casos baja directo al formulario (en el celular queda debajo del perfil)
+  const ready = auth.ready && !auth.user;
+  useEffect(() => {
+    const m = new URLSearchParams(window.location.search).get('modo');
+    if (m === 'crear') setMode('up');
+    if ((m === 'crear' || m === 'entrar') && ready) document.getElementById('cuenta-acceso')?.scrollIntoView({ block: 'start' });
+  }, [ready]);
   const [email, setEmail] = useState('');
   const [pass, setPass] = useState('');
   const [name, setName] = useState('');
@@ -222,7 +230,7 @@ function AccountPanel({ t }: { t: T }) {
   }
 
   return (
-    <div className="panel" style={{ marginTop: 16 }}>
+    <div className="panel" id="cuenta-acceso" style={{ marginTop: 16, scrollMarginTop: 80 }}>
       <h2>{t('🔐 Guarda tu progreso')}</h2>
       <p className="muted" style={{ marginTop: 0 }}>
         {t('Crea tu cuenta gratis para guardar tu nivel, pelusas y cosméticos en la nube y usarlos en todos tus dispositivos. Tu progreso de invitado se pasa a la cuenta')}
