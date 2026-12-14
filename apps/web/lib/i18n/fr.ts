@@ -1155,4 +1155,8 @@ export const FR: Record<string, string> = {
   "Eliminar": "Supprimer",
   "¿Seguro que quieres salir de la sala?": "Tu es sûr de vouloir quitter la salle ?",
   "¿Seguro que quieres salir de la partida? Tus calcetines se repartirán entre los demás.": "Tu es sûr de vouloir quitter la partie ? Tes chaussettes seront réparties entre les autres.",
+  "👁️ Cómo me ven": "👁️ Comment ils me voient",
+  "Mira tus calcetines como los verá quien te robe": "Vois tes chaussettes comme les verra celui qui te vole",
+  "Así te ven los demás": "Voilà comment les autres te voient",
+  "Esto ve quien te roba: tus {n} calcetines boca abajo, en forma de {shape}.": "Voici ce que voit celui qui te vole : tes {n} chaussettes face cachée, en forme de {shape}.",
 };

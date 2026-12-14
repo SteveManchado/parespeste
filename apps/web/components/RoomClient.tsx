@@ -1130,6 +1130,7 @@ export function MyZone({
   const profile = useProfile();
   const t = useT();
   const hidden = !popup && !!stream?.on;
+  const [peek, setPeek] = useState(false); // vista previa: cómo ven tu mano al robarte
   const [selected, setSelected] = useState<string[]>([]);
   const [shaking, setShaking] = useState<Set<string>>(new Set());
   const me = view.players.find((p) => p.id === view.you);
@@ -1335,6 +1336,11 @@ export function MyZone({
                   </button>
                 </>
               )}
+              {me.count > 0 && (
+                <button className="btn ghost small" onClick={() => setPeek(true)} title={t('Mira tus calcetines como los verá quien te robe')}>
+                  {t('👁️ Cómo me ven')}
+                </button>
+              )}
               {me.count > 1 && me.layout !== 'libre' && (
                 <button className="btn ghost small" onClick={() => send({ t: 'shuffle' })} title={t('Barajar tu cesto')}>
                   {t('🔀 Barajar')}
@@ -1375,6 +1381,7 @@ export function MyZone({
               )}
             </div>
             {me.count > 0 && view.phase === 'turn' && <LayoutPicker me={me} hot={isVictim && view.step === 'steal'} send={send} />}
+            {peek && <HandPreview me={me} send={send} onClose={() => setPeek(false)} />}
           </div>
         )}
         {view.spectator && (
@@ -1488,6 +1495,44 @@ function Seat({
           <Emote e={f.emote} />
         </span>
       ))}
+    </div>
+  );
+}
+
+/** Vista previa: tu mano tal cual la ve quien te roba (dorsos, forma y orden), y puedes cambiar
+ *  la forma o revolver ahí mismo antes de que te roben. */
+function HandPreview({ me, send, onClose }: { me: PublicPlayer; send: Send; onClose: () => void }) {
+  const t = useT();
+  useEffect(() => {
+    const esc = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    window.addEventListener('keydown', esc);
+    return () => window.removeEventListener('keydown', esc);
+  }, [onClose]);
+  return (
+    <div className="modal-backdrop" onClick={onClose}>
+      <div className="modal panel hand-preview" role="dialog" aria-label={t('Así te ven los demás')} onClick={(e) => e.stopPropagation()}>
+        <button type="button" className="modal-x" onClick={onClose} aria-label={t('Cerrar')}>
+          ✕
+        </button>
+        <h2 className="hand-preview-title">👁️ {t('Así te ven los demás')}</h2>
+        <p className="muted hand-preview-sub">
+          {t('Esto ve quien te roba: tus {n} calcetines boca abajo, en forma de {shape}.', { n: me.count, shape: t(LAYOUT_INFO[me.layout].label).toLowerCase() })}
+        </p>
+        <div className="backs-slot hand-preview-backs">
+          <BacksLayout count={me.count} back={me.cosmetics.back} layout={me.layout} seed={me.layoutSeed} offer={me.offer} aim={null} free={me.free} pickable={false} offerLabel={t('🎣 Ofrecido')} />
+        </div>
+        <LayoutPicker me={me} hot={false} send={send} />
+        <div className="actions">
+          {me.count > 1 && me.layout !== 'libre' && (
+            <button type="button" className="btn ghost small" onClick={() => send({ t: 'shuffle' })}>
+              {t('🔀 Barajar')}
+            </button>
+          )}
+          <button type="button" className="btn" onClick={onClose}>
+            {t('Listo')}
+          </button>
+        </div>
+      </div>
     </div>
   );
 }
