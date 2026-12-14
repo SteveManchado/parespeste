@@ -236,7 +236,8 @@ export class Room extends Server<Env> {
     this.lastOpenNotice = now;
     const g = this.game;
     const host = dname(g.player(g.s.hostId)?.name ?? '');
-    this.discord(`🧺 **${host}** abrió una sala pública: **${g.s.code}**\n🧦 Entra a jugar: <${this.site}/sala/${g.s.code}>`);
+    // enlace sin <…>: Discord muestra la tarjeta de la sala («¡Ven a jugar conmigo!» con el código)
+    this.discord(`🧺 **${host}** abrió una sala pública: **${g.s.code}**\n🧦 Entra a jugar: ${this.site}/sala/${g.s.code}`);
   }
 
   private noticeStart() {
