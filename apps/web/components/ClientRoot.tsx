@@ -6,11 +6,14 @@ import { useT } from '@/lib/i18n';
 import { useAuth } from '@/lib/auth';
 import { SocialBoot } from './Social';
 import { ProfileHost } from './ProfileCard';
+import { BugReportHost } from './BugReport';
+import { installBugTrail } from '@/lib/bugReport';
 
 export function ClientRoot({ children }: { children: React.ReactNode }) {
   const s = useSettings();
   const t = useT();
   useAuth(); // arranca la sesión (si hay cuentas) y sincroniza el perfil
+  useEffect(() => installBugTrail(), []);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -43,6 +46,7 @@ export function ClientRoot({ children }: { children: React.ReactNode }) {
       {children}
       <SocialBoot />
       <ProfileHost />
+      <BugReportHost />
     </>
   );
 }

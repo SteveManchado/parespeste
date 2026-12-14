@@ -153,7 +153,7 @@ interface Props {
 export function BacksLayout({ count, back, layout, seed, offer, aim, free, pickable, aimLabel, offerLabel, onAim, onPick, maxWidth = 620 }: Props) {
   const { cw, ch, height, pos } = computeLayout(layout, count, seed, free);
   return (
-    <div className="backs-wrap" style={{ maxWidth }} onMouseLeave={() => onAim?.(null)}>
+    <div className="backs-wrap" style={{ maxWidth, ['--bh' as string]: height }} onMouseLeave={() => onAim?.(null)}>
       <div className="backs" style={{ height: `${height}cqw` }}>
         {pos.map((p, i) => (
           <CardBack

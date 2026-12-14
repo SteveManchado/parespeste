@@ -17,6 +17,8 @@ export interface ClientSettings {
   cover: boolean;
   /** Al tocar un calcetín, la pareja que tienes brilla. */
   pairHelp: boolean;
+  /** «Auto»: cuando puedes juntar, tus pares se guardan solos. */
+  autoPairs: boolean;
   /** Idioma: 'auto' usa el del navegador. */
   lang: 'auto' | Lang;
   /** Tema: día, noche o el del sistema. */
@@ -34,6 +36,7 @@ export const DEFAULT_CLIENT_SETTINGS: ClientSettings = {
   layout: 'fila',
   cover: false,
   pairHelp: true,
+  autoPairs: false,
   lang: 'auto',
   theme: 'auto',
 };

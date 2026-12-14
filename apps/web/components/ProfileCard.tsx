@@ -29,6 +29,8 @@ export interface ProfileSeed {
   account?: string | null;
   bot?: boolean;
   you?: boolean;
+  /** botones de la sala (silenciar, sacar…); `confirm` pide un segundo toque */
+  roomActions?: { key: string; label: string; tone?: 'ghost' | 'coral'; confirm?: string; onClick: () => void }[];
 }
 
 // ---------- quién está abierto (una sola ficha a la vez, en cualquier página) ----------
@@ -290,7 +292,31 @@ function ProfileCard({ seed, onClose }: { seed: ProfileSeed; onClose: () => void
           )}
           {note && <p className="muted pf-note">{note}</p>}
         </div>
+        {!!seed.roomActions?.length && <RoomActions actions={seed.roomActions} onDone={onClose} />}
       </div>
+    </div>
+  );
+}
+
+/** Botones de la sala en la ficha: lo que confirma pide un segundo toque. */
+function RoomActions({ actions, onDone }: { actions: NonNullable<ProfileSeed['roomActions']>; onDone: () => void }) {
+  const [armed, setArmed] = useState<string | null>(null);
+  return (
+    <div className="pf-room-actions">
+      {actions.map((a) => (
+        <button
+          key={a.key}
+          type="button"
+          className={`btn small ${armed === a.key ? 'coral' : (a.tone ?? 'ghost')}`}
+          onClick={() => {
+            if (a.confirm && armed !== a.key) return setArmed(a.key);
+            a.onClick();
+            onDone();
+          }}
+        >
+          {armed === a.key ? a.confirm : a.label}
+        </button>
+      ))}
     </div>
   );
 }

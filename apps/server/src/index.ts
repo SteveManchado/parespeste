@@ -78,6 +78,36 @@ export class Room extends Server<Env> {
   private timer: ReturnType<typeof setTimeout> | null = null;
   private lastReport = 0;
   private lastReportKey = '';
+  /** A quién sacó el anfitrión (conexión, id y cuenta): no puede volver a esta sala. */
+  private banned = new Set<string>();
+  private lastBug = new Map<string, number>();
+
+  /** Reporte de fallo: guarda la partida completa (todas las manos) con el id del reporte del jugador. */
+  private async bugReport(conn: Connection, id: unknown) {
+    const { SUPABASE_URL: url, SUPABASE_KEY: key } = this.env;
+    if (!url || !key || typeof id !== 'string' || !UUID_RE.test(id)) return;
+    const now = Date.now();
+    if (now - (this.lastBug.get(conn.id) ?? 0) < 20_000) return;
+    this.lastBug.set(conn.id, now);
+    const pid = this.pids.get(conn.id) ?? null;
+    const payload = {
+      at: new Date(now).toISOString(),
+      reporter: pid,
+      state: this.game.s,
+      chat: this.chat.slice(-60),
+      connections: [...this.getConnections()].map((c) => ({ pid: this.pids.get(c.id) ?? null })),
+      banned: this.banned.size,
+    };
+    try {
+      await fetch(`${url}/rest/v1/rpc/report_bug`, {
+        method: 'POST',
+        headers: { apikey: key, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ rid: id, src: 'server', room_code: this.game.s.code, msg: null, payload }),
+      });
+    } catch {
+      /* el reporte del jugador ya quedó guardado */
+    }
+  }
 
   get game(): Game {
     if (!this._game) this._game = new Game(this.name.toUpperCase());
@@ -154,21 +184,62 @@ export class Room extends Server<Env> {
     this.lastPhase = phase;
   }
 
-  /** Enlaza al jugador con su cuenta si trae una sesión válida (para ver su perfil y agregarlo). */
-  private linkAccount(pid: string, token: unknown) {
-    const p = this.game.member(pid);
-    if (!p) return;
-    if (typeof token !== 'string' || !token) {
-      p.account = null;
+  /**
+   * Entrar (o volver) a la sala. Con sesión iniciada, primero se comprueba la cuenta:
+   * una cuenta ocupa un solo lugar, así que si ya está dentro desde otro dispositivo,
+   * esta conexión toma ese lugar y la anterior queda fuera con un aviso.
+   */
+  private async hello(conn: Connection, msg: Extract<ClientMsg, { t: 'hello' }>) {
+    const token = typeof msg.token === 'string' && msg.token ? msg.token : null;
+    const who = token ? await verifySession(this.env, token) : null;
+    const account = who?.id ?? null;
+    const g = this.game;
+
+    let pid = this.pids.get(conn.id);
+    if (this.banned.has(conn.id) || (pid && this.banned.has(pid)) || (account && this.banned.has(account))) {
+      this.send(conn, { t: 'kicked' });
       return;
     }
-    void verifySession(this.env, token).then((who) => {
-      const now = this.game.member(pid);
-      const id = who?.id ?? null;
-      if (!now || now.account === id) return;
-      now.account = id;
-      this.update();
-    });
+    if (account) {
+      const twin = [...g.s.players, ...g.s.spectators].find((p) => !p.left && !p.bot && p.account === account && p.id !== pid);
+      if (twin) {
+        for (const c of this.getConnections()) {
+          if (c.id === conn.id || this.pids.get(c.id) !== twin.id) continue;
+          this.pids.delete(c.id);
+          this.send(c, { t: 'replaced' });
+        }
+        // si esta conexión ya tenía otro lugar (raro), ese se libera
+        if (pid && g.member(pid)) g.leave(pid);
+        pid = twin.id;
+        this.pids.set(conn.id, pid);
+      }
+    }
+
+    const isNew = !pid || !g.member(pid);
+    const avatar = clean(msg.avatar, 8) || '🧦';
+    if (g.avatarTaken(avatar, isNew ? undefined : pid)) {
+      this.send(conn, { t: 'joinError', error: 'Ese ícono ya lo tiene alguien en la sala. Elige otro' });
+      this.send(conn, { t: 'peek', room: this.peek() });
+      return;
+    }
+    if (!pid) {
+      pid = newId();
+      this.pids.set(conn.id, pid);
+    }
+    const name = clean(msg.name, 16) || 'Jugador';
+    const layout = LAYOUTS.includes(msg.layout as Layout) ? (msg.layout as Layout) : undefined;
+    // Sala recién creada: es pública solo si se creó con «Jugar rápido». «Crear sala privada» la deja privada.
+    const brandNew = isNew && g.s.phase === 'lobby' && !g.s.players.some((x) => !x.bot) && !g.s.spectators.length;
+    if (brandNew) g.s.settings.isPublic = msg.pub === true;
+    const p = g.join({ id: pid, name, avatar, cosmetics: cleanCosmetics(msg.cosmetics), layout });
+    // enlazada a su cuenta (para ver su perfil y agregarlo)
+    p.account = account;
+    if (isNew) {
+      this.chatFrom.set(pid, this.chatSeq); // no ve lo que se habló antes de llegar
+      this.system(`${p.name} llegó a la lavandería`);
+    }
+    this.sendChat(conn, pid);
+    this.update();
   }
 
   onMessage(conn: Connection, raw: WSMessage) {
@@ -182,31 +253,12 @@ export class Room extends Server<Env> {
     const g = this.game;
 
     if (msg.t === 'hello') {
-      let pid = this.pids.get(conn.id);
-      const isNew = !pid || !g.member(pid);
-      const avatar = clean(msg.avatar, 8) || '🧦';
-      if (g.avatarTaken(avatar, isNew ? undefined : pid)) {
-        this.send(conn, { t: 'joinError', error: 'Ese ícono ya lo tiene alguien en la sala. Elige otro' });
-        this.send(conn, { t: 'peek', room: this.peek() });
-        return;
-      }
-      if (!pid) {
-        pid = newId();
-        this.pids.set(conn.id, pid);
-      }
-      const name = clean(msg.name, 16) || 'Jugador';
-      const layout = LAYOUTS.includes(msg.layout as Layout) ? (msg.layout as Layout) : undefined;
-      // Sala recién creada: es pública solo si se creó con «Jugar rápido». «Crear sala privada» la deja privada.
-      const brandNew = isNew && g.s.phase === 'lobby' && !g.s.players.some((x) => !x.bot) && !g.s.spectators.length;
-      if (brandNew) g.s.settings.isPublic = msg.pub === true;
-      const p = g.join({ id: pid, name, avatar, cosmetics: cleanCosmetics(msg.cosmetics), layout });
-      this.linkAccount(pid, msg.token);
-      if (isNew) {
-        this.chatFrom.set(pid, this.chatSeq); // no ve lo que se habló antes de llegar
-        this.system(`${p.name} llegó a la lavandería`);
-      }
-      this.sendChat(conn, pid);
-      return this.update();
+      void this.hello(conn, msg);
+      return;
+    }
+    if (msg.t === 'bugReport') {
+      void this.bugReport(conn, msg.id);
+      return;
     }
 
     const pid = this.pids.get(conn.id);
@@ -227,7 +279,17 @@ export class Room extends Server<Env> {
       case 'kick': {
         const target = g.member(msg.id);
         res = g.kick(pid, msg.id);
-        if (res.ok && target) this.system(`${target.name} salió de la sala`);
+        if (res.ok && target) {
+          this.banned.add(target.id);
+          if (target.account) this.banned.add(target.account);
+          for (const c of this.getConnections()) {
+            if (this.pids.get(c.id) !== target.id) continue;
+            this.banned.add(c.id);
+            this.pids.delete(c.id);
+            this.send(c, { t: 'kicked' });
+          }
+          this.system(`${target.name} salió de la sala`);
+        }
         break;
       }
       case 'start':

@@ -26,7 +26,7 @@
   --table-bg: radial-gradient(circle at 50% 30%, #fff3df 0%, #f6e2c4 70%, #efd5b1 100%);
   --table-felt: #f3e0c3;
   --table-ink: var(--ink);
-  --table-accent: var(--mint);
+  --table-accent: var(--mint-d); /* el menta claro no se leía sobre la mesa clara */
 
   /* superficies (cambian en modo noche) */
   --surface: #fff;
@@ -5804,4 +5804,464 @@ body:has(.react-pop) .chat-pops {
   justify-content: center;
   gap: 12px;
   margin-top: 20px;
+}
+
+/* ficha de jugador: silenciar / sacar de la sala */
+.pf-room-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--line);
+}
+/* chat: silenciar todo */
+.chat .tabs .chat-mute {
+  margin-left: auto;
+  flex: 0 0 auto;
+  min-width: 40px;
+}
+.chat .tabs .chat-mute.on {
+  color: var(--coral-d);
+}
+.chat-muted-note {
+  margin: 6px 0 0;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--ink-soft);
+  text-align: center;
+}
+
+/* Reacciones y globitos de chat siempre por encima: el asiento que los muestra
+   sube sobre la barra de arriba, la mesa y los asientos vecinos. */
+.seats {
+  position: relative;
+  z-index: 6;
+}
+.seat:has(.emote-bubble, .say-bubble),
+.player-row:has(.emote-bubble, .say-bubble) {
+  position: relative;
+  z-index: 40;
+}
+
+/* ---------- contraste ----------
+   El texto blanco sobre los pastel (menta, lavanda, coral) se perdía, sobre todo en
+   modo noche. Los botones con texto blanco usan un tono más profundo del mismo color. */
+:root {
+  --mint-btn: #2a9c80;
+  --mint-btn-d: #1f7a64;
+  --lav-btn: #8a72e3;
+  --lav-btn-d: #6a53c2;
+  --coral-btn: #e8604e;
+  --coral-btn-d: #c4473a;
+}
+.btn {
+  --b: var(--mint-btn);
+  --bd: var(--mint-btn-d);
+}
+.btn.lav {
+  --b: var(--lav-btn);
+  --bd: var(--lav-btn-d);
+}
+.btn.coral {
+  --b: var(--coral-btn);
+  --bd: var(--coral-btn-d);
+}
+.pause-btn small {
+  opacity: 0.92;
+}
+/* la Peste radiactiva: su nombre va en verde lima, así que la etiqueta es oscura */
+.card.face.peste-card.skin-radiactiva .label {
+  background: rgba(20, 24, 16, 0.85);
+}
+
+/* interruptor «Auto» (guardar pares solo) */
+.auto-switch {
+  gap: 7px;
+}
+.auto-switch .knob {
+  position: relative;
+  width: 30px;
+  height: 17px;
+  border-radius: 999px;
+  background: var(--line);
+  transition: background 0.15s;
+  flex: 0 0 auto;
+}
+.auto-switch .knob::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+  transition: transform 0.15s;
+}
+.auto-switch.on .knob {
+  background: rgba(255, 255, 255, 0.45);
+}
+.auto-switch.on .knob::after {
+  transform: translateX(13px);
+}
+
+/* reportar un fallo */
+.chat-bug {
+  align-self: center;
+  margin: 6px 0 2px;
+  font-size: 0.78rem;
+  opacity: 0.85;
+}
+.bug-modal {
+  max-width: 460px;
+  width: calc(100% - 24px);
+}
+.bug-modal textarea {
+  width: 100%;
+  min-height: 96px;
+  resize: vertical;
+  font: inherit;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 2px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+}
+.bug-modal .bug-em {
+  font-size: 2.6rem;
+  text-align: center;
+}
+
+/* ================= La partida cabe siempre en la pantalla: sin scroll global ================= */
+/* La mesa mide justo lo que la ventana; cada zona se reparte el alto y, si algo no cabe,
+   se achica (calcetines, mesa) o se desliza por dentro, nunca la página entera. */
+.table:has(.table-body.solo) {
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+}
+.table-body.solo {
+  flex: 1 1 0;
+  min-height: 0;
+  grid-template-rows: minmax(0, 1fr);
+  padding-bottom: max(8px, env(safe-area-inset-bottom));
+}
+.table-body.solo .table-main {
+  min-height: 0;
+}
+/* la mesa del centro mide lo que sobra y su contenido se ajusta a ella */
+.table-body.solo .center-zone {
+  container: felt / size;
+  min-height: 0;
+  overflow: hidden;
+}
+.backs-slot {
+  flex: 1 1 0;
+  min-height: 0;
+  width: 100%;
+  container-type: size;
+  display: grid;
+  place-items: center;
+}
+.backs-slot .backs-wrap {
+  /* tan ancho como quepa a lo alto (la altura de los dorsos es un % del ancho) */
+  max-width: min(620px, 100%, calc(100cqh * 100 / var(--bh, 30))) !important;
+}
+@container felt (max-height: 360px) {
+  .piles {
+    zoom: 0.7;
+  }
+  .center-zone > p {
+    display: none;
+  }
+}
+@container felt (max-height: 250px) {
+  .piles {
+    zoom: 0.52;
+  }
+  .status-big {
+    font-size: 1rem !important;
+  }
+}
+
+@media not ((orientation: landscape) and (max-height: 520px)) {
+  .table-body.solo .table-main {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+  }
+  .table-body.solo .seats {
+    flex: none;
+  }
+  .table-body.solo .center-zone {
+    flex: 1 1 0;
+  }
+  .table-body.solo .my-area {
+    flex: none;
+  }
+  /* el cesto tiene un alto máximo; los calcetines se achican para caber (Hand.tsx) */
+  .table-body.solo .hand {
+    max-height: 30dvh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+  }
+}
+
+/* celular en vertical (y ventanas angostas) */
+@media (max-width: 600px) and (not ((orientation: landscape) and (max-height: 520px))) {
+  .table-body.solo {
+    padding: 0 6px max(6px, env(safe-area-inset-bottom));
+    gap: 6px;
+  }
+  .table-body.solo .table-main {
+    gap: 6px;
+  }
+  /* asientos: una sola fila que se reparte el ancho, quepan los que quepan */
+  .table-body.solo .seats {
+    display: grid;
+    grid-template-columns: repeat(var(--n, 4), minmax(0, 84px));
+    justify-content: center;
+    gap: 4px;
+    padding: 14px 0 0;
+    overflow: visible;
+  }
+  .table-body.solo .seat {
+    min-width: 0;
+    max-width: none;
+    padding: 5px 2px 3px;
+    gap: 1px;
+    border-radius: 12px;
+  }
+  .table-body.solo .seat .avatar {
+    --size: clamp(24px, 7.5vw, 34px) !important;
+  }
+  .table-body.solo .seat .name {
+    max-width: 100%;
+    font-size: 0.66rem;
+  }
+  .table-body.solo .seat .count {
+    font-size: 0.62rem;
+    white-space: nowrap;
+  }
+  .table-body.solo .seat .count-long,
+  .table-body.solo .seat .mini-fan {
+    display: none;
+  }
+  .table-body.solo .seat .count-short {
+    display: inline;
+  }
+  .table-body.solo .seat .role {
+    font-size: 0.55rem;
+    padding: 1px 5px;
+    top: -10px;
+  }
+  .table-body.solo .seat .tag {
+    font-size: 0.55rem;
+    padding: 1px 4px;
+  }
+  .table-body.solo .center-zone {
+    padding: 8px;
+    gap: 6px;
+    border-radius: 18px;
+  }
+  .table-body.solo .status-big {
+    font-size: 1.05rem;
+  }
+  .table-body.solo .my-area {
+    padding: 6px 8px 8px;
+    border-radius: 18px;
+  }
+  .table-body.solo .my-area .hint {
+    font-size: 0.8rem;
+    padding: 5px 9px;
+    margin-bottom: 4px;
+    gap: 7px;
+    line-height: 1.25;
+  }
+  .table-body.solo .my-area .hint .em {
+    font-size: 1.15rem;
+  }
+  .table-body.solo .hand {
+    gap: 5px;
+    padding-top: 10px;
+    max-height: 31dvh;
+  }
+  /* botones: más bajos; la última fila deja sitio a la derecha para las burbujas de chat y reacciones */
+  .table-body.solo .my-area .actions {
+    gap: 5px;
+    margin-top: 6px;
+    justify-content: flex-start;
+  }
+  .table-body.solo .my-area > .actions:last-child {
+    padding-right: 118px;
+  }
+  .table-body.solo .layout-picker {
+    margin-right: 116px;
+  }
+  .table-body.solo .layout-picker .lbl {
+    font-size: 0.7rem;
+    max-width: 92px;
+    white-space: normal;
+    line-height: 1.15;
+  }
+  .table-body.solo .my-area .actions .btn {
+    padding: 7px 11px;
+    font-size: 0.8rem;
+  }
+  .table-body.solo .my-area .actions .btn.big {
+    padding: 9px 18px;
+    font-size: 0.95rem;
+  }
+  .table-body.solo .my-area .actions .tag {
+    font-size: 0.66rem;
+  }
+  .table-body.solo .layout-picker {
+    margin-top: 4px;
+    padding: 2px 0 4px;
+  }
+  .table-body.solo .layout-picker button {
+    padding: 5px 9px;
+    font-size: 0.78rem;
+  }
+}
+
+/* tablet y computador: los asientos se encogen antes que salirse */
+@media (min-width: 601px) {
+  .table-body.solo .seats {
+    flex-wrap: nowrap;
+  }
+  .table-body.solo .seat {
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+}
+@media (min-width: 1100px) {
+  .table-body.solo .seat {
+    flex: 0 1 128px;
+  }
+  .table-body.solo .hand {
+    max-height: 28dvh;
+  }
+}
+/* pantallas bajas (portátil con barra, TV escalada): todo un poco más compacto */
+@media (min-width: 601px) and (max-height: 760px) and (not ((orientation: landscape) and (max-height: 520px))) {
+  .table-body.solo .seats {
+    padding-top: 22px;
+  }
+  .table-body.solo .seat .mini-fan {
+    display: none;
+  }
+  .table-body.solo .my-area .hint {
+    margin-bottom: 4px;
+  }
+}
+
+/* celular en horizontal: barra de arriba en una fila; en tu columna los botones siempre a la
+   vista y el cesto ocupa lo que sobra (sus calcetines se achican para caber) */
+@media (orientation: landscape) and (max-height: 520px) {
+  .table-top {
+    flex-wrap: nowrap;
+  }
+  .table-top .hide-sm {
+    display: none;
+  }
+  .table-body.solo .my-area {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    padding-bottom: 6px;
+  }
+  .table-body.solo .my-area > * {
+    flex: none;
+  }
+  .table-body.solo .my-area > .hand {
+    flex: 1 1 0;
+    min-height: 0;
+    max-height: none;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding-top: 8px;
+    gap: 5px;
+  }
+  .table-body.solo .my-area .actions {
+    margin-top: 4px;
+    gap: 5px;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    justify-content: flex-start;
+  }
+  .table-body.solo .my-area .actions > * {
+    flex: none;
+  }
+  .table-body.solo .my-area .actions .btn {
+    padding: 5px 10px;
+    font-size: 0.76rem;
+  }
+  .table-body.solo .my-area > .actions,
+  .table-body.solo .my-area > .layout-picker {
+    margin-right: 112px;
+  }
+  .table-body.solo .layout-picker {
+    margin-top: 4px;
+    padding: 0;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    justify-content: flex-start;
+  }
+  .table-body.solo .layout-picker .lbl {
+    display: none;
+  }
+  .table-body.solo .layout-picker.hot .lbl {
+    display: block;
+    width: auto;
+    flex: none;
+    font-size: 0.68rem;
+  }
+  .table-body.solo .layout-picker button {
+    flex: none;
+    padding: 3px 8px;
+    font-size: 0.72rem;
+  }
+}
+
+/* computador robando: la mesa es una rejilla (dorsos a la izquierda, lavadora a la derecha);
+   el hueco de los dorsos ocupa todo el alto que queda */
+@media (min-width: 1100px) {
+  .table-body.solo .center-zone:has(.backs-slot) {
+    grid-template-rows: auto minmax(0, 1fr);
+    align-content: stretch;
+  }
+  .table-body.solo .center-zone:has(.backs-slot) > .backs-slot {
+    grid-column: 1;
+    grid-row: 2;
+    align-self: stretch;
+    height: 100%;
+  }
+  .table-body.solo .center-zone:has(.backs-slot) > .piles {
+    grid-row: 2;
+    align-self: center;
+  }
+}
+
+/* robando en pantallas bajas: lo importante son los dorsos del rival */
+@container felt (max-height: 300px) {
+  .backs-slot ~ .piles {
+    display: none;
+  }
+}
+@media (max-width: 600px) and (not ((orientation: landscape) and (max-height: 520px))) {
+  .table-body.solo:has(.backs-slot) .hand {
+    max-height: 25dvh;
+  }
+}
+@media (max-width: 380px) {
+  .table-top a[href='/reglas'] {
+    display: none;
+  }
 }

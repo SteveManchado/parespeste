@@ -23,7 +23,9 @@ export type ClientMsg =
   | { t: 'arrange'; pos: Record<string, [number, number]> }
   | { t: 'chat'; text: string }
   | { t: 'emote'; emote: string }
-  | { t: 'leave' };
+  | { t: 'leave' }
+  /** Reporte de fallo: el servidor guarda la partida completa con este id (el jugador no la ve). */
+  | { t: 'bugReport'; id: string };
 
 export interface ChatMsg {
   id: number;
@@ -41,7 +43,11 @@ export type ServerMsg =
   | { t: 'error'; error: string; warn?: boolean }
   | { t: 'emote'; from: string; emote: string }
   | { t: 'peek'; room: RoomPeek }
-  | { t: 'joinError'; error: string };
+  | { t: 'joinError'; error: string }
+  /** Tu cuenta entró a esta sala desde otro dispositivo: ese ocupa tu lugar y este queda fuera. */
+  | { t: 'replaced' }
+  /** El anfitrión te sacó de la sala: ya no puedes volver a entrar en ella. */
+  | { t: 'kicked' };
 
 /** Lo que ve quien todavía no entró (para elegir nombre e ícono). */
 export interface RoomPeek {

@@ -7,6 +7,7 @@ import { PARTY_HOST, isLocalHost } from './config';
 import { avatarEmoji, equippedKey, getProfile } from './profile';
 import { getSettings } from './settings';
 import { accessToken } from './social';
+import { noteRoom, setRoomReporter, trace } from './bugReport';
 
 export interface RoomError {
   id: number;
@@ -37,6 +38,10 @@ export function useRoom(code: string) {
   const [errors, setErrors] = useState<RoomError[]>([]);
   const [emotes, setEmotes] = useState<EmoteFx[]>([]);
   const [connected, setConnected] = useState(false);
+  /** Tu cuenta entró a esta sala desde otro dispositivo (y ese ocupa ahora tu lugar). */
+  const [replaced, setReplaced] = useState(false);
+  /** El anfitrión te sacó: esta sala ya no te deja entrar. */
+  const [kicked, setKicked] = useState(false);
   const offset = useRef(0);
   const sock = useRef<PartySocket | null>(null);
   const seq = useRef(0);
@@ -47,6 +52,7 @@ export function useRoom(code: string) {
    */
   const hello = useCallback(async (avatar?: string | null) => {
     if (!sock.current) return;
+    setReplaced(false);
     if (avatar === null) sessionStorage.removeItem(roomAvatarKey(code));
     else if (avatar) sessionStorage.setItem(roomAvatarKey(code), avatar);
     const p = getProfile();
@@ -55,6 +61,7 @@ export function useRoom(code: string) {
     const token = (await accessToken().catch(() => null)) ?? undefined;
     const ws = sock.current;
     if (!ws) return;
+    trace('send', `hello ${avatar ?? ''}`);
     ws.send(
       JSON.stringify({
         t: 'hello',
@@ -79,13 +86,18 @@ export function useRoom(code: string) {
       id: profile.secret,
     });
     sock.current = ws;
+    setRoomReporter((id) => ws.send(JSON.stringify({ t: 'bugReport', id } satisfies ClientMsg)));
 
     ws.addEventListener('open', () => {
       setConnected(true);
+      trace('ws', `open ${code}`);
       // Si ya habías entrado en esta sala (recarga o micro-corte), vuelves solo.
       if (sessionStorage.getItem(joinedKey(code)) === '1') hello();
     });
-    ws.addEventListener('close', () => setConnected(false));
+    ws.addEventListener('close', () => {
+      setConnected(false);
+      trace('ws', 'close');
+    });
     ws.addEventListener('message', (e: MessageEvent) => {
       let msg: ServerMsg;
       try {
@@ -93,6 +105,12 @@ export function useRoom(code: string) {
       } catch {
         return;
       }
+      // rastro para los reportes de fallos (sin el estado completo: ese se guarda aparte)
+      if (msg.t === 'state') {
+        const v = msg.view;
+        trace('recv', `state ${v.phase}${v.step ? `/${v.step}` : ''} r=${v.robberId ?? '-'} v=${v.victimId ?? '-'} hand=${v.hand.length} pause=${v.pause ? 1 : 0}`);
+        noteRoom(code, v);
+      } else if (msg.t !== 'chat' && msg.t !== 'emote') trace('recv', msg.t === 'error' || msg.t === 'joinError' ? `${msg.t}: ${msg.error}` : msg.t);
       if (msg.t === 'state') {
         offset.current = msg.serverNow - Date.now();
         setView(msg.view);
@@ -103,6 +121,18 @@ export function useRoom(code: string) {
         setPeek(msg.room);
         // Recibir «peek» significa que no estás dentro (aún no entras o te sacaron).
         setView(null);
+      } else if (msg.t === 'kicked') {
+        sessionStorage.removeItem(joinedKey(code));
+        sessionStorage.removeItem(roomAvatarKey(code));
+        setView(null);
+        setPending(false);
+        setKicked(true);
+      } else if (msg.t === 'replaced') {
+        // no se vuelve a entrar solo: si no, los dos dispositivos se quitarían el lugar sin parar
+        sessionStorage.removeItem(joinedKey(code));
+        setView(null);
+        setPending(false);
+        setReplaced(true);
       } else if (msg.t === 'joinError') {
         setPending(false);
         setJoinError(msg.error);
@@ -123,10 +153,13 @@ export function useRoom(code: string) {
     return () => {
       ws.close();
       sock.current = null;
+      noteRoom(null, null);
+      setRoomReporter(null);
     };
   }, [code, hello]);
 
   const send = useCallback((msg: ClientMsg) => {
+    trace('send', msg.t === 'chat' ? 'chat' : msg);
     if (msg.t === 'leave') {
       sessionStorage.removeItem(joinedKey(code));
       sessionStorage.removeItem(roomAvatarKey(code));
@@ -136,5 +169,5 @@ export function useRoom(code: string) {
 
   const serverNow = useCallback(() => Date.now() + offset.current, []);
 
-  return { view, peek, pending, joinError, join: hello, chat, errors, emotes, connected, send, serverNow };
+  return { view, peek, pending, joinError, join: hello, chat, errors, emotes, connected, send, serverNow, replaced, kicked };
 }

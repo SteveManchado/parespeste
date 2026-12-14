@@ -18,6 +18,7 @@ export default function Ajustes() {
     { label: 'Nombres en los calcetines', help: 'Muestra el nombre debajo de cada calcetín', on: s.showNames, key: 'showNames' },
     { label: 'Cartas grandes', help: 'Calcetines más grandes, ideal para pantallas pequeñas o mejor lectura', on: s.bigCards, key: 'bigCards' },
     { label: 'Ayuda para encontrar pares', help: 'Al tocar un calcetín, su pareja en tu cesto brilla', on: s.pairHelp, key: 'pairHelp' },
+    { label: 'Guardar pares solo («Auto»)', help: 'Cuando puedes juntar, tus pares se guardan sin tocarlos', on: s.autoPairs, key: 'autoPairs' },
     { label: 'Tapar mis calcetines', help: 'Se ven solo al pasar el ratón o al mantenerlos pulsados. Útil si alguien mira tu pantalla', on: s.cover, key: 'cover' },
     { label: 'Menos animaciones', help: 'Reduce movimientos y efectos', on: s.reducedMotion, key: 'reducedMotion' },
     { label: 'Botón de chat en partida', help: 'En el celular, muestra el botón flotante del chat', on: s.chatOn, key: 'chatOn' },

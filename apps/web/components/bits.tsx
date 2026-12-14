@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { BugReportButton } from './BugReport';
 import { ADSENSE_CLIENT } from '@/lib/config';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
@@ -255,6 +256,7 @@ export function Footer() {
       <Link href="/reembolsos">{t('Reembolsos')}</Link>
       <Link href="/contacto">{t('Contacto')}</Link>
       <ConsentLink />
+      <BugReportButton className="link-btn" />
     </footer>
   );
 }

@@ -213,6 +213,54 @@ export function Hand({ cards, skin, back, selected, fresh, shaking, targetIndex,
     });
   });
 
+  // Que el cesto quepa siempre: si la zona tiene alto máximo (en partida), los calcetines
+  // se achican lo justo para que entren todos sin scroll. Si ni así caben, se desliza dentro.
+  const count = order.length;
+  useLayoutEffect(() => {
+    const el = board.current;
+    if (!el) return;
+    if (free) {
+      el.style.removeProperty('--card-w');
+      return;
+    }
+    const fit = () => {
+      el.style.removeProperty('--card-w');
+      const cs = getComputedStyle(el);
+      // alto disponible: su alto máximo o, si el cesto llena el hueco que le dejan (flex 1 1 0), su alto
+      const maxH = cs.flexBasis === '0px' ? el.clientHeight : parseFloat(cs.maxHeight);
+      // tamaño normal: el de un calcetín ya sin ajuste (--card-w puede ser un clamp())
+      const base = (el.querySelector('.card') as HTMLElement | null)?.offsetWidth ?? 0;
+      if (!Number.isFinite(maxH) || !maxH || !base || !count) return;
+      const gap = parseFloat(cs.columnGap) || 8;
+      const rowGap = parseFloat(cs.rowGap) || gap;
+      const w = el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+      const h = maxH - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - 6; // margen para el calcetín levantado
+      let cw = Math.floor(base);
+      for (; cw > 34; cw--) {
+        const perRow = Math.max(1, Math.floor((w + gap) / (cw + gap)));
+        const rows = Math.ceil(count / perRow);
+        if (rows * cw * 1.4 + (rows - 1) * rowGap <= h) break;
+      }
+      if (cw < base) el.style.setProperty('--card-w', `${cw}px`);
+    };
+    fit();
+    // solo reacciona a cambios del hueco, no a los que provoca el propio ajuste
+    let last = '';
+    const ro = new ResizeObserver(() => {
+      const cs = getComputedStyle(el);
+      const key = `${el.clientWidth}x${cs.flexBasis === '0px' ? el.clientHeight : ''}`;
+      if (key === last) return;
+      last = key;
+      fit();
+    });
+    ro.observe(el);
+    window.addEventListener('resize', fit);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener('resize', fit);
+    };
+  }, [count, free]);
+
   return (
     <div
       ref={board}

@@ -274,3 +274,48 @@ $$;
 
 revoke all on function public.public_profile(uuid) from public;
 grant execute on function public.public_profile(uuid) to authenticated;
+
+-- Reportes de fallos. Los jugadores solo pueden ENVIAR (con la función report_bug):
+-- no hay ninguna política de lectura, así que nadie los ve desde la app. Se leen en
+-- Supabase → Table Editor → bug_reports (o con SQL). Cada reporte tiene dos filas con
+-- el mismo report_id: 'client' (lo que veía el jugador) y 'server' (la partida entera).
+create table if not exists public.bug_reports (
+  id bigint generated always as identity primary key,
+  created_at timestamptz not null default now(),
+  report_id uuid not null,
+  source text not null check (source in ('client', 'server')),
+  user_id uuid default auth.uid(),
+  room text,
+  message text,
+  data jsonb not null default '{}'::jsonb
+);
+create index if not exists bug_reports_report_id on public.bug_reports (report_id);
+create index if not exists bug_reports_created_at on public.bug_reports (created_at desc);
+
+alter table public.bug_reports enable row level security;
+revoke all on public.bug_reports from anon, authenticated;
+
+create or replace function public.report_bug(rid uuid, src text, room_code text, msg text, payload jsonb)
+returns boolean
+language plpgsql security definer set search_path = public
+as $$
+begin
+  if src not in ('client', 'server') then return false; end if;
+  if octet_length(coalesce(payload, '{}'::jsonb)::text) > 300000 then return false; end if;
+  -- freno contra abusos: pocos reportes por persona y un tope global para invitados
+  if auth.uid() is not null and (select count(*) from public.bug_reports
+      where user_id = auth.uid() and created_at > now() - interval '10 minutes') >= 10 then
+    return false;
+  end if;
+  if auth.uid() is null and (select count(*) from public.bug_reports
+      where user_id is null and created_at > now() - interval '10 minutes') >= 200 then
+    return false;
+  end if;
+  insert into public.bug_reports (report_id, source, user_id, room, message, data)
+  values (rid, src, auth.uid(), left(room_code, 12), left(msg, 2000), coalesce(payload, '{}'::jsonb));
+  return true;
+end;
+$$;
+
+revoke all on function public.report_bug(uuid, text, text, text, jsonb) from public;
+grant execute on function public.report_bug(uuid, text, text, text, jsonb) to anon, authenticated;

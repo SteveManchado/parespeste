@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import {
@@ -27,6 +27,7 @@ import { useStreamHost, type StreamCtl } from '@/lib/streamHand';
 import { setWhere } from '@/lib/social';
 import { InviteFriendsButton } from './Social';
 import { openProfile } from './ProfileCard';
+import { BugReportButton } from './BugReport';
 import { avatarEmoji, claimReward, equippedKey, rewardFor, useProfile, owns, type Reward } from '@/lib/profile';
 import { getItem } from '@/lib/cosmetics';
 import { useAuth } from '@/lib/auth';
@@ -286,9 +287,39 @@ export function RoomClient({ code }: { code: string }) {
     if (room.joinError) setAutoFailed(true);
   }, [room.joinError]);
 
+  // Silencios: solo para ti y solo en esta sala (se recuerdan al recargar).
+  const muteKey = `pp_mute_${code}`;
+  const [muted, setMuted] = useState<string[]>([]);
+  const [chatMuted, setChatMuted] = useState(false);
+  useEffect(() => {
+    try {
+      const m = JSON.parse(sessionStorage.getItem(muteKey) ?? '{}') as { ids?: string[]; all?: boolean };
+      setMuted(m.ids ?? []);
+      setChatMuted(!!m.all);
+    } catch {
+      /* nada guardado */
+    }
+  }, [muteKey]);
+  useEffect(() => {
+    sessionStorage.setItem(muteKey, JSON.stringify({ ids: muted, all: chatMuted }));
+  }, [muteKey, muted, chatMuted]);
+  const chat = useMemo(
+    () => room.chat.filter((m) => m.system || m.from === view?.you || (!chatMuted && !muted.includes(m.from))),
+    [room.chat, muted, chatMuted, view?.you],
+  );
+  const prefs = useMemo<RoomPrefs>(
+    () => ({
+      muted,
+      chatMuted,
+      setChatMuted,
+      toggleMute: (id) => setMuted((m) => (m.includes(id) ? m.filter((x) => x !== id) : [...m, id])),
+      kick: (id) => send({ t: 'kick', id }),
+    }),
+    [muted, chatMuted, send],
+  );
+
   // Mensajes nuevos: globito sobre la ficha de quien escribe.
   useEffect(() => {
-    const chat = room.chat;
     if (!chat.length) return;
     const last = chat[chat.length - 1].id;
     if (lastChatId.current === null) {
@@ -301,9 +332,47 @@ export function RoomClient({ code }: { code: string }) {
       setBubbles((b) => ({ ...b, [m.from]: { id: m.id, text: m.text } }));
       setTimeout(() => setBubbles((b) => (b[m.from]?.id === m.id ? Object.fromEntries(Object.entries(b).filter(([k]) => k !== m.from)) : b)), 6000);
     }
-  }, [room.chat]);
+  }, [chat]);
 
-  const allFx = [...room.emotes, ...fx];
+  // las reacciones de quien silenciaste tampoco se ven
+  const allFx = [...room.emotes.filter((e) => !muted.includes(e.from)), ...fx];
+
+  if (!view && room.kicked) {
+    return (
+      <div className="table" data-table={equippedKey(profile, 'table')}>
+        <div className="panel modal center" style={{ margin: 'auto', maxWidth: 420 }}>
+          <div style={{ fontSize: '2.6rem' }}>🚪</div>
+          <h2>{t('El anfitrión te sacó de la sala')}</h2>
+          <p className="muted">{t('Ya no puedes volver a esta sala, pero puedes jugar en otra.')}</p>
+          <div className="actions" style={{ justifyContent: 'center' }}>
+            <button className="btn" onClick={() => router.push('/')}>
+              {t('🎮 Ir a jugar')}
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (!view && room.replaced) {
+    return (
+      <div className="table" data-table={equippedKey(profile, 'table')}>
+        <div className="panel modal center" style={{ margin: 'auto', maxWidth: 420 }}>
+          <div style={{ fontSize: '2.6rem' }}>📱</div>
+          <h2>{t('Entraste desde otro dispositivo')}</h2>
+          <p className="muted">{t('Tu cuenta solo puede ocupar un lugar en la sala, así que ahora juegas desde el otro dispositivo.')}</p>
+          <div className="actions" style={{ justifyContent: 'center' }}>
+            <button className="btn ghost" onClick={() => router.push('/')}>
+              {t('Volver')}
+            </button>
+            <button className="btn" onClick={() => room.join()}>
+              {t('Jugar aquí')}
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   if (!view && room.peek && !room.pending && !autoJoin && auth.ready) {
     const pk = room.peek;
@@ -356,6 +425,7 @@ export function RoomClient({ code }: { code: string }) {
   const inGame = view.phase === 'prep' || view.phase === 'turn';
 
   return (
+    <RoomPrefsCtx.Provider value={prefs}>
     <div className="table" data-table={equippedKey(profile, 'table')}>
       <div className="toasts" aria-live="polite">
         {toasts.map((t) => (
@@ -380,11 +450,11 @@ export function RoomClient({ code }: { code: string }) {
         <LobbyView view={view} send={send} fx={allFx} bubbles={bubbles} onEditMe={() => setEditing(true)} />
       )}
 
-      {settings.chatOn && <ChatDock chat={room.chat} send={send} view={view} paused={!!view.pause && inGame} />}
+      {settings.chatOn && <ChatDock chat={chat} send={send} view={view} paused={!!view.pause && inGame} />}
       <ReactionDock send={send} withChat={settings.chatOn && !(view.pause && inGame)} />
 
       {view.startAt !== null && !inGame && <Countdown view={view} send={send} serverNow={room.serverNow} />}
-      {view.pause && inGame && <PauseOverlay view={view} send={send} serverNow={room.serverNow} chat={settings.chatOn ? room.chat : null} />}
+      {view.pause && inGame && <PauseOverlay view={view} send={send} serverNow={room.serverNow} chat={settings.chatOn ? chat : null} />}
 
       {editing && (
         <JoinModal
@@ -409,6 +479,7 @@ export function RoomClient({ code }: { code: string }) {
         <Results view={view} reward={reward} send={send} onClose={() => setShowResults(false)} />
       )}
     </div>
+    </RoomPrefsCtx.Provider>
   );
 }
 
@@ -514,6 +585,7 @@ function LobbyView({
   onEditMe: () => void;
 }) {
   const isHost = view.hostId === view.you;
+  const showProfile = useShowProfile(view);
   const s = view.settings;
   const n = view.players.length;
   const cfg = dealPlan(Math.max(2, n), s.pairs ?? 0);
@@ -549,7 +621,7 @@ function LobbyView({
                     key={p.id}
                     style={{ position: 'relative' }}
                     title={t('Ver perfil de {name}', { name: p.name })}
-                    onClick={(e) => !(e.target as HTMLElement).closest('button') && showProfile(p, view.you)}
+                    onClick={(e) => !(e.target as HTMLElement).closest('button') && showProfile(p)}
                   >
                     <Avatar emoji={p.avatar} frame={p.cosmetics.frame} size={40} />
                     <div className="grow">
@@ -719,18 +791,50 @@ function LobbyView({
 }
 
 // ======================================================================
-/** Datos para abrir la ficha de perfil de un jugador de la sala. */
-const showProfile = (p: PublicPlayer, you: string) =>
-  openProfile({
-    name: p.name,
-    avatar: p.avatar,
-    frame: p.cosmetics.frame,
-    back: p.cosmetics.back,
-    peste: p.cosmetics.peste,
-    account: p.account,
-    bot: p.bot,
-    you: p.id === you,
-  });
+/** Silencios (solo para ti) y acciones del anfitrión, compartidos por toda la sala. */
+interface RoomPrefs {
+  muted: string[];
+  chatMuted: boolean;
+  setChatMuted: (on: boolean) => void;
+  toggleMute: (id: string) => void;
+  kick: (id: string) => void;
+}
+const RoomPrefsCtx = createContext<RoomPrefs | null>(null);
+
+/** Abre la ficha de un jugador de la sala, con «Silenciar» y (si eres anfitrión) «Sacar de la sala». */
+function useShowProfile(view: PublicView) {
+  const prefs = useContext(RoomPrefsCtx);
+  const t = useT();
+  return (p: PublicPlayer) => {
+    const mine = p.id === view.you;
+    const actions: NonNullable<Parameters<typeof openProfile>[0]['roomActions']> = [];
+    if (prefs && !mine && !p.bot) {
+      const on = prefs.muted.includes(p.id);
+      actions.push({ key: 'mute', label: on ? t('🔊 Quitar silencio') : t('🔇 Silenciar'), onClick: () => prefs.toggleMute(p.id) });
+    }
+    if (prefs && !mine && view.hostId === view.you && !p.left) {
+      const inGame = view.phase === 'prep' || view.phase === 'turn';
+      actions.push({
+        key: 'kick',
+        label: t('🚪 Sacar de la sala'),
+        // en plena partida sus calcetines se reparten: mejor confirmarlo
+        confirm: inGame ? t('¿Seguro? Sus calcetines se reparten') : t('¿Seguro? Toca otra vez'),
+        onClick: () => prefs.kick(p.id),
+      });
+    }
+    openProfile({
+      name: p.name,
+      avatar: p.avatar,
+      frame: p.cosmetics.frame,
+      back: p.cosmetics.back,
+      peste: p.cosmetics.peste,
+      account: p.account,
+      bot: p.bot,
+      you: mine,
+      roomActions: actions,
+    });
+  };
+}
 
 // La mesa de juego
 
@@ -771,7 +875,7 @@ function GameView({
     <div className="table-body solo">
       <div className="table-main">
         {/* asientos */}
-        <div className="seats">
+        <div className="seats" style={{ ['--n' as string]: seats.length }}>
           {seats.map((p, i) => (
             <Seat
               key={p.id}
@@ -801,6 +905,7 @@ function GameView({
 
           {view.phase === 'turn' && view.step === 'steal' && victim && (
             <>
+              <div className="backs-slot">
               <BacksLayout
                 count={victim.count}
                 back={victim.cosmetics.back}
@@ -818,6 +923,7 @@ function GameView({
                   else send({ t: 'aim', index: i });
                 }}
               />
+              </div>
               <p className="muted" style={{ margin: 0, fontSize: '0.82rem', textAlign: 'center' }}>
                 {isRobber
                   ? `${t('{name} los puso así: {shape}', { name: victim.name, shape: t(LAYOUT_INFO[victim.layout].label).toLowerCase() })}${victim.offer !== null ? ` · ${t('Te ofrece uno 🎣… ¿será una trampa?')}` : ''} · ${t('En el celular: toca para apuntar y otra vez para robar')}`
@@ -903,6 +1009,53 @@ export function MyZone({
   useEffect(() => {
     setSelected((s) => s.filter((id) => view.hand.some((c) => c.id === id)));
   }, [view.hand]);
+  // si ya no puedes juntar (pulsaste «Listo», terminó tu turno…) no queda nada marcado
+  useEffect(() => {
+    if (!canPair) setSelected([]);
+  }, [canPair]);
+  // tocar fuera de tus calcetines o pulsar Esc suelta el que tenías marcado
+  const hasSel = selected.length > 0;
+  useEffect(() => {
+    if (!hasSel) return;
+    const away = (e: PointerEvent) => {
+      if (!(e.target as Element | null)?.closest?.('.hand [data-id]')) setSelected([]);
+    };
+    const esc = (e: KeyboardEvent) => e.key === 'Escape' && setSelected([]);
+    document.addEventListener('pointerdown', away);
+    document.addEventListener('keydown', esc);
+    return () => {
+      document.removeEventListener('pointerdown', away);
+      document.removeEventListener('keydown', esc);
+    };
+  }, [hasSel]);
+
+  // «Auto»: cuando puedes juntar, guarda tus pares uno a uno (con una pausa para que se vea)
+  const autoKey = useRef<string | null>(null);
+  useEffect(() => {
+    if (!settings.autoPairs || !canPair || hidden) return;
+    const seen = new Map<string, Card>();
+    let pair: [Card, Card] | null = null;
+    for (const c of view.hand) {
+      if (c.kind === PESTE_ID) continue;
+      const twin = seen.get(c.kind);
+      if (twin) {
+        pair = [twin, c];
+        break;
+      }
+      seen.set(c.kind, c);
+    }
+    if (!pair) return;
+    const [a, b] = pair;
+    const key = `${a.id}+${b.id}`;
+    if (autoKey.current === key) return; // ya se pidió: si el servidor lo rechaza no se insiste
+    const timer = setTimeout(() => {
+      autoKey.current = key;
+      flyPair(a.id, b.id);
+      send({ t: 'pair', a: a.id, b: b.id });
+    }, 450);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [settings.autoPairs, canPair, view.hand, hidden]);
 
   const selKind = selected.length === 1 ? view.hand.find((c) => c.id === selected[0])?.kind : undefined;
   const twinKind = settings.pairHelp && canPair && selKind && selKind !== PESTE_ID ? selKind : null;
@@ -918,14 +1071,18 @@ export function MyZone({
     if (isVictim && view.step === 'steal') {
       const idx = view.hand.findIndex((x) => x.id === c.id);
       sfx.select();
-      send({ t: 'offer', index: idx });
+      // tocar otra vez el calcetín ofrecido lo retira
+      send({ t: 'offer', index: me?.offer === idx ? null : idx });
       return;
     }
     if (!canPair) {
       shake([c.id]);
       return;
     }
-    if (selected.includes(c.id)) return setSelected(selected.filter((x) => x !== c.id));
+    if (selected.includes(c.id)) {
+      sfx.select();
+      return setSelected(selected.filter((x) => x !== c.id));
+    }
     if (selected.length === 0) {
       sfx.select();
       buzz(8);
@@ -1031,6 +1188,19 @@ export function MyZone({
                   {t('🔀 Barajar')}
                 </button>
               )}
+              {me.count > 1 && (
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={settings.autoPairs}
+                  className={`btn small auto-switch ${settings.autoPairs ? 'on' : 'ghost'}`}
+                  onClick={() => setSettings({ autoPairs: !settings.autoPairs })}
+                  title={t('Guarda tus pares solo cuando puedes juntar')}
+                >
+                  <span className="knob" aria-hidden />
+                  {t('Auto')}
+                </button>
+              )}
               {me.count > 0 && (
                 <button
                   className={`btn small ${settings.cover || hidden ? 'lav' : 'ghost'}`}
@@ -1113,6 +1283,7 @@ function Seat({
   arc?: number;
 }) {
   const t = useT();
+  const showProfile = useShowProfile(view);
   const isR = view.robberId === p.id;
   const isV = view.victimId === p.id;
   const cls = ['seat', isR ? 'robber' : '', isV ? 'victim' : '', p.out ? 'out' : '', p.id === view.you ? 'me' : ''].join(' ');
@@ -1123,8 +1294,8 @@ function Seat({
       role="button"
       tabIndex={0}
       title={t('Ver perfil de {name}', { name: p.name })}
-      onClick={() => showProfile(p, view.you)}
-      onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), showProfile(p, view.you))}
+      onClick={() => showProfile(p)}
+      onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), showProfile(p))}
     >
       {view.phase === 'turn' && isR && <span className="role">{t('🫳 Roba')}</span>}
       {view.phase === 'turn' && isV && <span className="role">{t('😬 Le roban')}</span>}
@@ -1287,6 +1458,7 @@ function Chat({ chat, send, view, autoFocus = false }: { chat: ChatMsg[]; send: 
   const box = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const t = useT();
+  const prefs = useContext(RoomPrefsCtx);
   const name = (id: string) => view.players.find((p) => p.id === id)?.name ?? t('Alguien');
   // Solo con teclado físico: en el celular, enfocar abre el teclado y hace saltar la página.
   useEffect(() => {
@@ -1304,7 +1476,19 @@ function Chat({ chat, send, view, autoFocus = false }: { chat: ChatMsg[]; send: 
         <button className={tab === 'log' ? 'on' : ''} onClick={() => setTab('log')}>
           {t('📜 Jugadas')}
         </button>
+        {prefs && (
+          <button
+            type="button"
+            className={`chat-mute ${prefs.chatMuted ? 'on' : ''}`}
+            aria-pressed={prefs.chatMuted}
+            title={prefs.chatMuted ? t('Volver a ver los mensajes de los demás') : t('Silenciar todo el chat (solo para ti)')}
+            onClick={() => prefs.setChatMuted(!prefs.chatMuted)}
+          >
+            {prefs.chatMuted ? '🔇' : '🔔'}
+          </button>
+        )}
       </div>
+      {prefs?.chatMuted && tab === 'chat' && <p className="chat-muted-note">{t('🔇 Chat silenciado: solo ves tus mensajes y los avisos')}</p>}
       <div className="msgs" ref={box}>
         {tab === 'chat'
           ? chat.map((m) => (
@@ -1341,6 +1525,7 @@ function Chat({ chat, send, view, autoFocus = false }: { chat: ChatMsg[]; send: 
         <input ref={input} value={text} maxLength={200} onChange={(e) => setText(e.target.value)} placeholder={t('Escribe algo…')} aria-label={t('Mensaje')} />
         <button className="btn small">{t('Enviar')}</button>
       </form>
+      <BugReportButton className="linkish chat-bug" />
     </div>
   );
 }
