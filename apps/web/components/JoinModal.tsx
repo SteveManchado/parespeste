@@ -174,7 +174,7 @@ export function JoinModal({ code, taken, info, error, busy, mine, onJoin, onCanc
                     }}
                   >
                     {cat === 'frame' ? (
-                      <Avatar emoji={pick} frame={i.key} size={34} />
+                      <Avatar emoji={pick} frame={i.key} size={28} />
                     ) : cat === 'back' ? (
                       <CardBack back={i.key} style={{ ['--card-w' as string]: '26px' }} />
                     ) : cat === 'peste' ? (

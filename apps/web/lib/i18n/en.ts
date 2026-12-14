@@ -1141,4 +1141,12 @@ export const EN: Record<string, string> = {
   "Un bot no puede ser anfitrión": "A bot can't be the host",
   "Ese jugador está desconectado": "That player is disconnected",
   "Contra bots: no cuenta para el ranking ni las estadísticas": "Against bots: doesn't count for the ranking or your stats",
+  "Armario": "Wardrobe",
+  "Ícono": "Icon",
+  "Fondo de perfil": "Profile background",
+  "Listo": "Done",
+  "Cámbiate con lo que ya tienes. Se guarda al instante.": "Change into what you already own. It saves instantly.",
+  "Reacciones favoritas": "Favorite reactions",
+  "Salen primero cuando reaccionas en la sala y en la partida.": "They come first when you react in the room and during the game.",
+  "Máximo {n} favoritas: quita una para elegir otra": "Up to {n} favorites: remove one to pick another",
 };

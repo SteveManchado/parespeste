@@ -1,6 +1,7 @@
 'use client';
 
 import { useSyncExternalStore } from 'react';
+import { EMOTES } from '@pp/engine';
 import { DEFAULT_EQUIPPED, ITEMS, getItem, type Equipped, type Item } from './cosmetics';
 import { tr } from './i18n';
 
@@ -20,6 +21,8 @@ export interface Profile {
   /** Perfil público: «sobre mí» (máx. 140 letras) y tu calcetín favorito (id del calcetín). */
   bio?: string;
   fav?: string;
+  /** reacciones favoritas (máx. 5): salen primero en el panel de reacciones de la sala */
+  favEmotes?: string[];
   /** Perfil abierto: en el ranking se puede tocar tu ícono para ver tu ficha y agregarte. */
   open?: boolean;
   /** Pase de administrador: todo desbloqueado. No se compra ni se guarda en el perfil:
@@ -163,6 +166,38 @@ export function grantItems(ids: string[], pelusas = 0) {
   const p = load();
   const owned = Array.from(new Set([...p.owned, ...ids.filter((id) => ITEMS.some((i) => i.id === id))]));
   save({ ...p, owned, pelusas: p.pelusas + pelusas });
+}
+
+// ---------- reacciones ----------
+export const MAX_FAV_EMOTES = 5;
+
+/** Las reacciones que puedes usar: las básicas y las de cada pack que tengas. */
+export function myEmotes(p: Profile | null): string[] {
+  const extra = p
+    ? ITEMS.filter((i) => i.category === 'emotes' && i.price.type !== 'free' && owns(p, i)).flatMap((i) => i.desc.split(' '))
+    : [];
+  return Array.from(new Set([...EMOTES, ...extra]));
+}
+
+/** Tus favoritas que sigues teniendo, en el orden en que las marcaste. */
+export function favEmotes(p: Profile | null): string[] {
+  const mine = new Set(myEmotes(p));
+  return (p?.favEmotes ?? []).filter((e) => mine.has(e)).slice(0, MAX_FAV_EMOTES);
+}
+
+/** Marca o desmarca una favorita (si ya hay 5, no agrega más). */
+export function toggleFavEmote(e: string): boolean {
+  let ok = true;
+  updateProfile((p) => {
+    const cur = favEmotes(p);
+    if (cur.includes(e)) return { ...p, favEmotes: cur.filter((x) => x !== e) };
+    if (cur.length >= MAX_FAV_EMOTES) {
+      ok = false;
+      return p;
+    }
+    return { ...p, favEmotes: [...cur, e] };
+  });
+  return ok;
 }
 
 export function equippedKey(p: Profile | null, cat: keyof Equipped): string {

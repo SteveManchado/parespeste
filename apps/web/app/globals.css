@@ -7030,3 +7030,105 @@ body:has(.react-pop) .chat-pops {
     --card-w: 48px !important;
   }
 }
+
+/* ================= Armario (tienda) ================= */
+.wardrobe {
+  width: min(560px, 100%);
+}
+.wardrobe-title {
+  margin: 0 40px 2px 0;
+}
+.wardrobe-sub {
+  margin: 0 0 8px;
+  font-size: 0.88rem;
+}
+.wardrobe-stage {
+  min-height: 130px;
+  margin-bottom: 6px;
+}
+.wardrobe .look-row {
+  margin-top: 10px;
+}
+.wardrobe .look-label .muted {
+  font-weight: 600;
+  font-size: 0.85rem;
+}
+.wardrobe .look-pick button {
+  width: 54px;
+  height: 54px;
+}
+.wardrobe .look-pick .fondo-swatch {
+  width: 38px;
+  height: 38px;
+}
+.fav-emotes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(48px, 1fr));
+  gap: 6px;
+}
+.fav-emotes button {
+  position: relative;
+  aspect-ratio: 1;
+  border-radius: 12px;
+  border: 3px solid var(--line);
+  background: var(--surface);
+  display: grid;
+  place-items: center;
+  padding: 2px;
+  cursor: pointer;
+}
+.fav-emotes button.on {
+  border-color: var(--butter-d);
+  background: var(--butter);
+}
+.fav-n {
+  position: absolute;
+  top: -7px;
+  right: -7px;
+  min-width: 20px;
+  height: 20px;
+  border-radius: 99px;
+  background: var(--coral);
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 900;
+  display: grid;
+  place-items: center;
+}
+.wardrobe-note {
+  margin-top: 8px;
+}
+.closet-btn {
+  white-space: nowrap;
+}
+/* en el panel de reacciones de la sala, tus favoritas resaltan */
+.react-pop button.fav {
+  background: var(--butter);
+  box-shadow: inset 0 0 0 2px var(--butter-d);
+}
+@media (max-width: 600px) {
+  /* en el celular, el armario ocupa toda la pantalla */
+  .wardrobe-backdrop {
+    padding: 0;
+  }
+  .wardrobe {
+    width: 100%;
+    height: 100dvh;
+    max-height: 100dvh;
+    border-radius: 0;
+    padding-bottom: calc(16px + env(safe-area-inset-bottom));
+  }
+}
+
+/* Selectores de cosméticos (editar en la sala, armario): cada cosa cabe en su cuadro.
+   El calcetín de La Peste no se estira al ancho del cuadro, y los marcos (cuyo dibujo
+   sobresale del ícono) van más pequeños para que no los corte el borde. */
+.look-pick button {
+  overflow: hidden;
+}
+.look-pick img.sock {
+  width: auto;
+  height: 38px;
+  max-width: 40px;
+  object-fit: contain;
+}

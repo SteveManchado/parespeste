@@ -31,6 +31,7 @@ import { Rich, useT, type T } from '@/lib/i18n';
 import { authEnabled, refreshPurchases, useAuth } from '@/lib/auth';
 import { openCheckout } from '@/lib/paddle';
 import { paymentsOn, priceFor } from '@/lib/payments';
+import { Wardrobe } from '@/components/Wardrobe';
 
 const CATS: Category[] = ['avatar', 'back', 'frame', 'peste', 'fondo', 'table', 'emotes'];
 type Own = 'all' | 'mine' | 'afford' | 'locked';
@@ -54,7 +55,8 @@ const norm = (s: string) =>
     .normalize('NFD')
     .replace(/[̀-ͯ]/g, '');
 
-function Preview({ item, size = 'md' }: { item: Item; size?: 'sm' | 'md' | 'lg' }) {
+/** me: tu ícono puesto (los marcos se ven con tu cara, no con uno de ejemplo). */
+function Preview({ item, size = 'md', me = '🐱' }: { item: Item; size?: 'sm' | 'md' | 'lg'; me?: string }) {
   const big = size === 'lg';
   const sm = size === 'sm';
   const cardW = big ? '74px' : sm ? '30px' : '56px';
@@ -64,7 +66,7 @@ function Preview({ item, size = 'md' }: { item: Item; size?: 'sm' | 'md' | 'lg' 
     case 'back':
       return <CardBack back={item.key} style={{ ['--card-w' as string]: cardW }} />;
     case 'frame':
-      return <Avatar emoji="🐱" frame={item.key} size={big ? 86 : sm ? 40 : 58} />;
+      return <Avatar emoji={me} frame={item.key} size={big ? 86 : sm ? 40 : 58} />;
     case 'table':
       return <span className="table-swatch" style={{ backgroundImage: `url(/art/mesas/${item.key}-sm.webp)` }} />;
     case 'peste':
@@ -112,12 +114,15 @@ export function Tienda() {
   const [msg, setMsg] = useState<{ text: string; good?: boolean } | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [flashBundle, setFlashBundle] = useState<string | null>(null);
+  const [closet, setCloset] = useState(false);
   const msgTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // la pestaña vive en la URL (?c=back) para poder compartirla o volver a ella
   useEffect(() => {
-    const c = new URLSearchParams(window.location.search).get('c') as Category | null;
+    const qs = new URLSearchParams(window.location.search);
+    const c = qs.get('c') as Category | null;
     if (c && CATS.includes(c)) setCat(c);
+    if (qs.get('armario') === '1') setCloset(true);
   }, []);
 
   const pickCat = (c: Category) => {
@@ -336,6 +341,7 @@ export function Tienda() {
     <>
       <TopNav />
       <main className="shell shop">
+        {closet && <Wardrobe onClose={() => setCloset(false)} />}
         {msg && (
           <div className="toasts">
             <div className={`toast ${msg.good ? 'good' : 'warn'}`}>{msg.text}</div>
@@ -350,6 +356,9 @@ export function Tienda() {
             </p>
           </div>
           <div className="wallet">
+            <button type="button" className="btn small closet-btn" onClick={() => setCloset(true)}>
+              👕 {t('Armario')}
+            </button>
             {profile?.admin && (
               <span className="currency admin-chip" title={t('Pase de admin: todo desbloqueado')}>
                 🛠️ {t('Admin')}
@@ -476,7 +485,7 @@ export function Tienda() {
                           {item.fresh && !have && <span className="badge-new">{t('Nuevo')}</span>}
                           <span className="rarity-dot" title={t(RARITY_LABEL[r])} />
                           <span className="preview">
-                            <Preview item={item} />
+                            <Preview item={item} me={look.avatar} />
                           </span>
                           <span className="name">{t(item.name)}</span>
                           <PriceChip item={item} have={have} on={on} profile={profile} t={t} />
@@ -500,7 +509,7 @@ export function Tienda() {
             </div>
             <div className="stage" style={{ backgroundImage: `url(/art/mesas/${look.table}-sm.webp)` }}>
               {sel?.category === 'emotes' ? (
-                <Preview item={sel} size="lg" />
+                <Preview item={sel} size="lg" me={look.avatar} />
               ) : sel?.category === 'fondo' ? (
                 // así se verá tu tarjeta de perfil
                 <div className={`fondo-mini fondo-${look.fondo} ${look.fondo !== 'crema' ? (DARK_FONDOS.has(look.fondo) ? 'fondo-dark' : 'fondo-light') : ''}`}>
@@ -563,7 +572,7 @@ export function Tienda() {
                     <div className="bundle-items">
                       {items.map((i) => (
                         <span key={i.id} className="bundle-thumb" title={t(i.name)}>
-                          <Preview item={i} size="sm" />
+                          <Preview item={i} size="sm" me={look.avatar} />
                         </span>
                       ))}
                     </div>

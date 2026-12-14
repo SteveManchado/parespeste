@@ -9,7 +9,6 @@ import {
   PAUSE_OPTIONS,
   MAX_PAUSES,
   dealPlan,
-  EMOTES,
   LAYOUTS,
   PESTE_ID,
   PREP_OPTIONS,
@@ -27,8 +26,8 @@ import { setWhere } from '@/lib/social';
 import { InviteFriendsButton } from './Social';
 import { openProfile } from './ProfileCard';
 import { BugReportButton } from './BugReport';
-import { avatarEmoji, claimReward, equippedKey, rewardFor, useProfile, owns, type Reward } from '@/lib/profile';
-import { ITEMS, randomBotCosmetics } from '@/lib/cosmetics';
+import { avatarEmoji, claimReward, equippedKey, favEmotes, myEmotes, rewardFor, useProfile, type Reward } from '@/lib/profile';
+import { randomBotCosmetics } from '@/lib/cosmetics';
 import { useAuth } from '@/lib/auth';
 import { backKey, backStyle } from '@/lib/art';
 import { setSettings, useSettings } from '@/lib/settings';
@@ -1508,10 +1507,9 @@ function ReactionDock({ send, withChat }: { send: Send; withChat: boolean }) {
     setCool(true);
     setTimeout(() => setCool(false), 1250);
   };
-  // las básicas siempre; luego las de cada pack que tenga el jugador
-  const extra = profile
-    ? ITEMS.filter((i) => i.category === 'emotes' && i.price.type !== 'free' && owns(profile, i)).flatMap((i) => i.desc.split(' '))
-    : [];
+  // primero tus favoritas (las marcas en la tienda › Armario); luego el resto
+  const favs = favEmotes(profile);
+  const rest = myEmotes(profile).filter((e) => !favs.includes(e));
 
   // se cierra al tocar fuera o con Esc; mientras está abierto se pueden mandar varias
   useEffect(() => {
@@ -1532,8 +1530,16 @@ function ReactionDock({ send, withChat }: { send: Send; withChat: boolean }) {
     <div ref={box} className={`react-dock ${withChat ? '' : 'solo'}`}>
       {open && (
         <div className={`react-pop ${cool ? 'cool' : ''}`} role="menu" aria-label={t('Reacciones')}>
-          {[...EMOTES, ...extra].map((e) => (
-            <button key={e} type="button" role="menuitem" aria-disabled={cool} onClick={() => react(e)} aria-label={t('Reacción {e}', { e })}>
+          {[...favs, ...rest].map((e, i) => (
+            <button
+              key={e}
+              type="button"
+              role="menuitem"
+              className={i < favs.length ? 'fav' : undefined}
+              aria-disabled={cool}
+              onClick={() => react(e)}
+              aria-label={t('Reacción {e}', { e })}
+            >
               <Emote e={e} />
             </button>
           ))}
