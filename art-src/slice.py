@@ -20,6 +20,13 @@ SHEETS = [
   ('art-src/reacciones.jpg', 'apps/web/public/art/reactions', False, 144,
    'laugh sick scream smirk sock clap sob fire vomit skull crown soap skunk melt fly love'),
   # extras: un nombre con carpeta (peste/zombi) va a su propia subcarpeta
+  # pack de reacciones 2026 (prompts en art-src/PROMPTS-reacciones.md); «-» = celda repetida que no se usa
+  ('art-src/reacciones-2', 'apps/web/public/art/reactions', False, 144,
+   'eyes facepalm gasp mock eyeroll think sleep angry party cool shush grimace plead boom salute clown'),
+  ('art-src/reacciones-3', 'apps/web/public/art/reactions', False, 144,
+   'thumbup thumbdn pray flex wave crossed you popcorn goat salt siren target thief hurry flag confetti'),
+  ('art-src/reacciones-4', 'apps/web/public/art/reactions', False, 144,
+   '- hearteye anxious - - pout - - - - - relief adore hearts wink yay'),
   ('art-src/extras.jpg', 'apps/web/public/art', False, 340,
    'peste/clasica peste/zombi peste/radiactiva peste/dorada backs/cesto backs/cuadros backs/lunares backs/galaxia '
    'backs/pixel backs/arcoiris backs/dorado frames/madera frames/burbujas frames/arcoiris frames/corona frames/neon'),
@@ -63,6 +70,17 @@ def key(img):
     im.putalpha(al)
     return im
 
+def biggest(im):
+    """Deja solo la mancha más grande (quita pedazos de la insignia vecina que se cuelan en la celda)."""
+    from scipy import ndimage
+    a = np.asarray(im).copy()
+    lab, n = ndimage.label(a[..., 3] > 24)
+    if n > 1:
+        sizes = ndimage.sum(np.ones_like(lab), lab, range(1, n + 1))
+        keep = ndimage.binary_dilation(lab == (1 + int(np.argmax(sizes))), iterations=2)
+        a[..., 3] = np.where(keep, a[..., 3], 0)
+    return Image.fromarray(a, 'RGBA')
+
 def find(path):
     if os.path.splitext(path)[1]:
         return path if os.path.exists(path) else None
@@ -71,7 +89,11 @@ def find(path):
             return path + ext
     return None
 
+import sys
+ONLY = sys.argv[1:]  # opcional: cortar solo estas hojas, p. ej. «python art-src/slice.py reacciones-2»
 for path, outdir, flip, height, names in SHEETS:
+    if ONLY and not any(o in path for o in ONLY):
+        continue
     path = find(path)
     if not path:
         continue
@@ -79,11 +101,15 @@ for path, outdir, flip, height, names in SHEETS:
     W, H = sheet.size
     cw, ch = W / 4, H / 4
     for i, name in enumerate(names.split()):
+        if name == '-':
+            continue
         c, rw = i % 4, i // 4
         cell = sheet.crop((round(c * cw), round(rw * ch), round((c + 1) * cw), round((rw + 1) * ch)))
         im = key(cell)
         if flip or name in FLIP_CELLS:
             im = ImageOps.mirror(im)
+        if outdir.endswith('reactions'):
+            im = biggest(im)
         bbox = im.getchannel('A').point(lambda v: 255 if v > 24 else 0).getbbox()
         im = im.crop(bbox)
         h = AVATAR_HEIGHT if name.startswith('avatars/') else height

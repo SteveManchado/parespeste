@@ -12,7 +12,6 @@ import {
   EMOTES,
   LAYOUTS,
   PESTE_ID,
-  PREMIUM_EMOTES,
   PREP_OPTIONS,
   TURN_OPTIONS,
   type Card,
@@ -29,7 +28,7 @@ import { InviteFriendsButton } from './Social';
 import { openProfile } from './ProfileCard';
 import { BugReportButton } from './BugReport';
 import { avatarEmoji, claimReward, equippedKey, rewardFor, useProfile, owns, type Reward } from '@/lib/profile';
-import { getItem } from '@/lib/cosmetics';
+import { ITEMS } from '@/lib/cosmetics';
 import { useAuth } from '@/lib/auth';
 import { backKey, backStyle } from '@/lib/art';
 import { setSettings, useSettings } from '@/lib/settings';
@@ -1472,14 +1471,16 @@ function ReactionDock({ send, withChat }: { send: Send; withChat: boolean }) {
   // el servidor acepta una reacción cada 1,2 s: mientras tanto el panel se ve en pausa
   const [cool, setCool] = useState(false);
   const box = useRef<HTMLDivElement>(null);
-  const pack = getItem('emotes:peste-total');
   const react = (e: string) => {
     if (cool) return;
     send({ t: 'emote', emote: e });
     setCool(true);
     setTimeout(() => setCool(false), 1250);
   };
-  const premium = profile && pack && owns(profile, pack) ? PREMIUM_EMOTES : [];
+  // las básicas siempre; luego las de cada pack que tenga el jugador
+  const extra = profile
+    ? ITEMS.filter((i) => i.category === 'emotes' && i.price.type !== 'free' && owns(profile, i)).flatMap((i) => i.desc.split(' '))
+    : [];
 
   // se cierra al tocar fuera o con Esc; mientras está abierto se pueden mandar varias
   useEffect(() => {
@@ -1500,7 +1501,7 @@ function ReactionDock({ send, withChat }: { send: Send; withChat: boolean }) {
     <div ref={box} className={`react-dock ${withChat ? '' : 'solo'}`}>
       {open && (
         <div className={`react-pop ${cool ? 'cool' : ''}`} role="menu" aria-label={t('Reacciones')}>
-          {[...EMOTES, ...premium].map((e) => (
+          {[...EMOTES, ...extra].map((e) => (
             <button key={e} type="button" role="menuitem" aria-disabled={cool} onClick={() => react(e)} aria-label={t('Reacción {e}', { e })}>
               <Emote e={e} />
             </button>

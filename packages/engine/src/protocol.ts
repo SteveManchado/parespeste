@@ -62,7 +62,18 @@ export interface RoomPeek {
 export const EMOTES = ['😂', '🤢', '😱', '😏', '🧦', '👏', '😭', '🔥', '🪰', '💞'];
 /** Emotes que se desbloquean en la tienda (pack "Peste Total"). */
 export const PREMIUM_EMOTES = ['🤮', '💀', '👑', '🧼', '🦨', '🫠'];
-export const ALL_EMOTES = [...EMOTES, ...PREMIUM_EMOTES];
+/** Emotes de los packs que se compran con pelusas en la tienda (el servidor solo comprueba que existan). */
+export const PACK_EMOTES = [
+  // Chisme y burla
+  '👀', '🫢', '😝', '🙄', '🫵', '🍿', '🤡', '🧂', '🤫', '🤦',
+  // Gestos
+  '👍', '👎', '🙏', '💪', '👋', '🤞', '🫶', '🙌', '🫡',
+  // Caritas
+  '😍', '🥰', '😜', '😎', '🥳', '🥺', '😬', '😰', '😤', '😡', '😴', '😌', '🤔', '🤯',
+  // Jugadas
+  '🐐', '🎯', '🚨', '🦹', '⏰', '🏳️', '🎉',
+];
+export const ALL_EMOTES = [...EMOTES, ...PREMIUM_EMOTES, ...PACK_EMOTES];
 
 export interface RoomSummary {
   code: string;

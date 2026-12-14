@@ -333,6 +333,10 @@ export const ITEMS: Item[] = [
   // ---------- Reacciones ----------
   it('emotes', 'basicas', 'Reacciones básicas', '😂 🤢 😱 😏 🧦 👏 😭 🔥 🪰 💞', free, 'clasicos'),
   it('emotes', 'peste-total', 'Pack Peste Total', '🤮 💀 👑 🧼 🦨 🫠', prem('peste-total'), 'especiales'),
+  it('emotes', 'chisme', 'Pack Chisme y burla', '👀 🫢 😝 🙄 🫵 🍿 🤡 🧂 🤫 🤦', pel(800), 'especiales', { fresh: true }),
+  it('emotes', 'gestos', 'Pack Gestos', '👍 👎 🙏 💪 👋 🤞 🫶 🙌 🫡', pel(500), 'especiales', { fresh: true }),
+  it('emotes', 'caritas', 'Pack Caritas', '😍 🥰 😜 😎 🥳 🥺 😬 😰 😤 😡 😴 😌 🤔 🤯', pel(700), 'especiales', { fresh: true }),
+  it('emotes', 'jugadas', 'Pack Jugadas', '🐐 🎯 🚨 🦹 ⏰ 🏳️ 🎉', pel(600), 'especiales', { fresh: true }),
 ];
 
 export interface Bundle {

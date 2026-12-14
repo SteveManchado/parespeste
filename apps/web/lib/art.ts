@@ -15,6 +15,13 @@ export const AVATAR_ART: Record<string, string> = {
 export const REACTION_ART: Record<string, string> = {
   '😂': 'laugh', '🤢': 'sick', '😱': 'scream', '😏': 'smirk', '🧦': 'sock', '👏': 'clap', '😭': 'sob', '🔥': 'fire',
   '🤮': 'vomit', '💀': 'skull', '👑': 'crown', '🧼': 'soap', '🦨': 'skunk', '🫠': 'melt', '🪰': 'fly', '💞': 'love',
+  // packs de reacciones
+  '👀': 'eyes', '🫢': 'gasp', '😝': 'mock', '🙄': 'eyeroll', '🫵': 'you', '🍿': 'popcorn', '🤡': 'clown', '🧂': 'salt',
+  '🤫': 'shush', '🤦': 'facepalm', '👍': 'thumbup', '👎': 'thumbdn', '🙏': 'pray', '💪': 'flex', '👋': 'wave',
+  '🤞': 'crossed', '🫶': 'hearts', '🙌': 'yay', '🫡': 'salute', '😍': 'hearteye', '🥰': 'adore', '😜': 'wink',
+  '😎': 'cool', '🥳': 'party', '🥺': 'plead', '😬': 'grimace', '😰': 'anxious', '😤': 'pout', '😡': 'angry',
+  '😴': 'sleep', '😌': 'relief', '🤔': 'think', '🤯': 'boom', '🐐': 'goat', '🎯': 'target', '🚨': 'siren',
+  '🦹': 'thief', '⏰': 'hurry', '🏳️': 'flag', '🎉': 'confetti',
 };
 
 /** Marcos de avatar con ilustración. */
