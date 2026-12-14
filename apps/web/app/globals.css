@@ -891,6 +891,9 @@ select:focus {
 .seat .role {
   position: absolute;
   top: -12px;
+  /* «Roba», «Le roban», «Turno»… siempre encima del marco y del ícono */
+  z-index: 10;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
   font-size: 0.68rem;
   font-weight: 900;
   padding: 2px 8px;
@@ -6382,6 +6385,9 @@ body:has(.react-pop) .chat-pops {
   --ink-soft: #5e5270;
   --surface-2: rgba(255, 255, 255, 0.74);
   --tint-lav: rgba(255, 255, 255, 0.82);
+  /* los botones (Silenciar, Hacerlo anfitrión…) también siguen al fondo, no al tema */
+  --paper: rgba(255, 255, 255, 0.85);
+  --line: rgba(59, 47, 74, 0.2);
   color: var(--ink);
 }
 .fondo-dark {
@@ -6389,6 +6395,8 @@ body:has(.react-pop) .chat-pops {
   --ink-soft: #d4cbea;
   --surface-2: rgba(16, 12, 36, 0.55);
   --tint-lav: rgba(255, 255, 255, 0.12);
+  --paper: rgba(16, 12, 36, 0.6);
+  --line: rgba(255, 255, 255, 0.22);
   color: var(--ink);
 }
 .profile-modal.fondo-light,
@@ -7161,4 +7169,11 @@ body:has(.react-pop) .chat-pops {
 .table .panel,
 .table .sheet {
   color: var(--ink);
+}
+
+/* Tu asiento resaltado: de noche, el amarillo va sobre un fondo sólido oscuro (si no, sobre
+   mesas de dibujo claro quedaba amarillo claro con la letra clara encima). */
+[data-theme='night'] .seat.me,
+[data-theme='night'] .table[data-table] .seat.me {
+  background: linear-gradient(rgba(255, 211, 110, 0.22), rgba(255, 211, 110, 0.22)), var(--surface);
 }
