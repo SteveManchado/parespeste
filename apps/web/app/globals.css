@@ -7447,3 +7447,262 @@ body:has(.react-pop) .chat-pops {
     animation: none;
   }
 }
+
+/* ---------- portada: botón principal y caminos ---------- */
+.hero-cta {
+  display: grid;
+  gap: 10px;
+  max-width: 520px;
+  margin-top: 6px;
+}
+.hero-play {
+  display: grid;
+  gap: 2px;
+  padding: 16px 20px;
+  font-size: 1.45rem;
+}
+.hero-play small {
+  font-family: var(--font-body, inherit);
+  font-size: 0.85rem;
+  font-weight: 700;
+  opacity: 0.9;
+}
+.hero-paths {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.hero-paths .btn {
+  display: grid;
+  align-content: center;
+  gap: 1px;
+  white-space: normal;
+  line-height: 1.15;
+  text-align: center;
+}
+.hero-paths .btn small {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+.hero-paths .btn.on {
+  background: var(--tint-lav);
+  border-color: var(--lav);
+}
+.hero-friends {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 18px;
+  background: var(--surface);
+  border: 2px dashed var(--line);
+  animation: pop-in 0.18s ease-out;
+}
+.hero-or {
+  text-align: center;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+.hero-account {
+  margin: 2px 0 0;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+.hero-account a {
+  color: var(--mint-d);
+  font-weight: 800;
+}
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+@media (max-width: 420px) {
+  .hero-paths {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ---------- portada: jugada de ejemplo (components/HeroDemo.tsx) ---------- */
+.hero-demo {
+  width: min(100%, 440px);
+  margin: 0 auto;
+  display: grid;
+  gap: 8px;
+  justify-items: center;
+  pointer-events: none;
+  user-select: none;
+}
+.hd-table {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 11 / 9;
+  border-radius: 28px;
+  background: radial-gradient(ellipse at 50% 40%, var(--tint-mint), var(--surface-2));
+  border: 3px solid var(--surface);
+  box-shadow: 0 14px 34px rgba(59, 47, 74, 0.16);
+  overflow: hidden;
+}
+.hd-slot {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: 14.5%;
+  transform: translateX(-50%) scale(var(--s, 1));
+  transform-origin: top center;
+  transition:
+    left 0.7s cubic-bezier(0.5, 0, 0.2, 1),
+    top 0.7s cubic-bezier(0.5, 0, 0.2, 1),
+    transform 0.7s cubic-bezier(0.5, 0, 0.2, 1);
+}
+/* vuelta al principio: sin viaje de regreso */
+.hero-demo.step-0 .hd-slot {
+  transition: none;
+}
+.hd-slot > .card {
+  width: 100%;
+  --card-w: 100%;
+}
+.hd-target > .card {
+  outline: 3px solid var(--butter);
+  outline-offset: 2px;
+  animation: hd-wiggle 0.9s ease-in-out infinite;
+}
+.hd-match > .card {
+  box-shadow: 0 0 0 4px var(--mint), 0 6px 16px rgba(59, 47, 74, 0.2);
+}
+.hd-peste > .card {
+  box-shadow: 0 0 0 4px var(--coral), 0 6px 16px rgba(59, 47, 74, 0.2);
+  animation: hd-wiggle 0.5s ease-in-out infinite;
+}
+.hd-flip {
+  animation: hd-flip 0.35s ease-out;
+}
+.hd-label {
+  position: absolute;
+  left: 40%;
+  transform: translateX(-50%);
+  font-weight: 800;
+  font-size: 0.8rem;
+  color: var(--ink-soft);
+}
+.hd-label.top {
+  top: 2%;
+}
+.hd-label.low {
+  bottom: 3%;
+}
+.hd-drawer {
+  position: absolute;
+  left: 76%;
+  top: 22%;
+  width: 21%;
+  height: 46%;
+  border-radius: 14px;
+  border: 2.5px dashed var(--line);
+  background: color-mix(in srgb, var(--surface) 60%, transparent);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: 6px;
+}
+.hd-drawer span {
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: var(--ink-soft);
+}
+.hd-sparkle {
+  position: absolute;
+  left: 84%;
+  top: 14%;
+  font-size: 1.6rem;
+  animation: pop-in 0.3s ease-out;
+}
+.hd-fly {
+  position: absolute;
+  left: 56%;
+  top: 30%;
+  width: 18%;
+  animation: hd-buzz 1.2s ease-in-out infinite;
+}
+.hd-caption {
+  margin: 0;
+  min-height: 2.6em;
+  text-align: center;
+  font-weight: 800;
+  font-size: 1.02rem;
+}
+.hd-caption span {
+  display: inline-block;
+  animation: pop-in 0.3s ease-out;
+}
+.hd-dots {
+  display: flex;
+  gap: 6px;
+}
+.hd-dots i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--line);
+  transition: background 0.2s, transform 0.2s;
+}
+.hd-dots i.on {
+  background: var(--mint-d);
+  transform: scale(1.25);
+}
+@keyframes hd-wiggle {
+  0%,
+  100% {
+    transform: rotate(-3deg);
+  }
+  50% {
+    transform: rotate(3deg);
+  }
+}
+@keyframes hd-flip {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes hd-buzz {
+  0%,
+  100% {
+    transform: translate(0, 0) rotate(-6deg);
+  }
+  50% {
+    transform: translate(6px, -8px) rotate(6deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hd-slot {
+    transition: none;
+  }
+  .hd-target > .card,
+  .hd-peste > .card,
+  .hd-flip,
+  .hd-fly {
+    animation: none;
+  }
+}
+.reduced .hd-slot {
+  transition: none;
+}
+.reduced .hd-target > .card,
+.reduced .hd-peste > .card,
+.reduced .hd-flip,
+.reduced .hd-fly {
+  animation: none;
+}
+/* en el celular: primero el botón, después la jugada de ejemplo */
+@media (max-width: 860px) {
+  .hero-demo {
+    order: 1;
+    width: min(100%, 380px);
+  }
+  .hero-cta {
+    max-width: none;
+  }
+}

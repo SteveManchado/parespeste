@@ -3,24 +3,16 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { PESTE_ID, SOCKS, type RoomSummary } from '@pp/engine';
+import { SOCKS, type RoomSummary } from '@pp/engine';
 import { PESTES } from '@/lib/artManifest';
 import { AdSlot, Footer, TopNav } from '@/components/bits';
-import { Art, Sock } from '@/components/Sock';
+import { Art } from '@/components/Sock';
 import { Ranking } from '@/components/Ranking';
+import { HeroDemo } from '@/components/HeroDemo';
 import { apiUrl, newRoomCode, normalizeCode } from '@/lib/config';
-import { updateProfile, useProfile } from '@/lib/profile';
 import { Rich, useT } from '@/lib/i18n';
 import { authEnabled, supa, useAuth } from '@/lib/auth';
 
-// posiciones de las 5 medias de la portada (la del centro, la grande, es siempre La Peste)
-const HERO_SPOTS = [
-  { x: '8%', y: '10%', r: '-14deg', w: 92, d: '0s' },
-  { x: '40%', y: '24%', r: '8deg', w: 130, d: '.6s' },
-  { x: '72%', y: '4%', r: '18deg', w: 88, d: '1.2s' },
-  { x: '18%', y: '58%', r: '10deg', w: 80, d: '1.8s' },
-  { x: '68%', y: '56%', r: '-10deg', w: 86, d: '.3s' },
-];
 const HERO_DEFAULT = { socks: ['fresita', 'dino', 'gamer', 'unicornio'], peste: 'clasica' };
 
 /** 4 diseños distintos al azar y un estilo de La Peste, nuevos en cada carga. */
@@ -36,7 +28,6 @@ function pickHero() {
 
 export function Home() {
   const router = useRouter();
-  const profile = useProfile();
   const auth = useAuth();
   const t = useT();
   const [code, setCode] = useState('');
@@ -46,6 +37,7 @@ export function Home() {
   // mientras, las medias quedan ocultas para que no se vea el cambio
   const [hero, setHero] = useState<{ socks: string[]; peste: string } | null>(null);
   useEffect(() => setHero(pickHero()), []);
+  const [friends, setFriends] = useState(false);
   // cuántas personas tienen cuenta (solo el número)
   const [registered, setRegistered] = useState<number | null>(null);
   useEffect(() => {
@@ -90,7 +82,7 @@ export function Home() {
       <TopNav />
       <main className="shell">
         <section className="hero">
-          <div>
+          <div className="hero-main">
             <div className="hero-tags">
               <span className="tag peste">{t('🪰 Juego de cartas multijugador · gratis')}</span>
               {registered !== null && registered > 0 && (
@@ -101,79 +93,61 @@ export function Home() {
               <Rich text={t('¡Nadie quiere los calcetines **apestosos**!')} />
             </h1>
             <p className="lead">
-              <Rich text={t('Junta pares de calcetines, róbale a tus amigos y pásale **La Peste** a otro antes de que se acabe la ronda. De 2 a 8 jugadores, en el celular o en el computador')} />
+              <Rich text={t('Junta pares de calcetines y que al final no te quede **La Peste**. De 2 a 8 jugadores, en el celular o en el computador')} />
             </p>
-            <div className="hero-actions panel glow-panel">
-              <label className="row" style={{ fontWeight: 800 }}>
-                {t('Tu nombre')}
-                {auth.user ? (
-                  <Link href="/cuenta" className="tag mint" style={{ fontSize: '0.95rem' }}>
-                    ☁️ {profile?.name}
-                  </Link>
-                ) : (
-                  <input
-                    value={profile?.name ?? ''}
-                    maxLength={16}
-                    onChange={(e) => updateProfile((p) => ({ ...p, name: e.target.value }))}
-                    style={{ flex: 1, minWidth: 0 }}
-                  />
-                )}
-              </label>
-              <button className="btn big pulse shine" onClick={quick} disabled={busy}>
-                {t('🎮 Jugar rápido')}
+
+            {/* una sola acción principal; lo demás, a un lado */}
+            <div className="hero-cta">
+              <button className="btn big pulse shine hero-play" onClick={quick} disabled={busy}>
+                <span>{t('🎮 Jugar ahora')}</span>
+                <small>{t('Entras a una sala pública al instante')}</small>
               </button>
-              <Link className="btn ghost how-btn" href="/tutorial">
-                {t('🎓 Cómo jugar')}
-                <small>{t('Tutorial guiado de 2 minutos')}</small>
-              </Link>
-              <div className="grid-2" style={{ gap: 10 }}>
-                <button className="btn lav" onClick={() => router.push(`/sala/${newRoomCode()}`)}>
-                  {t('🧺 Crear sala privada')}
+              <div className="hero-paths">
+                <button type="button" className={`btn ghost ${friends ? 'on' : ''}`} aria-expanded={friends} onClick={() => setFriends((v) => !v)}>
+                  {t('👥 Jugar con amigos')}
                 </button>
-                <form
-                  className="join-row"
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    const c = normalizeCode(code);
-                    if (c.length === 5) router.push(`/sala/${c}`);
-                  }}
-                >
-                  <input placeholder={t('CÓDIGO')} value={code} onChange={(e) => setCode(normalizeCode(e.target.value))} aria-label={t('Código de sala')} />
-                  <button className="btn butter" disabled={code.length !== 5}>
-                    {t('Entrar')}
-                  </button>
-                </form>
+                <Link className="btn ghost" href="/tutorial">
+                  {t('🎓 ¿Primera vez?')}
+                  <small>{t('Aprende en 2 minutos')}</small>
+                </Link>
               </div>
-              {/* sin sesión: que se vea que existe la cuenta (antes solo estaba en la esquina) */}
-              {authEnabled && auth.ready && !auth.user && (
-                <div className="home-account">
-                  <p>{t('☁️ Con una cuenta guardas tu progreso, sales en el ranking y juegas con amigos')}</p>
-                  <div className="row">
-                    <Link className="btn small mint" href="/cuenta?modo=entrar">
-                      {t('Iniciar sesión')}
-                    </Link>
-                    <Link className="btn small ghost" href="/cuenta?modo=crear">
-                      {t('Crear cuenta')}
-                    </Link>
-                  </div>
+              {friends && (
+                <div className="hero-friends">
+                  <button className="btn lav" onClick={() => router.push(`/sala/${newRoomCode()}`)}>
+                    {t('🧺 Crear sala privada')}
+                  </button>
+                  <span className="muted hero-or">{t('o entra con un código')}</span>
+                  <form
+                    className="join-row"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      const c = normalizeCode(code);
+                      if (c.length === 5) router.push(`/sala/${c}`);
+                    }}
+                  >
+                    <input
+                      placeholder={t('CÓDIGO')}
+                      value={code}
+                      onChange={(e) => setCode(normalizeCode(e.target.value))}
+                      aria-label={t('Código de sala')}
+                    />
+                    <button className="btn butter" disabled={code.length !== 5}>
+                      {t('Entrar')}
+                    </button>
+                  </form>
                 </div>
+              )}
+              {/* sin sesión: que se vea que existe la cuenta, sin competir con «Jugar» */}
+              {authEnabled && auth.ready && !auth.user && (
+                <p className="hero-account">
+                  {t('☁️ Guarda tu progreso y sal en el ranking:')} <Link href="/cuenta?modo=entrar">{t('Iniciar sesión')}</Link>
+                  {' · '}
+                  <Link href="/cuenta?modo=crear">{t('Crear cuenta')}</Link>
+                </p>
               )}
             </div>
           </div>
-          <div className={`hero-art ${hero ? 'ready' : ''}`} aria-hidden>
-            {HERO_SPOTS.map((s, i) => {
-              const h = hero ?? HERO_DEFAULT;
-              const kind = i === 1 ? PESTE_ID : h.socks[i < 1 ? i : i - 1];
-              return (
-                <div key={i} className="floaty" style={{ left: s.x, top: s.y, ['--w' as string]: `${s.w}px`, ['--r' as string]: s.r, animationDelay: s.d }}>
-                  <Sock kind={kind} skin={i === 1 ? h.peste : undefined} />
-                </div>
-              );
-            })}
-            <div className="hero-fly">
-              <Art name="fly-happy" />
-            </div>
-          </div>
+          <HeroDemo socks={hero ?? HERO_DEFAULT} />
         </section>
 
         <AdSlot slot={process.env.NEXT_PUBLIC_AD_SLOT_HOME} />
