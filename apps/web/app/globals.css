@@ -4530,9 +4530,14 @@ a,
   display: flex;
   flex-direction: column;
   gap: 6px;
+}
+/* «Ver todos»: scroll propio (el alto lo pone Ranking.tsx: el de los 10 primeros) */
+.rank-list.all {
   max-height: 560px;
   overflow-y: auto;
   overflow-x: hidden;
+  overscroll-behavior: contain;
+  padding-right: 4px;
 }
 .rank-row {
   /* en la lista completa (con alto máximo) las filas no se aplastan: se desliza la lista */

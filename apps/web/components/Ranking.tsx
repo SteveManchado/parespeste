@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { getItem } from '@/lib/cosmetics';
 import { authEnabled, supa, useAuth } from '@/lib/auth';
 import { levelOf } from '@/lib/profile';
@@ -40,6 +40,9 @@ export function Ranking() {
   const [failed, setFailed] = useState(false);
   const [metric, setMetric] = useState<Metric>('games');
   const [all, setAll] = useState(false);
+  // «Ver todos»: la lista se desliza dentro de una caja del mismo alto que ocupaban los 10 primeros
+  const list = useRef<HTMLOListElement>(null);
+  const [boxH, setBoxH] = useState<number | null>(null);
 
   useEffect(() => {
     const sb = supa();
@@ -88,7 +91,7 @@ export function Ranking() {
         </div>
       ) : (
         <>
-          <ol className="rank-list">
+          <ol ref={list} className={`rank-list ${all ? 'all' : ''}`} style={all && boxH ? { maxHeight: boxH } : undefined}>
             {shown.map((r, i) => {
               const emoji = (r.avatar && getItem(r.avatar)?.emoji) || '🧦';
               const frame = r.frame ? r.frame.split(':')[1] : undefined;
@@ -141,7 +144,14 @@ export function Ranking() {
                   : t('Crea una cuenta para aparecer en el ranking')}
             </span>
             {sorted.length > 10 && (
-              <button type="button" className="btn ghost small" onClick={() => setAll((x) => !x)}>
+              <button
+                type="button"
+                className="btn ghost small"
+                onClick={() => {
+                  if (!all) setBoxH(list.current?.offsetHeight ?? null);
+                  setAll((x) => !x);
+                }}
+              >
                 {all ? t('Ver menos') : t('Ver todos ({n})', { n: sorted.length })}
               </button>
             )}
