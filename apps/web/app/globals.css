@@ -7002,6 +7002,36 @@ body:has(.react-pop) .chat-pops {
   -webkit-mask-image: linear-gradient(to right, transparent, #000 36px, #000 calc(100% - 36px), transparent);
   mask-image: linear-gradient(to right, transparent, #000 36px, #000 calc(100% - 36px), transparent);
 }
+/* flechas ‹ › sobre el borde de una tira que tiene más (solo con ratón; las pone lib/scrollHints.ts) */
+.x-arrows {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 320;
+}
+.x-arrow {
+  position: fixed;
+  transform: translate(-50%, -50%);
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 2px solid var(--line, rgba(59, 47, 74, 0.2));
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 1.3rem;
+  font-weight: 900;
+  line-height: 1;
+  display: grid;
+  place-items: center;
+  padding: 0 0 3px;
+  cursor: pointer;
+  pointer-events: auto;
+  box-shadow: 0 4px 12px rgba(59, 47, 74, 0.25);
+  transition: transform 0.12s;
+}
+.x-arrow:hover {
+  transform: translate(-50%, -50%) scale(1.12);
+}
 
 /* Ficha de perfil: su mesa arriba, con su ícono y sus cartas encima (como el probador) */
 .pf-stage {
