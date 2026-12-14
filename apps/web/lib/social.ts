@@ -280,7 +280,7 @@ export interface PublicProfile {
   me: boolean;
 }
 
-/** Perfil público de otra persona (null si no existe o no hay sesión). */
+/** Perfil público de otra persona (también sin sesión; null si no existe). */
 export async function getPublicProfile(uid: string): Promise<PublicProfile | null> {
   const sb = supa();
   if (!sb) return null;

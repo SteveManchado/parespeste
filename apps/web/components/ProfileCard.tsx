@@ -75,14 +75,16 @@ function ProfileCard({ seed, onClose }: { seed: ProfileSeed; onClose: () => void
   const onAccount = path.startsWith('/cuenta');
   const [remote, setProf] = useState<PublicProfile | null>(null);
   const local = useProfile();
-  const [loading, setLoading] = useState(!!seed.account && !!auth.user);
+  const [loading, setLoading] = useState(!!seed.account);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
   const [stateOverride, setStateOverride] = useState<PublicProfile['state'] | undefined>(undefined);
 
+  // también sin sesión: la ficha es pública (al entrar o salir de la cuenta se vuelve a pedir,
+  // por la amistad)
   const viewer = auth.user?.id ?? null;
   useEffect(() => {
-    if (!seed.account || !viewer) {
+    if (!seed.account || !authEnabled) {
       setLoading(false);
       return;
     }
@@ -285,7 +287,7 @@ function ProfileCard({ seed, onClose }: { seed: ProfileSeed; onClose: () => void
           ) : !auth.user ? (
             authEnabled && (
               <p className="muted">
-                {inRoom ? t('Inicia sesión') : <Link href="/cuenta">{t('Inicia sesión')}</Link>} {t('para ver su perfil completo y agregarlo a tus amigos')}
+                {inRoom ? t('Inicia sesión') : <Link href="/cuenta?modo=entrar">{t('Inicia sesión')}</Link>} {t('para agregarlo a tus amigos')}
               </p>
             )
           ) : loading ? null : !prof ? (

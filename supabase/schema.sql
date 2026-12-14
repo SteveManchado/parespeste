@@ -277,13 +277,15 @@ as $$
     (select case when f.accepted then 'friend' when f.a = auth.uid() then 'outgoing' else 'incoming' end
        from public.friendships f
       where (f.a = auth.uid() and f.b = p.id) or (f.a = p.id and f.b = auth.uid())),
-    p.id = auth.uid()
+    coalesce(p.id = auth.uid(), false)
   from public.profiles p
-  where auth.uid() is not null and p.id = uid;
+  where p.id = uid;
 $$;
 
 revoke all on function public.public_profile(uuid) from public;
-grant execute on function public.public_profile(uuid) to authenticated;
+-- también los invitados (anon) ven la ficha: es lo mismo que ve cualquiera con cuenta; sin sesión
+-- no hay amistad (state queda vacío) ni «soy yo»
+grant execute on function public.public_profile(uuid) to anon, authenticated;
 
 -- Reportes de fallos. Los jugadores solo pueden ENVIAR (con la función report_bug):
 -- no hay ninguna política de lectura, así que nadie los ve desde la app. Se leen en

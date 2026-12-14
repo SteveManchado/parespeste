@@ -959,7 +959,6 @@ export const FR: Record<string, string> = {
   "Es un bot de la casa: juega solo y no tiene perfil": "C'est un bot de la maison : il joue tout seul et n'a pas de profil",
   "Juega como invitado: todavía no tiene cuenta, así que no se puede agregar": "Joue en invité : pas encore de compte, donc impossible de l'ajouter",
   "Inicia sesión": "Connecte-toi",
-  "para ver su perfil completo y agregarlo a tus amigos": "pour voir son profil complet et l'ajouter à tes amis",
   "No se pudo cargar este perfil": "Impossible de charger ce profil",
   "Ya son amigos 🧦": "Vous êtes déjà amis 🧦",
   "Enviar mensaje": "Envoyer un message",
@@ -1161,4 +1160,5 @@ export const FR: Record<string, string> = {
   "Esto ve quien te roba: tus {n} calcetines boca abajo, en forma de {shape}": "Voici ce que voit celui qui te vole : tes {n} chaussettes face cachée, en forme de {shape}",
   "☁️ Con una cuenta guardas tu progreso, sales en el ranking y juegas con amigos": "☁️ Avec un compte, tu gardes ta progression, tu apparais au classement et tu joues avec tes amis",
   "Detener la voz": "Arrêter la voix",
+  "para agregarlo a tus amigos": "pour l’ajouter à tes amis",
 };
