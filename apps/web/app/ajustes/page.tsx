@@ -6,6 +6,7 @@ import { LANGS, useT } from '@/lib/i18n';
 import { sfx } from '@/lib/sound';
 import { useProfile } from '@/lib/profile';
 import { setStreamMode, useStreamFlag } from '@/lib/streamHand';
+import { hush, say } from '@/lib/voice';
 
 export default function Ajustes() {
   const s = useSettings();
@@ -14,6 +15,7 @@ export default function Ajustes() {
   const stream = useStreamFlag();
   const rows: { label: string; help: string; on: boolean; key: keyof ClientSettings }[] = [
     { label: 'Sonidos', help: 'Efectos al robar, guardar pares y en tu turno', on: s.sound, key: 'sound' },
+    { label: 'Narrador por voz', help: 'Una voz cuenta lo que pasa en la partida y lo que te toca hacer', on: s.voice, key: 'voice' },
     { label: 'Vibración', help: 'En el celular, vibra cuando te toca o te roban', on: s.vibration, key: 'vibration' },
     { label: 'Nombres en los calcetines', help: 'Muestra el nombre debajo de cada calcetín', on: s.showNames, key: 'showNames' },
     { label: 'Cartas grandes', help: 'Calcetines más grandes, ideal para pantallas pequeñas o mejor lectura', on: s.bigCards, key: 'bigCards' },
@@ -65,6 +67,10 @@ export default function Ajustes() {
                 onChange={(v) => {
                   setSettings({ [r.key]: v });
                   if (r.key === 'sound' && v) sfx.pair();
+                  if (r.key === 'voice') {
+                    if (v) say(t('¡Hola! Te iré contando lo que pasa en la partida'), { force: true });
+                    else hush();
+                  }
                 }}
               />
             </div>

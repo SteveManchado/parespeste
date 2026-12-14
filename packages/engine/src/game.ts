@@ -37,6 +37,8 @@ export interface Settings {
   pairs: number;
   /** Tiempo de pausa que tiene cada jugador por ronda, en segundos (0 = sin pausas). */
   pauseSeconds: number;
+  /** Asientos al azar en cada ronda; si no, el orden que deja el anfitrión en la sala. */
+  randomSeats?: boolean;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -47,6 +49,7 @@ export const DEFAULT_SETTINGS: Settings = {
   isPublic: true,
   pairs: 0,
   pauseSeconds: 120,
+  randomSeats: false,
 };
 
 export const TURN_OPTIONS = [15, 20, 30, 45, 60];
@@ -462,6 +465,19 @@ export class Game {
     if (patch.isPublic !== undefined) st.isPublic = !!patch.isPublic;
     if (patch.pairs !== undefined && PAIR_OPTIONS.includes(patch.pairs)) st.pairs = patch.pairs;
     if (patch.pauseSeconds !== undefined && PAUSE_OPTIONS.includes(patch.pauseSeconds)) st.pauseSeconds = patch.pauseSeconds;
+    if (patch.randomSeats !== undefined) st.randomSeats = !!patch.randomSeats;
+    return ok;
+  }
+
+  /** El anfitrión cambia de silla a un jugador (quién se sienta al lado de quién). */
+  moveSeat(by: string, id: string, dir: number): Result {
+    if (by !== this.s.hostId) return fail('Solo el anfitrión puede cambiar los asientos');
+    if (this.s.phase !== 'lobby' && this.s.phase !== 'over') return fail('Los asientos se cambian entre rondas');
+    const ps = this.s.players;
+    const i = ps.findIndex((p) => p.id === id);
+    const j = i + (dir < 0 ? -1 : 1);
+    if (i < 0 || j < 0 || j >= ps.length) return fail('Ese jugador no se puede mover más');
+    [ps[i], ps[j]] = [ps[j], ps[i]];
     return ok;
   }
 
@@ -582,6 +598,7 @@ export class Game {
     }
     const n = this.s.players.length;
     if (n < MIN_PLAYERS) return fail('Se necesitan al menos 2 jugadores (puedes añadir bots)');
+    if (this.s.settings.randomSeats) shuffle(this.s.players, this.rand);
     const cfg = dealPlan(n, this.s.settings.pairs);
 
     const kinds = shuffle(SOCKS.map((s) => s.id), this.rand).slice(0, cfg.kinds);

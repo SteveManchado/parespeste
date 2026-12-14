@@ -34,6 +34,7 @@ import { useAuth } from '@/lib/auth';
 import { backKey, backStyle } from '@/lib/art';
 import { setSettings, useSettings } from '@/lib/settings';
 import { buzz, sfx } from '@/lib/sound';
+import { hush, say } from '@/lib/voice';
 import { Rich, trServer, useT, type T } from '@/lib/i18n';
 import { burst, confetti, flyPair, pulse } from '@/lib/fx';
 import { AdSlot, Avatar, AvatarInline, CardBack, Emote, LangPicker, RotateButton, Seg, Switch, ThemeToggle } from './bits';
@@ -168,6 +169,7 @@ export function RoomClient({ code }: { code: string }) {
               // en modo stream esto solo lo ve la ventana flotante
               if (streamRef.current.on) streamRef.current.notice(t('¡Uy! Te llevaste La Peste 🪰'), 'warn');
               else {
+                say(t('¡Uy! Te llevaste La Peste. Disimula y que te la roben'), { urgent: true });
                 toast(t('¡Uy! Te llevaste La Peste 🪰'), 'warn');
                 burst('.hand', ['🪰', '💨', '🤢'], 10);
               }
@@ -176,6 +178,7 @@ export function RoomClient({ code }: { code: string }) {
             sfx.stolen();
             buzz(60);
             const said = e.kind === PESTE_ID ? t('¡{name} se llevó La Peste! 🎉', { name: name(e.robber) }) : t('{name} te robó: {sock}', { name: name(e.robber), sock: t(sockName(e.kind ?? '')) });
+            if (!streamRef.current.on && e.kind === PESTE_ID) say(said, { urgent: true });
             if (streamRef.current.on) {
               streamRef.current.notice(said, e.kind === PESTE_ID ? 'good' : undefined);
               toast(t('{name} te robó un calcetín', { name: name(e.robber) }));
@@ -200,6 +203,7 @@ export function RoomClient({ code }: { code: string }) {
           break;
         case 'warn':
           if (e.to === me) {
+            say(t('¡Ojo, tienes un par! Guárdalo antes de seguir'), { urgent: true });
             sfx.warn();
             buzz([80, 60, 80]);
           }
@@ -209,13 +213,20 @@ export function RoomClient({ code }: { code: string }) {
             sfx.out();
             confetti(60);
             toast(t('¡Saliste! Puesto #{n} 🎉', { n: e.place }), 'good', 4000);
-          } else toast(t('{name} se quedó sin calcetines (#{n})', { name: name(e.id), n: e.place }));
+          } else {
+            toast(t('{name} se quedó sin calcetines (#{n})', { name: name(e.id), n: e.place }));
+            say(t('{name} se quedó sin calcetines y sale en el puesto {n}', { name: name(e.id), n: e.place }));
+          }
           break;
         case 'skip':
           toast(t('{name} pierde su turno de robar: su vecino ya salió', { name: name(e.id) }));
+          say(t('{name} pierde su turno de robar: su vecino ya salió', { name: name(e.id) }));
           break;
         case 'timeout':
-          if (e.id === me) toast(t('Se acabó tu tiempo ⏰'), 'warn');
+          if (e.id === me) {
+            toast(t('Se acabó tu tiempo ⏰'), 'warn');
+            say(t('Se acabó tu tiempo: se jugó solo por ti'));
+          }
           break;
         case 'leave':
           toast(e.given ? t('{name} se fue: sus {n} calcetines se repartieron', { name: e.name, n: e.given }) : t('{name} se fue', { name: e.name }));
@@ -223,12 +234,22 @@ export function RoomClient({ code }: { code: string }) {
         case 'pause':
           sfx.warn();
           if (e.by !== me) toast(t('⏸️ {name} pausó el juego', { name: name(e.by) }), 'warn');
+          say(t('{name} pausó el juego', { name: name(e.by) }));
           break;
         case 'resume':
           sfx.turn();
           toast(e.auto ? t('▶️ Se acabó la pausa: ¡a jugar!') : t('▶️ Se reanuda el juego'), 'good');
+          say(e.auto ? t('▶️ Se acabó la pausa: ¡a jugar!') : t('▶️ Se reanuda el juego'));
           break;
         case 'over':
+          say(
+            e.loser === me
+              ? t('Fin de la ronda. Te quedaste con La Peste: ¡pierdes esta vez!')
+              : e.loser
+                ? t('Fin de la ronda. {name} se quedó con La Peste', { name: name(e.loser) })
+                : t('Fin de la ronda'),
+            { urgent: true },
+          );
           if (e.loser === me) {
             sfx.lose();
             burst(null, ['🪰', '🤢', '🧦', '💨'], 24, 1.8);
@@ -540,6 +561,7 @@ function TopBar({
         <LangPicker />
       </span>
       <ThemeToggle />
+      <VoiceToggle />
       <RotateButton onFail={onRotateFail} />
       <Link href="/reglas" target="_blank" className="icon-btn" title={t('Reglas')}>
         📖
@@ -548,6 +570,28 @@ function TopBar({
         🚪
       </button>
     </div>
+  );
+}
+
+/** Encender o apagar el narrador sin salir de la partida (lo mismo que en Ajustes). */
+function VoiceToggle() {
+  const t = useT();
+  const { voice } = useSettings();
+  const label = voice ? t('Apagar el narrador') : t('Encender el narrador');
+  return (
+    <button
+      className={`icon-btn ${voice ? '' : 'off'}`}
+      title={label}
+      aria-label={label}
+      aria-pressed={voice}
+      onClick={() => {
+        setSettings({ voice: !voice });
+        if (voice) hush();
+        else say(t('Narrador encendido'), { force: true });
+      }}
+    >
+      {voice ? '🗣️' : '🤐'}
+    </button>
   );
 }
 
@@ -612,8 +656,17 @@ function LobbyView({
                 </span>
               </span>
             </div>
+            {view.players.length > 2 && (
+              <p className="muted small" style={{ margin: '0 0 6px' }}>
+                {s.randomSeats
+                  ? t('🎲 Los asientos se sortean en cada ronda')
+                  : isHost
+                    ? t('🪑 Así se sientan en la mesa: muévelos con las flechas')
+                    : t('🪑 Así se sientan en la mesa, uno al lado del otro')}
+              </p>
+            )}
             <div className="player-list">
-              {view.players.map((p) => {
+              {view.players.map((p, i) => {
                 const ready = p.bot || p.id === view.hostId || p.lobbyReady;
                 return (
                   <div
@@ -644,6 +697,28 @@ function LobbyView({
                       <button className="btn ghost small" onClick={onEditMe} title={t('Cambiar ícono y cosméticos')} aria-label={t('Cambiar ícono y cosméticos')}>
                         ✏️
                       </button>
+                    )}
+                    {isHost && !s.randomSeats && view.players.length > 2 && (
+                      <span className="seat-move">
+                        <button
+                          className="btn ghost small"
+                          disabled={i === 0}
+                          onClick={() => send({ t: 'seat', id: p.id, dir: -1 })}
+                          title={t('Subir una silla')}
+                          aria-label={t('Subir una silla')}
+                        >
+                          ▲
+                        </button>
+                        <button
+                          className="btn ghost small"
+                          disabled={i === view.players.length - 1}
+                          onClick={() => send({ t: 'seat', id: p.id, dir: 1 })}
+                          title={t('Bajar una silla')}
+                          aria-label={t('Bajar una silla')}
+                        >
+                          ▼
+                        </button>
+                      </span>
                     )}
                     {isHost && p.id !== view.you && (
                       <button className="btn ghost small" onClick={() => send({ t: 'kick', id: p.id })} title={t('Sacar')}>
@@ -768,6 +843,13 @@ function LobbyView({
                 <small>{s.isPublic ? t('Aparece en la lista de la portada') : t('Solo entra quien tenga el código')}</small>
               </label>
               <Switch label={t('Sala pública')} on={s.isPublic} onChange={(v) => isHost && send({ t: 'settings', patch: { isPublic: v } })} />
+            </div>
+            <div className="setting-row">
+              <label>
+                {t('Asientos al azar')}
+                <small>{s.randomSeats ? t('Se sortean en cada ronda') : t('El anfitrión decide quién va al lado de quién')}</small>
+              </label>
+              <Switch label={t('Asientos al azar')} on={!!s.randomSeats} onChange={(v) => isHost && send({ t: 'settings', patch: { randomSeats: v } })} />
             </div>
             <p className="muted" style={{ fontSize: '0.88rem', marginBottom: 0 }}>
               <Rich
@@ -1104,10 +1186,13 @@ export function MyZone({
 
   // ---------- texto de ayuda ----------
   let hint: { em: string; text: React.ReactNode; tone?: 'go' | 'alert' } = { em: '🧦', text: '' };
-  const R = (k: string, v?: Record<string, string | number | null | undefined>) => <Rich text={t(k, v)} />;
-  if (view.spectator) hint = { em: '👀', text: t('Estás mirando esta ronda. Entrarás en la siguiente') };
-  else if (me?.out) hint = { em: '🎉', text: t('¡Saliste en el puesto #{n}! Mira cómo termina y chatea con los demás', { n: me.place }) };
-  else if (prep && me?.ready) hint = { em: '⏳', text: t('Listo. Esperando a que los demás terminen de buscar pares…') };
+  // lo mismo en texto plano: es lo que lee el narrador
+  let spoken = '';
+  const S = (s: string) => (spoken = s);
+  const R = (k: string, v?: Record<string, string | number | null | undefined>) => <Rich text={S(t(k, v))} />;
+  if (view.spectator) hint = { em: '👀', text: S(t('Estás mirando esta ronda. Entrarás en la siguiente')) };
+  else if (me?.out) hint = { em: '🎉', text: S(t('¡Saliste en el puesto #{n}! Mira cómo termina y chatea con los demás', { n: me.place })) };
+  else if (prep && me?.ready) hint = { em: '⏳', text: S(t('Listo. Esperando a que los demás terminen de buscar pares…')) };
   else if (prep)
     hint = { em: '🔎', tone: 'go', text: R('Toca **dos calcetines iguales** para guardarlos en el cajón. La Peste 🪰 no se puede guardar. Cuando acabes, pulsa **¡Listo!**') };
   else if (isRobber && view.step === 'steal') hint = { em: '🫳', tone: 'go', text: R('¡Tu turno! Elige un calcetín del cesto de **{name}**', { name: victim?.name }) };
@@ -1126,7 +1211,16 @@ export function MyZone({
       text: R('**{name}** está eligiendo… Cambia la **forma** de mostrarlos, **arrástralos** o **toca uno** para ofrecerlo 🎣 y despistar', { name: robber?.name }),
     };
   else if (nextRobber?.id === view.you) hint = { em: '👀', text: R('Prepárate: cuando {name} termine, **te toca robarle a {name}**', { name: robber?.name }) };
-  else hint = { em: '☕', text: t('{a} le roba a {b}. Espera tu turno', { a: robber?.name, b: victim?.name }) };
+  else hint = { em: '☕', text: S(t('{a} le roba a {b}. Espera tu turno', { a: robber?.name, b: victim?.name })) };
+
+  // narrador: lee la ayuda cada vez que cambia (un instante después, por si cambia dos veces seguidas)
+  const myTurnNow = isRobber && view.step === 'steal';
+  useEffect(() => {
+    if (popup || !settings.voice || !spoken) return;
+    const id = setTimeout(() => say(spoken, { urgent: myTurnNow }), 350);
+    return () => clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [spoken, settings.voice, popup]);
 
   return (
     <>
@@ -1601,6 +1695,10 @@ function DiceOverlay({ ev, view, onDone }: { ev: Extract<GameEvent, { type: 'dic
     : ev.purpose === 'start'
       ? t('¡Empieza {name}!', { name: name(ev.winner) })
       : t('{a} le roba a {b}', { a: robber || '?', b: name(ev.winner) });
+  useEffect(() => {
+    if (showResult) say(verdict, { urgent: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [showResult]);
   return (
     <div className="modal-backdrop dice-backdrop">
       <div className="panel modal center dice-modal">

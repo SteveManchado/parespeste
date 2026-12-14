@@ -333,3 +333,41 @@ describe('estadísticas de la sala', () => {
     expect(g.s.players.reduce((a, p) => a + p.losses, 0)).toBe(g.s.loserId ? 1 : 0);
   });
 });
+
+describe('asientos', () => {
+  const ids = (g: Game) => g.s.players.map((p) => p.id);
+
+  it('el anfitrión mueve jugadores de silla en la sala', () => {
+    const { g } = setup(4);
+    expect(g.moveSeat('p0', 'p3', -1).ok).toBe(true);
+    expect(ids(g)).toEqual(['p0', 'p1', 'p3', 'p2']);
+    expect(g.moveSeat('p0', 'p0', 1).ok).toBe(true);
+    expect(ids(g)).toEqual(['p1', 'p0', 'p3', 'p2']);
+  });
+
+  it('no deja mover fuera de la mesa, ni a quien no es anfitrión, ni en plena partida', () => {
+    const { g } = setup(3);
+    expect(g.moveSeat('p0', 'p0', -1).ok).toBe(false);
+    expect(g.moveSeat('p0', 'p2', 1).ok).toBe(false);
+    expect(g.moveSeat('p1', 'p2', -1).ok).toBe(false);
+    expect(g.moveSeat('p0', 'nadie', 1).ok).toBe(false);
+    g.start('p0');
+    expect(g.moveSeat('p0', 'p2', -1).ok).toBe(false);
+    expect(ids(g)).toEqual(['p0', 'p1', 'p2']);
+  });
+
+  it('en orden, la ronda respeta las sillas; al azar, las mezcla', () => {
+    const a = setup(6);
+    a.g.moveSeat('p0', 'p5', -1);
+    const before = ids(a.g);
+    a.g.start('p0');
+    expect(ids(a.g)).toEqual(before);
+
+    const b = setup(6, 7);
+    b.g.updateSettings('p0', { randomSeats: true });
+    expect(b.g.s.settings.randomSeats).toBe(true);
+    b.g.start('p0');
+    expect([...ids(b.g)].sort()).toEqual(['p0', 'p1', 'p2', 'p3', 'p4', 'p5']);
+    expect(ids(b.g)).not.toEqual(['p0', 'p1', 'p2', 'p3', 'p4', 'p5']);
+  });
+});

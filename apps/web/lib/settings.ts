@@ -23,6 +23,8 @@ export interface ClientSettings {
   lang: 'auto' | Lang;
   /** Tema: día, noche o el del sistema. */
   theme: 'auto' | 'day' | 'night';
+  /** Narrador: lee en voz alta lo que pasa y lo que te toca hacer. */
+  voice: boolean;
 }
 
 export const DEFAULT_CLIENT_SETTINGS: ClientSettings = {
@@ -39,6 +41,7 @@ export const DEFAULT_CLIENT_SETTINGS: ClientSettings = {
   autoPairs: false,
   lang: 'auto',
   theme: 'auto',
+  voice: false,
 };
 
 const KEY = 'pp_settings_v1';

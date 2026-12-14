@@ -78,6 +78,10 @@ export default function Home() {
               <button className="btn big pulse shine" onClick={quick} disabled={busy}>
                 {t('🎮 Jugar rápido')}
               </button>
+              <Link className="btn ghost how-btn" href="/tutorial">
+                {t('🎓 Cómo jugar')}
+                <small>{t('Tutorial guiado de 2 minutos')}</small>
+              </Link>
               <div className="grid-2" style={{ gap: 10 }}>
                 <button className="btn lav" onClick={() => router.push(`/sala/${newRoomCode()}`)}>
                   {t('🧺 Crear sala privada')}
@@ -167,7 +171,8 @@ export default function Home() {
                 </li>
               ))}
             </ol>
-            <p style={{ marginBottom: 0 }}>
+            <p className="row" style={{ marginBottom: 0, gap: 14 }}>
+              <Link href="/tutorial">{t('🎓 Tutorial guiado →')}</Link>
               <Link href="/reglas">{t('Ver reglas completas →')}</Link>
             </p>
           </div>

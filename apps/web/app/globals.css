@@ -1127,6 +1127,9 @@ select:focus {
   flex-wrap: wrap;
   gap: 8px;
   justify-content: center;
+  /* si el cesto tiene alto fijo (celular acostado) y cabe en una fila, los calcetines no se estiran */
+  align-items: flex-start;
+  align-content: flex-start;
   padding: 12px 2px 4px;
   min-height: calc(var(--card-w) * 1.4 + 20px);
 }
@@ -6765,4 +6768,145 @@ body:has(.react-pop) .chat-pops {
     transform: translate(18%, -55%);
     opacity: 0;
   }
+}
+
+/* sala: flechas para cambiar a un jugador de silla */
+.seat-move {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.seat-move .btn.small {
+  padding: 0 7px;
+  min-height: 0;
+  line-height: 1.25;
+  font-size: 0.62rem;
+}
+
+/* ================= Tutorial «Cómo jugar» ================= */
+.how-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+  line-height: 1.2;
+}
+.how-btn small {
+  font-weight: 600;
+  font-size: 0.78rem;
+  opacity: 0.75;
+}
+.tuto {
+  margin-top: 14px;
+}
+.tuto-dots {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.tuto-dots span {
+  width: 10px;
+  height: 10px;
+  border-radius: 99px;
+  background: var(--surface-2);
+  border: 2px solid var(--line, rgba(59, 47, 74, 0.2));
+  transition: width 0.25s;
+}
+.tuto-dots span.past {
+  background: var(--mint, #8fe3c0);
+}
+.tuto-dots span.on {
+  width: 26px;
+  background: var(--coral, #ff8a7a);
+}
+.tuto-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.tuto-text {
+  margin: 0;
+  font-size: 1.05rem;
+}
+.tuto-rival,
+.tuto-mine {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+.tuto .tuto-hand {
+  min-height: 0;
+  padding: 16px 2px 4px;
+}
+.tuto .card {
+  cursor: default;
+}
+.tuto .card.selectable {
+  cursor: pointer;
+}
+.tuto-aim {
+  animation: tuto-bob 1.2s ease-in-out infinite;
+}
+.tuto-aim:nth-child(2) {
+  animation-delay: 0.2s;
+}
+.tuto-aim:nth-child(3) {
+  animation-delay: 0.4s;
+}
+@keyframes tuto-bob {
+  50% {
+    transform: translateY(-5px);
+  }
+}
+.tuto-table {
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  gap: 26px;
+}
+.tuto-drawer,
+.tuto-washer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  font-weight: 700;
+}
+.tuto-washer {
+  background: none;
+  border: 2px dashed transparent;
+  border-radius: 14px;
+  padding: 4px 8px;
+  color: inherit;
+  font: inherit;
+  cursor: default;
+}
+.tuto-washer.hot {
+  border-color: var(--coral, #ff8a7a);
+  cursor: pointer;
+  animation: tuto-bob 1s ease-in-out infinite;
+}
+.tuto-note {
+  margin: 0;
+  min-height: 1.4em;
+  text-align: center;
+  font-weight: 700;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+.tuto-note.show {
+  opacity: 1;
+}
+.tuto-nav .btn:disabled {
+  opacity: 0.45;
+}
+.reduced .tuto-aim,
+.reduced .tuto-washer.hot {
+  animation: none;
+}
+.tuto-card > .row {
+  flex-wrap: nowrap;
+  gap: 8px;
 }

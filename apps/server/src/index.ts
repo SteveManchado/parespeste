@@ -276,6 +276,9 @@ export class Room extends Server<Env> {
       case 'addBot':
         res = g.addBot(pid);
         break;
+      case 'seat':
+        res = g.moveSeat(pid, String(msg.id), Number(msg.dir));
+        break;
       case 'kick': {
         const target = g.member(msg.id);
         res = g.kick(pid, msg.id);

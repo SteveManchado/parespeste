@@ -5,6 +5,8 @@ export type ClientMsg =
   | { t: 'settings'; patch: Partial<Settings> }
   | { t: 'addBot' }
   | { t: 'kick'; id: string }
+  /** Mover a un jugador una silla a la izquierda (-1) o a la derecha (1). */
+  | { t: 'seat'; id: string; dir: number }
   | { t: 'start' }
   | { t: 'ready' }
   | { t: 'lobbyReady'; on: boolean }
