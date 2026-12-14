@@ -91,6 +91,7 @@ const SERVER_PATTERNS: [RegExp, string, string[]][] = [
   [/^¡Ronda (\d+)! A buscar pares…$/, '¡Ronda {n}! A buscar pares…', ['n']],
   [/^(.+) se fue\.?$/, '{name} se fue', ['name']],
   [/^⏸️ (.+) pausó el juego$/, '⏸️ {name} pausó el juego', ['name']],
+  [/^👑 (.+) ahora es el anfitrión$/, '👑 {name} ahora es el anfitrión', ['name']],
 ];
 
 /** Traduce mensajes del servidor (errores y avisos del chat), que vienen en español. */

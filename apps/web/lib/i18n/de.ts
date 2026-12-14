@@ -1131,4 +1131,13 @@ export const DE: Record<string, string> = {
   "Perfil abierto": "Offenes Profil",
   "En el ranking pueden tocar tu ícono para ver tu ficha y enviarte solicitud de amistad": "In der Rangliste kann man auf dein Symbol tippen, dein Profil sehen und dir eine Freundschaftsanfrage schicken",
   "Actívalo para que en el ranking puedan ver tu ficha y agregarte": "Schalte es ein, damit man dein Profil in der Rangliste sehen und dich hinzufügen kann",
+  "👑 {name} ahora es el anfitrión": "👑 {name} ist jetzt Gastgeber",
+  "👑 Hacerlo anfitrión": "👑 Zum Gastgeber machen",
+  "Hacerlo anfitrión": "Zum Gastgeber machen",
+  "¿Ceder el anfitrión? Toca otra vez": "Gastgeber abgeben? Nochmal tippen",
+  "¿Ceder el anfitrión a {name}? Ya no podrás cambiar los ajustes": "{name} zum Gastgeber machen? Du kannst die Einstellungen dann nicht mehr ändern",
+  "Solo el anfitrión puede ceder el puesto": "Nur der Gastgeber kann die Rolle abgeben",
+  "Ya eres el anfitrión": "Du bist schon Gastgeber",
+  "Un bot no puede ser anfitrión": "Ein Bot kann nicht Gastgeber sein",
+  "Ese jugador está desconectado": "Dieser Spieler ist nicht verbunden",
 };

@@ -481,6 +481,18 @@ export class Game {
     return ok;
   }
 
+  /** El anfitrión le cede el puesto a otra persona conectada (jugador o espectador, no un bot). */
+  giveHost(by: string, id: string): Result {
+    if (by !== this.s.hostId) return fail('Solo el anfitrión puede ceder el puesto');
+    if (id === by) return fail('Ya eres el anfitrión');
+    const p = this.member(id);
+    if (!p || p.left) return fail('Ese jugador no está');
+    if (p.bot) return fail('Un bot no puede ser anfitrión');
+    if (!p.connected) return fail('Ese jugador está desconectado');
+    this.s.hostId = id;
+    return ok;
+  }
+
   setConnected(id: string, connected: boolean) {
     const p = this.member(id);
     if (!p) return;

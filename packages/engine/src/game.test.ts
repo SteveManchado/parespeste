@@ -439,3 +439,27 @@ describe('derrota segura: no se espera a que la acepte', () => {
     expect(g.s.loserId).toBe(null);
   });
 });
+
+describe('ceder el anfitrión', () => {
+  it('el anfitrión se lo pasa a otro jugador y deja de mandar', () => {
+    const { g } = setup(3);
+    expect(g.s.hostId).toBe('p0');
+    expect(g.giveHost('p0', 'p2').ok).toBe(true);
+    expect(g.s.hostId).toBe('p2');
+    expect(g.updateSettings('p0', { turnSeconds: 30 }).ok).toBe(false);
+    expect(g.giveHost('p0', 'p1').ok).toBe(false);
+  });
+
+  it('no se cede a un bot, a uno desconectado, a uno que no está ni a uno mismo', () => {
+    const { g } = setup(3);
+    g.addBot('p0');
+    const bot = g.s.players.find((p) => p.bot)!;
+    expect(g.giveHost('p0', bot.id).ok).toBe(false);
+    g.setConnected('p1', false);
+    expect(g.giveHost('p0', 'p1').ok).toBe(false);
+    expect(g.giveHost('p0', 'nadie').ok).toBe(false);
+    expect(g.giveHost('p0', 'p0').ok).toBe(false);
+    expect(g.giveHost('p2', 'p0').ok).toBe(false);
+    expect(g.s.hostId).toBe('p0');
+  });
+});

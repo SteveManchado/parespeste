@@ -1131,4 +1131,13 @@ export const PT: Record<string, string> = {
   "Perfil abierto": "Perfil aberto",
   "En el ranking pueden tocar tu ícono para ver tu ficha y enviarte solicitud de amistad": "No ranking podem tocar seu ícone para ver sua ficha e te enviar pedido de amizade",
   "Actívalo para que en el ranking puedan ver tu ficha y agregarte": "Ative para que no ranking possam ver sua ficha e te adicionar",
+  "👑 {name} ahora es el anfitrión": "👑 {name} agora é o anfitrião",
+  "👑 Hacerlo anfitrión": "👑 Tornar anfitrião",
+  "Hacerlo anfitrión": "Tornar anfitrião",
+  "¿Ceder el anfitrión? Toca otra vez": "Passar o anfitrião? Toque de novo",
+  "¿Ceder el anfitrión a {name}? Ya no podrás cambiar los ajustes": "Passar o anfitrião para {name}? Você não poderá mais mudar os ajustes",
+  "Solo el anfitrión puede ceder el puesto": "Só o anfitrião pode passar o posto",
+  "Ya eres el anfitrión": "Você já é o anfitrião",
+  "Un bot no puede ser anfitrión": "Um bot não pode ser anfitrião",
+  "Ese jugador está desconectado": "Esse jogador está desconectado",
 };

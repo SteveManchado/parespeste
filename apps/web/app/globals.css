@@ -493,6 +493,13 @@ select:focus {
   position: absolute;
   animation: floaty 4s ease-in-out infinite;
 }
+/* las medias se eligen al azar al cargar: aparecen ya elegidas, sin verse el cambio */
+.hero-art .floaty {
+  transition: opacity 0.35s ease;
+}
+.hero-art:not(.ready) .floaty {
+  opacity: 0;
+}
 @keyframes floaty {
   0%,
   100% {

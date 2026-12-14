@@ -1131,4 +1131,13 @@ export const EN: Record<string, string> = {
   "Perfil abierto": "Open profile",
   "En el ranking pueden tocar tu ícono para ver tu ficha y enviarte solicitud de amistad": "In the ranking, people can tap your icon to see your profile and send you a friend request",
   "Actívalo para que en el ranking puedan ver tu ficha y agregarte": "Turn it on so people can see your profile from the ranking and add you",
+  "👑 {name} ahora es el anfitrión": "👑 {name} is now the host",
+  "👑 Hacerlo anfitrión": "👑 Make host",
+  "Hacerlo anfitrión": "Make host",
+  "¿Ceder el anfitrión? Toca otra vez": "Hand over host? Tap again",
+  "¿Ceder el anfitrión a {name}? Ya no podrás cambiar los ajustes": "Make {name} the host? You won't be able to change the settings anymore",
+  "Solo el anfitrión puede ceder el puesto": "Only the host can hand over the role",
+  "Ya eres el anfitrión": "You're already the host",
+  "Un bot no puede ser anfitrión": "A bot can't be the host",
+  "Ese jugador está desconectado": "That player is disconnected",
 };

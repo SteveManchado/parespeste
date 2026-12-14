@@ -279,6 +279,12 @@ export class Room extends Server<Env> {
       case 'seat':
         res = g.moveSeat(pid, String(msg.id), Number(msg.dir));
         break;
+      case 'host': {
+        res = g.giveHost(pid, String(msg.id));
+        const to = g.member(String(msg.id));
+        if (res.ok && to) this.system(`👑 ${to.name} ahora es el anfitrión`);
+        break;
+      }
       case 'kick': {
         const target = g.member(msg.id);
         res = g.kick(pid, msg.id);

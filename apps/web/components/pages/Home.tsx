@@ -3,7 +3,8 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import type { RoomSummary } from '@pp/engine';
+import { PESTE_ID, SOCKS, type RoomSummary } from '@pp/engine';
+import { PESTES } from '@/lib/artManifest';
 import { AdSlot, Footer, TopNav } from '@/components/bits';
 import { Art, Sock } from '@/components/Sock';
 import { Ranking } from '@/components/Ranking';
@@ -11,6 +12,27 @@ import { apiUrl, newRoomCode, normalizeCode } from '@/lib/config';
 import { updateProfile, useProfile } from '@/lib/profile';
 import { Rich, useT } from '@/lib/i18n';
 import { useAuth } from '@/lib/auth';
+
+// posiciones de las 5 medias de la portada (la del centro, la grande, es siempre La Peste)
+const HERO_SPOTS = [
+  { x: '8%', y: '10%', r: '-14deg', w: 92, d: '0s' },
+  { x: '40%', y: '24%', r: '8deg', w: 130, d: '.6s' },
+  { x: '72%', y: '4%', r: '18deg', w: 88, d: '1.2s' },
+  { x: '18%', y: '58%', r: '10deg', w: 80, d: '1.8s' },
+  { x: '68%', y: '56%', r: '-10deg', w: 86, d: '.3s' },
+];
+const HERO_DEFAULT = { socks: ['fresita', 'dino', 'gamer', 'unicornio'], peste: 'clasica' };
+
+/** 4 diseños distintos al azar y un estilo de La Peste, nuevos en cada carga. */
+function pickHero() {
+  const pool = SOCKS.map((s) => s.id);
+  for (let i = pool.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [pool[i], pool[j]] = [pool[j], pool[i]];
+  }
+  const pestes = [...PESTES];
+  return { socks: pool.slice(0, 4), peste: pestes[Math.floor(Math.random() * pestes.length)] };
+}
 
 export function Home() {
   const router = useRouter();
@@ -20,6 +42,10 @@ export function Home() {
   const [code, setCode] = useState('');
   const [rooms, setRooms] = useState<RoomSummary[] | null>(null);
   const [busy, setBusy] = useState(false);
+  // el azar se elige al montar (no en el servidor) para que el HTML coincida al hidratar;
+  // mientras, las medias quedan ocultas para que no se vea el cambio
+  const [hero, setHero] = useState<{ socks: string[]; peste: string } | null>(null);
+  useEffect(() => setHero(pickHero()), []);
 
   useEffect(() => {
     let alive = true;
@@ -102,18 +128,16 @@ export function Home() {
               </div>
             </div>
           </div>
-          <div className="hero-art" aria-hidden>
-            {[
-              { k: 'fresita', x: '8%', y: '10%', r: '-14deg', w: 92, d: '0s' },
-              { k: 'peste', x: '40%', y: '24%', r: '8deg', w: 130, d: '.6s' },
-              { k: 'dino', x: '72%', y: '4%', r: '18deg', w: 88, d: '1.2s' },
-              { k: 'gamer', x: '18%', y: '58%', r: '10deg', w: 80, d: '1.8s' },
-              { k: 'unicornio', x: '68%', y: '56%', r: '-10deg', w: 86, d: '.3s' },
-            ].map((s) => (
-              <div key={s.k} className="floaty" style={{ left: s.x, top: s.y, ['--w' as string]: `${s.w}px`, ['--r' as string]: s.r, animationDelay: s.d }}>
-                <Sock kind={s.k} />
-              </div>
-            ))}
+          <div className={`hero-art ${hero ? 'ready' : ''}`} aria-hidden>
+            {HERO_SPOTS.map((s, i) => {
+              const h = hero ?? HERO_DEFAULT;
+              const kind = i === 1 ? PESTE_ID : h.socks[i < 1 ? i : i - 1];
+              return (
+                <div key={i} className="floaty" style={{ left: s.x, top: s.y, ['--w' as string]: `${s.w}px`, ['--r' as string]: s.r, animationDelay: s.d }}>
+                  <Sock kind={kind} skin={i === 1 ? h.peste : undefined} />
+                </div>
+              );
+            })}
             <div className="hero-fly">
               <Art name="fly-happy" />
             </div>

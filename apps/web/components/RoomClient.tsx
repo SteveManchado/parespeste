@@ -334,6 +334,7 @@ export function RoomClient({ code }: { code: string }) {
       setChatMuted,
       toggleMute: (id) => setMuted((m) => (m.includes(id) ? m.filter((x) => x !== id) : [...m, id])),
       kick: (id) => send({ t: 'kick', id }),
+      giveHost: (id) => send({ t: 'host', id }),
     }),
     [muted, chatMuted, send],
   );
@@ -719,6 +720,18 @@ function LobbyView({
                         </button>
                       </span>
                     )}
+                    {isHost && p.id !== view.you && !p.bot && p.connected && (
+                      <button
+                        className="btn ghost small"
+                        onClick={() => {
+                          if (window.confirm(t('¿Ceder el anfitrión a {name}? Ya no podrás cambiar los ajustes', { name: p.name }))) send({ t: 'host', id: p.id });
+                        }}
+                        title={t('Hacerlo anfitrión')}
+                        aria-label={t('Hacerlo anfitrión')}
+                      >
+                        👑
+                      </button>
+                    )}
                     {isHost && p.id !== view.you && (
                       <button className="btn ghost small" onClick={() => send({ t: 'kick', id: p.id })} title={t('Sacar')}>
                         ✕
@@ -879,6 +892,7 @@ interface RoomPrefs {
   setChatMuted: (on: boolean) => void;
   toggleMute: (id: string) => void;
   kick: (id: string) => void;
+  giveHost: (id: string) => void;
 }
 const RoomPrefsCtx = createContext<RoomPrefs | null>(null);
 
@@ -892,6 +906,14 @@ function useShowProfile(view: PublicView) {
     if (prefs && !mine && !p.bot) {
       const on = prefs.muted.includes(p.id);
       actions.push({ key: 'mute', label: on ? t('🔊 Quitar silencio') : t('🔇 Silenciar'), onClick: () => prefs.toggleMute(p.id) });
+    }
+    if (prefs && !mine && view.hostId === view.you && !p.left && !p.bot && p.connected) {
+      actions.push({
+        key: 'host',
+        label: t('👑 Hacerlo anfitrión'),
+        confirm: t('¿Ceder el anfitrión? Toca otra vez'),
+        onClick: () => prefs.giveHost(p.id),
+      });
     }
     if (prefs && !mine && view.hostId === view.you && !p.left) {
       const inGame = view.phase === 'prep' || view.phase === 'turn';

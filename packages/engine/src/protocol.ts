@@ -7,6 +7,8 @@ export type ClientMsg =
   | { t: 'kick'; id: string }
   /** Mover a un jugador una silla a la izquierda (-1) o a la derecha (1). */
   | { t: 'seat'; id: string; dir: number }
+  /** el anfitrión le cede el puesto a otra persona de la sala */
+  | { t: 'host'; id: string }
   | { t: 'start' }
   | { t: 'ready' }
   | { t: 'lobbyReady'; on: boolean }
