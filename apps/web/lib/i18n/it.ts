@@ -1160,4 +1160,5 @@ export const IT: Record<string, string> = {
   "Así te ven los demás": "Così ti vedono gli altri",
   "Esto ve quien te roba: tus {n} calcetines boca abajo, en forma de {shape}": "Ecco cosa vede chi ti ruba: i tuoi {n} calzini coperti, disposti a {shape}",
   "☁️ Con una cuenta guardas tu progreso, sales en el ranking y juegas con amigos": "☁️ Con un account salvi i tuoi progressi, entri in classifica e giochi con gli amici",
+  "Detener la voz": "Ferma la voce",
 };

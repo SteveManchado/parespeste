@@ -5,6 +5,7 @@
 // ninguna voz concreta: se elige la que exista para el idioma del juego, y si no hay
 // ninguna, el navegador usa la suya por defecto con ese idioma.
 
+import { useSyncExternalStore } from 'react';
 import { getSettings } from './settings';
 import { resolveLang, type Lang } from './i18n';
 
@@ -72,11 +73,35 @@ export function say(text: string, opts: { urgent?: boolean; force?: boolean } = 
   if (v) u.voice = v;
   u.rate = 1.05;
   u.volume = Math.max(0.2, Math.min(1, s.volume || 0.6));
+  u.onstart = () => setSpeaking(true);
+  u.onend = u.onerror = () => setSpeaking(synth.speaking || synth.pending);
   synth.speak(u);
 }
 
+/** Calla al narrador ya (lo que dice y lo que tenía en cola). */
 export function hush() {
-  if (voiceSupported()) window.speechSynthesis.cancel();
+  if (!voiceSupported()) return;
+  window.speechSynthesis.cancel();
+  setSpeaking(false);
+}
+
+// ¿está hablando ahora? (para mostrar «Detener» mientras habla)
+let speaking = false;
+const subs = new Set<() => void>();
+function setSpeaking(v: boolean) {
+  if (v === speaking) return;
+  speaking = v;
+  subs.forEach((f) => f());
+}
+export function useSpeaking(): boolean {
+  return useSyncExternalStore(
+    (f) => {
+      subs.add(f);
+      return () => subs.delete(f);
+    },
+    () => speaking,
+    () => false,
+  );
 }
 
 if (voiceSupported()) {

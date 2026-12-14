@@ -13,7 +13,7 @@ import { Art } from '@/components/Sock';
 import { Rich, useT } from '@/lib/i18n';
 import { newRoomCode } from '@/lib/config';
 import { useSettings } from '@/lib/settings';
-import { say } from '@/lib/voice';
+import { hush, say, useSpeaking } from '@/lib/voice';
 import { sfx } from '@/lib/sound';
 
 type C = { id: string; kind: string };
@@ -128,6 +128,9 @@ export function Tutorial() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [note]);
   useEffect(() => () => void (timer.current && clearTimeout(timer.current)), []);
+  // al salir del tutorial (✕, «Salir», atrás…) el narrador se calla
+  useEffect(() => () => hush(), []);
+  const speaking = useSpeaking();
 
   const nudge = (ids: string[]) => {
     setShake(ids);
@@ -245,9 +248,15 @@ export function Tutorial() {
       <div className="panel tuto-card">
         <div className="row between" style={{ alignItems: 'flex-start' }}>
           <h2 style={{ margin: 0, flex: 1 }}>{t(s.title)}</h2>
-          <button className="icon-btn" title={t('Escuchar')} aria-label={t('Escuchar')} onClick={() => say(t(s.text), { urgent: true, force: true })}>
-            🔊
-          </button>
+          {speaking ? (
+            <button className="icon-btn on" title={t('Detener la voz')} aria-label={t('Detener la voz')} onClick={hush}>
+              ⏹️
+            </button>
+          ) : (
+            <button className="icon-btn" title={t('Escuchar')} aria-label={t('Escuchar')} onClick={() => say(t(s.text), { urgent: true, force: true })}>
+              🔊
+            </button>
+          )}
           <Link href="/" className="icon-btn" title={t('Salir del tutorial')} aria-label={t('Salir del tutorial')}>
             ✕
           </Link>
