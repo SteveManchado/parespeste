@@ -28,6 +28,7 @@ import { openProfile } from './ProfileCard';
 import { BugReportButton } from './BugReport';
 import { avatarEmoji, claimReward, equippedKey, favEmotes, myEmotes, rewardFor, useProfile, type Reward } from '@/lib/profile';
 import { randomBotCosmetics } from '@/lib/cosmetics';
+import { askConfirm, confirmOpen } from '@/components/Confirm';
 import { useAuth } from '@/lib/auth';
 import { backKey, backStyle } from '@/lib/art';
 import { setSettings, useSettings } from '@/lib/settings';
@@ -362,6 +363,20 @@ export function RoomClient({ code }: { code: string }) {
     }
   }, [chat]);
 
+  // atrás del navegador (o el gesto de volver del celular): primero pregunta si de verdad quieres salir
+  const askLeaveRef = useRef<() => void>(() => {});
+  const joined = !!view;
+  useEffect(() => {
+    if (!joined) return;
+    window.history.pushState(window.history.state, '', window.location.href);
+    const onPop = () => {
+      window.history.pushState(window.history.state, '', window.location.href);
+      askLeaveRef.current();
+    };
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, [joined]);
+
   // las reacciones de quien silenciaste tampoco se ven
   const allFx = [...room.emotes.filter((e) => !muted.includes(e.from)), ...fx];
 
@@ -452,6 +467,17 @@ export function RoomClient({ code }: { code: string }) {
 
   const inGame = view.phase === 'prep' || view.phase === 'turn';
 
+  // la puerta 🚪 y el botón atrás preguntan antes de sacarte
+  const askLeave = async () => {
+    if (confirmOpen()) return;
+    const ok = await askConfirm(
+      inGame ? t('¿Seguro que quieres salir de la partida? Tus calcetines se repartirán entre los demás.') : t('¿Seguro que quieres salir de la sala?'),
+      { icon: '🚪', yes: t('Salir'), no: t('Quedarme'), danger: true },
+    );
+    if (ok) leave();
+  };
+  askLeaveRef.current = askLeave;
+
   return (
     <RoomPrefsCtx.Provider value={prefs}>
     <div className="table" data-table={equippedKey(profile, 'table')}>
@@ -465,7 +491,7 @@ export function RoomClient({ code }: { code: string }) {
 
       <TopBar
         view={view}
-        onLeave={leave}
+        onLeave={askLeave}
         connected={room.connected}
         serverNow={room.serverNow}
         send={send}
@@ -731,7 +757,9 @@ function LobbyView({
                       <button
                         className="btn ghost small"
                         onClick={() => {
-                          if (window.confirm(t('¿Ceder el anfitrión a {name}? Ya no podrás cambiar los ajustes', { name: p.name }))) send({ t: 'host', id: p.id });
+                          void askConfirm(t('¿Ceder el anfitrión a {name}? Ya no podrás cambiar los ajustes', { name: p.name }), { icon: '👑', yes: t('Ceder') }).then(
+                            (ok) => ok && send({ t: 'host', id: p.id }),
+                          );
                         }}
                         title={t('Hacerlo anfitrión')}
                         aria-label={t('Hacerlo anfitrión')}

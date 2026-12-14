@@ -6,6 +6,7 @@ import { Avatar, Footer, Switch, TopNav } from '@/components/bits';
 import { avatarEmoji, levelOf, resetProfile, updateProfile, useProfile } from '@/lib/profile';
 import { authEnabled, sendReset, signIn, signInWithGoogle, signOut, signUp, updatePassword, useAuth } from '@/lib/auth';
 import { Rich, useT, type T } from '@/lib/i18n';
+import { askConfirm } from '@/components/Confirm';
 import { sfx } from '@/lib/sound';
 import { SUPABASE_ANON_KEY, SUPABASE_URL } from '@/lib/config';
 import { SOCKS } from '@pp/engine';
@@ -311,7 +312,9 @@ function GuestReset({ t }: { t: T }) {
       <button
         className="btn coral small"
         onClick={() => {
-          if (confirm(t('¿Borrar tu progreso de invitado en este navegador? No se puede deshacer'))) resetProfile();
+          void askConfirm(t('¿Borrar tu progreso de invitado en este navegador? No se puede deshacer'), { yes: t('Borrar progreso'), danger: true }).then(
+            (ok) => ok && resetProfile(),
+          );
         }}
       >
         {t('Borrar progreso')}

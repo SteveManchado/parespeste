@@ -7132,3 +7132,33 @@ body:has(.react-pop) .chat-pops {
   max-width: 40px;
   object-fit: contain;
 }
+
+/* Confirmaciones del juego (en vez de la ventana del navegador) */
+.confirm-backdrop {
+  z-index: 300;
+}
+.confirm-modal {
+  width: min(380px, 100%);
+}
+.confirm-icon {
+  font-size: 2.4rem;
+  line-height: 1;
+  margin-bottom: 6px;
+}
+.confirm-text {
+  margin: 0 0 4px;
+  font-weight: 700;
+  font-size: 1.05rem;
+}
+.confirm-modal .actions {
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+/* Los paneles sobre la mesa (chat, ajustes, jugadores…) tienen su propio fondo (claro de día,
+   oscuro de noche): su texto sigue al tema, no a la tinta de la mesa. Si no, en modo noche con la
+   mesa «noche» (tinta oscura) el texto quedaba oscuro sobre oscuro. */
+.table .panel,
+.table .sheet {
+  color: var(--ink);
+}

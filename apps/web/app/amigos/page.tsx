@@ -8,6 +8,7 @@ import { DMPanel, FriendAvatar, FriendName, PRESENCE_LABEL } from '@/components/
 import { authEnabled, useAuth } from '@/lib/auth';
 import { newRoomCode } from '@/lib/config';
 import { useT } from '@/lib/i18n';
+import { askConfirm } from '@/components/Confirm';
 import { useProfile } from '@/lib/profile';
 import { getItem } from '@/lib/cosmetics';
 import { openProfile } from '@/components/ProfileCard';
@@ -231,7 +232,11 @@ function AmigosInner() {
                           aria-label={t('Eliminar amigo')}
                           title={t('Eliminar amigo')}
                           onClick={() => {
-                            if (window.confirm(t('¿Eliminar a {name} de tus amigos?', { name: f.username }))) void act(f.id, () => removeFriend(f.id));
+                            void askConfirm(t('¿Eliminar a {name} de tus amigos?', { name: f.username }), { yes: t('Eliminar'), danger: true }).then(
+                              (ok) => {
+                                if (ok) void act(f.id, () => removeFriend(f.id));
+                              },
+                            );
                           }}
                         >
                           ✕

@@ -1149,4 +1149,10 @@ export const PT: Record<string, string> = {
   "Reacciones favoritas": "Reações favoritas",
   "Salen primero cuando reaccionas en la sala y en la partida.": "Aparecem primeiro quando você reage na sala e na partida.",
   "Máximo {n} favoritas: quita una para elegir otra": "Máximo de {n} favoritas: tire uma para escolher outra",
+  "Salir": "Sair",
+  "Quedarme": "Ficar",
+  "Ceder": "Passar",
+  "Eliminar": "Remover",
+  "¿Seguro que quieres salir de la sala?": "Tem certeza de que quer sair da sala?",
+  "¿Seguro que quieres salir de la partida? Tus calcetines se repartirán entre los demás.": "Tem certeza de que quer sair da partida? Suas meias serão divididas entre os outros.",
 };

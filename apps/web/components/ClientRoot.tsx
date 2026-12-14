@@ -7,6 +7,7 @@ import { useAuth } from '@/lib/auth';
 import { SocialBoot } from './Social';
 import { ProfileHost } from './ProfileCard';
 import { BugReportHost } from './BugReport';
+import { ConfirmHost } from './Confirm';
 import { installBugTrail } from '@/lib/bugReport';
 import { installScrollHints } from '@/lib/scrollHints';
 
@@ -49,6 +50,7 @@ export function ClientRoot({ children }: { children: React.ReactNode }) {
       <SocialBoot />
       <ProfileHost />
       <BugReportHost />
+      <ConfirmHost />
     </>
   );
 }
