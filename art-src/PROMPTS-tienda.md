@@ -94,3 +94,58 @@ Each cell is a ROUND AVATAR FRAME: a circular ring seen from the front, the insi
 
 pirata, vampiro, fantasma, arcoíris / congelada, en llamas, 8 bits, robot / momia, navideña, calabaza,
 galáctica / chicle, pantano, disco, cristal. La punta mira a la izquierda, como la Peste clásica.
+
+---
+
+# Lanzamiento · Pack Pijamada (premium, US$ 4.99) · pendiente de dibujar
+
+18 cosméticos: 8 avatares, 3 dorsos, 3 marcos, 2 Pestes (en **una** hoja mixta), una mesa (imagen aparte) y
+un fondo de perfil animado (ya está hecho en CSS, no necesita dibujo). El paquete **no aparece en la tienda**
+hasta que existan los dibujos de todo lo que trae: así nadie paga por algo invisible.
+
+Pasos:
+1. Genera `art-src/pijamada-1.jpg` (bloque de estilo + bloque de abajo) y `art-src/mesa-pijamada.jpg`.
+2. Optimiza y corta, en este orden (desde la raíz del repo): `python art-src/mesas.py` y luego `python art-src/slice.py`
+   (slice.py escribe la lista de arte, que incluye las mesas). Si mesas.py retoca otras mesas, descártalas con `git checkout`.
+3. En Paddle crea el producto «Pack Pijamada» con un precio de US$ 4.99 y añade su ID a
+   `NEXT_PUBLIC_PADDLE_PRICES` en Vercel: `{"…": "…", "pijamada": "pri_…"}`. Redeploy.
+
+## `pijamada-1.jpg` · hoja mixta (16)
+
+Bloque de estilo de siempre y después:
+
+```
+Theme: cozy pajama party at night, soft flannel textures, tiny stars, crescent moons, warm lamp glow; palette lilac #b9a3ff, night blue #4a3a86, butter #ffd36e, coral #ff8a7a, cream #fff6ea.
+Cells have DIFFERENT object types; follow the type rule of each cell exactly.
+- AVATAR cells: a cute character HEAD portrait, front facing, inside a soft pastel circle badge; every avatar badge the same size.
+- CARD BACK cells: a playing-card back, portrait rounded rectangle (aspect 5:7) filling 85% of the cell height, flat front view, decorative border and a small centered sock emblem, pattern fills the whole card; all card backs the same size and corner radius.
+- FRAME cells: a round avatar frame, a circular ring seen from the front, the inside of the ring left EMPTY showing the green background, ring thickness about 15% of its diameter, decorations may stick out a little but never cover the empty center; all rings the same diameter.
+- PESTE cells: a single stinky cartoon SOCK character (the villain "La Peste"), side view with the toe pointing LEFT, a few small wavy stink lines, same size as a card.
+Reading order left-to-right, top-to-bottom:
+1 AVATAR sleepy fluffy white sheep wearing a striped nightcap, eyes half closed,
+2 AVATAR soft brown teddy bear plush with visible stitches and a patched ear,
+3 AVATAR fluffy white pillow character with a sleepy smile and a feather sticking out,
+4 AVATAR cat wearing a lilac pajama hood with moon prints, yawning,
+5 AVATAR pink bunny slipper character with floppy ears and a tough little frown,
+6 AVATAR mug of hot cocoa character with marshmallows on top and rosy cheeks,
+7 AVATAR glowing lava lamp character with floating blobs, purple and coral,
+8 AVATAR raccoon wearing a sleeping eye mask pushed up on its forehead, mischievous grin,
+9 CARD BACK night-blue flannel pajama stripes with little yellow crescent moons,
+10 CARD BACK pillow fight: soft lilac background full of floating white feathers and two tiny pillows,
+11 CARD BACK patchwork quilt of pastel squares with stitched stars and hearts,
+12 FRAME ring made of small plump pastel pillows,
+13 FRAME ring of warm glowing fairy string lights on a thin wire,
+14 FRAME ring of tiny fluffy sheep jumping one after another in a circle,
+15 PESTE the stinky green-gray sock wearing a striped nightcap and a tiny pajama collar, sleepy grumpy face,
+16 PESTE the stinky green-gray sock sleeping with a sleeping eye mask and a big "zzz" bubble, snoring.
+```
+
+> Si la Peste o algo sale muy parecido al verde del fondo, usa magenta `#FF00FF` en el bloque de estilo.
+
+## `mesa-pijamada.jpg` · mesa «Fuerte de sábanas»
+
+Imagen **horizontal 16:9** (2000×1125 o similar), sin fondo chroma: es el tapete completo de la mesa.
+
+```
+Top-down view of a cozy blanket fort floor, a big soft quilted blanket in warm cream and peach with subtle flannel texture filling the whole image. The CENTER 70% must stay calm and almost empty (soft fabric only) because game cards are placed there. Decorations ONLY along the edges and corners: plump pastel pillows, a glowing warm string of fairy lights, an open storybook, a small flashlight with a soft light cone, a plate of cookies, a mug of hot cocoa, a plush sheep, scattered tiny stars and moons embroidered on the fabric, a lilac blanket edge with stitched border. Style: cozy kawaii illustration, soft rounded shapes, gentle cel shading, warm pastel palette (cream #fff6ea, peach #f3c99a, lilac #b9a3ff, butter #ffd36e, coral #ff8a7a). No characters in the center, no text, no watermark, no harsh shadows.
+```

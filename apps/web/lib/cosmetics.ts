@@ -2,7 +2,7 @@
 // Precio en "pelusas" (moneda que se gana jugando), por nivel, gratis o premium (dinero real).
 
 import { avatarArt } from './art';
-import { BACKS, FRAMES, PESTES } from './artManifest';
+import { BACKS, FRAMES, MESAS, PESTES } from './artManifest';
 
 export type Category = 'avatar' | 'back' | 'frame' | 'table' | 'peste' | 'fondo' | 'emotes';
 
@@ -77,6 +77,7 @@ export const SET_LABEL: Record<string, string> = {
   brillo: 'Brillo',
   especiales: 'Especiales',
   slime: 'Slime dorado',
+  pijamada: 'Pijamada',
   lujo: 'Lujo',
 };
 export const SET_ORDER = Object.keys(SET_LABEL);
@@ -309,6 +310,26 @@ export const ITEMS: Item[] = [
   it('fondo', 'slime', 'Slime dorado', 'Brilla y se pega', pel(1600), 'slime', { fresh: true }),
   it('fondo', 'oro', 'Oro puro', 'Solo para leyendas de la lavandería', lvl(20), 'lujo', { fresh: true }),
 
+  // ---------- Lanzamiento: Pack Pijamada (premium; arte en art-src/PROMPTS-tienda.md) ----------
+  it('avatar', 'sheep', 'Ovejita dormilona', 'Cuenta humanos para dormirse', prem('pijamada'), 'pijamada', { emoji: '@sheep', fresh: true }),
+  it('avatar', 'teddy', 'Osito de peluche', 'Abrazos garantizados', prem('pijamada'), 'pijamada', { emoji: '@teddy', fresh: true }),
+  it('avatar', 'pillow', 'Almohada', 'Siempre lista para la guerra', prem('pijamada'), 'pijamada', { emoji: '@pillow', fresh: true }),
+  it('avatar', 'pjcat', 'Gato en pijama', 'Ronronea en franela', prem('pijamada'), 'pijamada', { emoji: '@pjcat', fresh: true }),
+  it('avatar', 'slipper', 'Pantufla conejo', 'Suave por dentro, feroz por fuera', prem('pijamada'), 'pijamada', { emoji: '@slipper', fresh: true }),
+  it('avatar', 'cocoa', 'Chocolate caliente', 'Con malvaviscos, claro', prem('pijamada'), 'pijamada', { emoji: '@cocoa', fresh: true }),
+  it('avatar', 'lamp', 'Lámpara de lava', 'Burbujea toda la noche', prem('pijamada'), 'pijamada', { emoji: '@lamp', fresh: true }),
+  it('avatar', 'sleepy', 'Mapache con antifaz', 'Duerme de día, roba calcetines de noche', prem('pijamada'), 'pijamada', { emoji: '@sleepy', fresh: true }),
+  nb('pijama', 'Pijama de lunas', 'Rayas, lunas y bostezos', prem('pijamada'), 'pijamada'),
+  nb('plumas', 'Guerra de almohadas', 'Vuelan plumas por todas partes', prem('pijamada'), 'pijamada'),
+  nb('edredon', 'Edredón de estrellas', 'Hecho de retazos y abrazos', prem('pijamada'), 'pijamada'),
+  nf('almohadas', 'Marco de almohadas', 'Aterrizaje suave', prem('pijamada'), 'pijamada'),
+  nf('luces', 'Lucecitas', 'Como en el fuerte de sábanas', prem('pijamada'), 'pijamada'),
+  nf('ovejas', 'Ovejas saltarinas', 'Una, dos, tres… zzz', prem('pijamada'), 'pijamada'),
+  np('pijama', 'Peste en pijama', 'Apesta, pero con gorrito', prem('pijamada'), 'pijamada'),
+  np('dormida', 'Peste dormilona', 'Ronca y apesta a la vez', prem('pijamada'), 'pijamada'),
+  it('table', 'pijamada', 'Fuerte de sábanas', 'Mantas, linterna y cuentos', prem('pijamada'), 'pijamada', { fresh: true }),
+  it('fondo', 'pijamada', 'Noche de pijamada', 'Zzz que flotan entre estrellas', prem('pijamada'), 'pijamada', { fresh: true }),
+
   // ---------- Reacciones ----------
   it('emotes', 'basicas', 'Reacciones básicas', '😂 🤢 😱 😏 🧦 👏 😭 🔥 🪰 💞', free, 'clasicos'),
   it('emotes', 'peste-total', 'Pack Peste Total', '🤮 💀 👑 🧼 🦨 🫠', prem('peste-total'), 'especiales'),
@@ -328,6 +349,13 @@ export const BUNDLES: Bundle[] = [
   { id: 'neon', name: 'Pack Arcade Neón', desc: 'Mesa neón + marco neón', usd: 2.99, emoji: '🕹️' },
   { id: 'fiesta', name: 'Pack Fiesta', desc: 'Dorso arcoíris + Flamenco + Pulpo', usd: 1.99, emoji: '🎉' },
   { id: 'dorado', name: 'Dorso de Oro', desc: 'El dorso más brillante de la lavandería', usd: 1.49, emoji: '✨' },
+  {
+    id: 'pijamada',
+    name: 'Pack Pijamada',
+    desc: '18 cosméticos: 8 avatares, 3 dorsos, 3 marcos, 2 Pestes, una mesa y un fondo de perfil animado',
+    usd: 4.99,
+    emoji: '🌙',
+  },
 ];
 
 /** ¿Ya existe su dibujo? Lo que aún no tiene arte no se muestra (ver art-src/PROMPTS-tienda.md). */
@@ -341,6 +369,8 @@ export function hasArt(i: Item): boolean {
       return i.key === 'none' || FRAMES.has(i.key);
     case 'peste':
       return i.key === 'clasica' || PESTES.has(i.key);
+    case 'table':
+      return MESAS.has(i.key);
     default:
       return true;
   }
@@ -348,7 +378,8 @@ export function hasArt(i: Item): boolean {
 
 /** Cosméticos visibles de una categoría (con dibujo). */
 export function itemsOf(category: Category) {
-  return ITEMS.filter((i) => i.category === category && hasArt(i));
+  // lo de un paquete premium que aún no sale a la venta tampoco se muestra suelto
+  return ITEMS.filter((i) => i.category === category && hasArt(i) && (i.price.type !== 'premium' || bundleReady(i.price.bundle)));
 }
 
 export function getItem(id: string) {
@@ -357,6 +388,12 @@ export function getItem(id: string) {
 
 export function bundleItems(bundle: string) {
   return ITEMS.filter((i) => i.price.type === 'premium' && i.price.bundle === bundle);
+}
+
+/** Un paquete sale a la venta cuando TODO lo que trae ya tiene dibujo (así nadie paga por algo invisible). */
+export function bundleReady(bundle: string) {
+  const items = bundleItems(bundle);
+  return items.length > 0 && items.every(hasArt);
 }
 
 export const DEFAULT_EQUIPPED = {
@@ -368,5 +405,5 @@ export const DEFAULT_EQUIPPED = {
   fondo: 'fondo:crema',
 };
 /** Fondos oscuros: la tarjeta usa letra clara. */
-export const DARK_FONDOS = new Set(['nocturno', 'arcade', 'galaxia']);
+export const DARK_FONDOS = new Set(['nocturno', 'arcade', 'galaxia', 'pijamada']);
 export type Equipped = typeof DEFAULT_EQUIPPED;

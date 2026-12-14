@@ -38,7 +38,13 @@ SHEETS = [
    'flores baston donut nubes estrellas fuego hielo rayo pixel calcetines moscas corazones gemas cactus galaxia dragon'),
   ('art-src/pestes-1', 'apps/web/public/art/peste', False, 340,
    'pirata vampiro fantasma arcoiris hielo fuego pixel robot momia navidad calabaza galaxia chicle pantano disco cristal'),
+  # ---- lanzamiento Pack Pijamada: hoja mixta (cada celda dice su carpeta) ----
+  ('art-src/pijamada-1', 'apps/web/public/art', False, 340,
+   'avatars/sheep avatars/teddy avatars/pillow avatars/pjcat avatars/slipper avatars/cocoa avatars/lamp avatars/sleepy '
+   'backs/pijama backs/plumas backs/edredon frames/almohadas frames/luces frames/ovejas peste/pijama peste/dormida'),
 ]
+# los avatares van más pequeños que el resto (como en sus hojas propias)
+AVATAR_HEIGHT = 200
 
 # celdas sueltas que miran al revés y hay que voltear
 FLIP_CELLS = {'peste/zombi', 'peste/radiactiva'}
@@ -80,8 +86,9 @@ for path, outdir, flip, height, names in SHEETS:
             im = ImageOps.mirror(im)
         bbox = im.getchannel('A').point(lambda v: 255 if v > 24 else 0).getbbox()
         im = im.crop(bbox)
-        scale = height / im.height
-        im = im.resize((max(1, round(im.width * scale)), height), Image.LANCZOS)
+        h = AVATAR_HEIGHT if name.startswith('avatars/') else height
+        scale = h / im.height
+        im = im.resize((max(1, round(im.width * scale)), h), Image.LANCZOS)
         out = os.path.join(outdir, name + '.webp')
         os.makedirs(os.path.dirname(out), exist_ok=True)
         im.save(out, 'WEBP', quality=86, method=6)
@@ -93,7 +100,7 @@ def listed(folder):
     d = os.path.join(ART, folder)
     return sorted(f[:-5] for f in os.listdir(d) if f.endswith('.webp') and not f.endswith('-sm.webp')) if os.path.isdir(d) else []
 lines = ['// Generado por art-src/slice.py: no editar a mano.', '// Arte disponible en public/art (la tienda esconde lo que aún no tiene dibujo).', '']
-for var, folder in (('AVATARS', 'avatars'), ('BACKS', 'backs'), ('FRAMES', 'frames'), ('PESTES', 'peste')):
+for var, folder in (('AVATARS', 'avatars'), ('BACKS', 'backs'), ('FRAMES', 'frames'), ('PESTES', 'peste'), ('MESAS', 'mesas')):
     names = ', '.join(repr(n) for n in listed(folder))
     lines.append(f'export const {var} = new Set<string>([{names}]);')
 open('apps/web/lib/artManifest.ts', 'w', encoding='utf8', newline='\n').write('\n'.join(lines) + '\n')

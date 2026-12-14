@@ -17,6 +17,7 @@ import {
   SET_LABEL,
   SET_ORDER,
   bundleItems,
+  bundleReady,
   getItem,
   itemsOf,
   rarityOf,
@@ -238,7 +239,7 @@ export default function Tienda() {
   };
 
   const buyPremium = async (bundle: string) => {
-    if (!paymentsOn || !priceFor(bundle)) {
+    if (!paymentsOn || !priceFor(bundle) || !bundleReady(bundle)) {
       flash(t('La tienda premium abrirá muy pronto. ¡Gracias por tu interés! 💚'));
       return;
     }
@@ -547,7 +548,7 @@ export default function Tienda() {
           {authEnabled && !auth.user && <Link href="/cuenta">{t('Crea tu cuenta para guardar tus compras')}</Link>}
         </p>
         <div className="grid-2">
-          {BUNDLES.map((b) => {
+          {BUNDLES.filter((b) => bundleReady(b.id)).map((b) => {
             const items = bundleItems(b.id);
             const got = profile && items.length > 0 && items.every((i) => owns(profile, i));
             return (

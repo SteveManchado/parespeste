@@ -45,7 +45,7 @@ Vercel → tu proyecto → Settings → Environment Variables:
 | --- | --- | --- |
 | `NEXT_PUBLIC_PADDLE_ENV` | `sandbox` (luego `production`) | no |
 | `NEXT_PUBLIC_PADDLE_CLIENT_TOKEN` | `test_…` (luego `live_…`) | no |
-| `NEXT_PUBLIC_PADDLE_PRICES` | `{"peste-total":"pri_…","neon":"pri_…","fiesta":"pri_…","dorado":"pri_…"}` | no |
+| `NEXT_PUBLIC_PADDLE_PRICES` | `{"peste-total":"pri_…","neon":"pri_…","fiesta":"pri_…","dorado":"pri_…","pijamada":"pri_…"}` | no |
 | `PADDLE_WEBHOOK_SECRET` | la clave secreta del paso 1.3 | **sí** |
 | `SUPABASE_SERVICE_ROLE_KEY` | Supabase → Project Settings → API Keys → *secret* | **sí** |
 
