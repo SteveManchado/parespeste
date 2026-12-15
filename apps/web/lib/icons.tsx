@@ -27,6 +27,8 @@ export const EMOJI_ICON: Record<string, IconName> = {
   '🎣': 'steal', '✋': 'take', '🫳': 'discard', '🎲': 'dice', '🔀': 'shuffle', '🔁': 'rematch', '🔄': 'rematch',
   '⏳': 'waiting', '⏱': 'timer', '⏸': 'pause', '⏰': 'hurry', '🎯': 'target', '🤝': 'fairplay', '📱': 'rotate',
   '💨': 'stink', '🧦': 'sock', '🧺': 'basket',
+  '✓': 'check', '✔': 'check', '✅': 'check', '✕': 'close', '✖': 'close', '❌': 'close', '👀': 'spectate',
+  '🤢': 'stink', '☕': 'waiting', '🗣': 'mic', '🤐': 'muted', '🛠': 'settings', '↺': 'rematch', '💫': 'sparkles',
 };
 
 const EMOJI_RE = new RegExp(`(${Object.keys(EMOJI_ICON).join('|')})\uFE0F?`, 'gu');
@@ -52,8 +54,12 @@ export const iconFor = (emoji: string): IconName | null => EMOJI_ICON[emoji.repl
 /** Pinta un texto cambiando los emojis conocidos por su icono (el resto del texto queda igual). */
 export function ico(text: string | number | null | undefined): ReactNode {
   if (typeof text !== 'string' || !text) return text;
+  // test() con la bandera g mueve lastIndex, y matchAll empieza desde ahí: hay que volver a 0
+  // o el primer emoji (casi siempre al principio del texto) se queda sin cambiar
   EMOJI_RE.lastIndex = 0;
-  if (!EMOJI_RE.test(text)) return text;
+  const has = EMOJI_RE.test(text);
+  EMOJI_RE.lastIndex = 0;
+  if (!has) return text;
   const out: ReactNode[] = [];
   let last = 0;
   let k = 0;

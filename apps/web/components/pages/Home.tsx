@@ -204,7 +204,7 @@ export function Home() {
                   )}
                   {r.watch ? (
                     <Link className="btn small ghost" href={`/sala/${r.code}?ver=1`}>
-                      {t('👀 Mirar')}
+                      {ico(t('👀 Mirar'))}
                     </Link>
                   ) : (
                     <Link className="btn small" href={`/sala/${r.code}`}>

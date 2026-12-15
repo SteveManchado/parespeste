@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { BugReportButton } from './BugReport';
 import { ADSENSE_CLIENT } from '@/lib/config';
 import { usePathname } from 'next/navigation';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { flipOrientation, useTouchDevice } from '@/lib/orientation';
 import { getSock, PESTE_ID } from '@pp/engine';
 import { SOCK_TINT } from '@/lib/sockTint';
@@ -115,19 +115,109 @@ const NAV = [
 ];
 
 /** Botón día/noche: alterna el tema (y recuerda la elección). */
-export function ThemeToggle() {
+export function ThemeToggle({ row = false }: { row?: boolean }) {
   const t = useT();
   return (
     <button
       type="button"
-      className="icon-btn theme-btn"
-      title={t('Día / noche')}
-      aria-label={t('Día / noche')}
+      className={row ? 'pop-row theme-btn' : 'icon-btn theme-btn'}
+      title={row ? undefined : t('Día / noche')}
+      aria-label={row ? undefined : t('Día / noche')}
       onClick={() => setSettings({ theme: document.documentElement.dataset.theme === 'night' ? 'day' : 'night' })}
     >
       <span className="sun"><Icon name="day" /></span>
       <span className="moon"><Icon name="night" /></span>
+      {row && <span className="pop-lbl">{t('Día / noche')}</span>}
     </button>
+  );
+}
+
+/**
+ * Menú que se abre desde un botón: en lugar de filas de botones que se deslizan.
+ * `place` dice hacia dónde se abre; con `sheet`, en el celular en vertical sale como hoja desde abajo.
+ * Se cierra al tocar fuera o con Escape; `children` recibe `close` para cerrarlo desde dentro.
+ */
+export function PopMenu({
+  label,
+  icon,
+  showLabel = false,
+  place = 'down',
+  sheet = false,
+  hot = false,
+  className = '',
+  children,
+}: {
+  label: string;
+  icon: ReactNode;
+  showLabel?: boolean;
+  place?: 'up' | 'down';
+  sheet?: boolean;
+  hot?: boolean;
+  className?: string;
+  children: (close: () => void) => ReactNode;
+}) {
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const down = (e: PointerEvent) => {
+      if (!box.current?.contains(e.target as Node)) setOpen(false);
+    };
+    const key = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false);
+    };
+    document.addEventListener('pointerdown', down);
+    document.addEventListener('keydown', key);
+    return () => {
+      document.removeEventListener('pointerdown', down);
+      document.removeEventListener('keydown', key);
+    };
+  }, [open]);
+  // el panel va fijo en la pantalla (así ninguna caja con overflow lo recorta), pegado a su botón
+  const btn = useRef<HTMLButtonElement>(null);
+  const [pos, setPos] = useState<CSSProperties>({});
+  useLayoutEffect(() => {
+    if (!open || !btn.current) return;
+    const place1 = () => {
+      const r = btn.current!.getBoundingClientRect();
+      const W = window.innerWidth;
+      const H = window.innerHeight;
+      const side: CSSProperties = r.left + r.width / 2 > W / 2 ? { right: Math.max(8, W - r.right) } : { left: Math.max(8, r.left) };
+      setPos(
+        place === 'up'
+          ? { ...side, bottom: H - r.top + 8, maxHeight: r.top - 16 }
+          : { ...side, top: r.bottom + 8, maxHeight: H - r.bottom - 16 },
+      );
+    };
+    place1();
+    window.addEventListener('resize', place1);
+    return () => window.removeEventListener('resize', place1);
+  }, [open, place]);
+  const close = () => setOpen(false);
+  return (
+    <div ref={box} className={`pop-menu ${place} ${sheet ? 'as-sheet' : ''} ${open ? 'open' : ''} ${className}`}>
+      <button
+        ref={btn}
+        type="button"
+        className={`pop-btn ${showLabel ? 'btn small' : 'icon-btn'} ${hot ? 'hot' : ''}`}
+        aria-expanded={open}
+        aria-haspopup="menu"
+        aria-label={showLabel ? undefined : label}
+        title={showLabel ? undefined : label}
+        onClick={() => setOpen((o) => !o)}
+      >
+        {icon}
+        {showLabel && <span className="pop-btn-lbl">{label}</span>}
+      </button>
+      {open && (
+        <>
+          {sheet && <div className="pop-backdrop" onClick={close} aria-hidden />}
+          <div className="pop-panel" role="menu" style={pos}>
+            {children(close)}
+          </div>
+        </>
+      )}
+    </div>
   );
 }
 
@@ -135,7 +225,7 @@ export function ThemeToggle() {
  * Botón para girar la pantalla (solo en celulares y tabletas). Si el navegador no deja girarla
  * (iPhone, por ejemplo), pide girar el teléfono a mano.
  */
-export function RotateButton({ onFail }: { onFail?: (msg: string) => void }) {
+export function RotateButton({ onFail, row = false }: { onFail?: (msg: string) => void; row?: boolean }) {
   const t = useT();
   const touch = useTouchDevice();
   const [hint, setHint] = useState(false);
@@ -153,8 +243,15 @@ export function RotateButton({ onFail }: { onFail?: (msg: string) => void }) {
   };
   return (
     <>
-      <button type="button" className="icon-btn rotate-btn" title={t('Girar pantalla')} aria-label={t('Girar pantalla')} onClick={rotate}>
-        <Icon name="rematch" />
+      <button
+        type="button"
+        className={row ? 'pop-row rotate-btn' : 'icon-btn rotate-btn'}
+        title={row ? undefined : t('Girar pantalla')}
+        aria-label={row ? undefined : t('Girar pantalla')}
+        onClick={rotate}
+      >
+        <Icon name="rotate" />
+        {row && <span className="pop-lbl">{t('Girar pantalla')}</span>}
       </button>
       {hint && (
         <div className="toasts" aria-live="polite">

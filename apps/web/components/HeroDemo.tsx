@@ -9,7 +9,7 @@ import { PESTE_ID } from '@pp/engine';
 import { CardBack } from './bits';
 import { Art, Sock } from './Sock';
 import { useT } from '@/lib/i18n';
-import { Icon } from '@/lib/icons';
+import { Icon, ico } from '@/lib/icons';
 
 const STEPS = [
   '👉 Te toca: róbale un calcetín a tu vecino',
@@ -109,7 +109,7 @@ export function HeroDemo({ socks }: { socks: { socks: string[]; peste: string } 
         )}
       </div>
       <p className="hd-caption">
-        <span key={step}>{t(STEPS[step])}</span>
+        <span key={step}>{ico(t(STEPS[step]))}</span>
       </p>
       <div className="hd-dots">
         {STEPS.map((_, i) => (

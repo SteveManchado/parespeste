@@ -329,7 +329,7 @@ export function Tutorial() {
                 setDone(true);
               }}
             >
-              {t('✓ ¡Listo!')}
+              {ico(t('✓ ¡Listo!'))}
             </button>
           </div>
         )}
@@ -358,7 +358,7 @@ export function Tutorial() {
               {ico(t('🤖 Jugar contra bots'))}
             </button>
             <button className="btn ghost" onClick={() => enter(0)}>
-              {t('↺ Repetir tutorial')}
+              {ico(t('↺ Repetir tutorial'))}
             </button>
             <Link className="btn ghost" href="/reglas">
               {ico(t('📖 Reglas completas'))}
@@ -368,7 +368,7 @@ export function Tutorial() {
           <div className="row between tuto-nav">
             {step === 0 ? (
               <Link className="btn ghost" href="/">
-                {t('✕ Salir')}
+                {ico(t('✕ Salir'))}
               </Link>
             ) : (
               <button className="btn ghost" onClick={() => enter(step - 1)}>

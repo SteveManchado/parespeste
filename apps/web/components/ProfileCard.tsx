@@ -200,7 +200,7 @@ function ProfileCard({ seed, onClose }: { seed: ProfileSeed; onClose: () => void
               {seed.bot && <span className="tag">{ico(t('🤖 Bot'))}</span>}
               {!seed.bot && !seed.account && <span className="tag">{t('Invitado')}</span>}
               {me && <span className="tag mint">{t('(tú)')}</span>}
-              {rel === 'friend' && !me && <span className="tag mint">{t('✓ Amigos')}</span>}
+              {rel === 'friend' && !me && <span className="tag mint">{ico(t('✓ Amigos'))}</span>}
             </div>
             {since && (
               <small className="muted">

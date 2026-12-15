@@ -37,7 +37,7 @@ import { hush, say } from '@/lib/voice';
 import { hushRadio, radioSupported, setRadioFilter, useOnAir, useRadioRecorder } from '@/lib/radio';
 import { Rich, trServer, useT, type T } from '@/lib/i18n';
 import { burst, confetti, flyPair, pulse } from '@/lib/fx';
-import { AdSlot, Avatar, AvatarInline, CardBack, Emote, LangPicker, RotateButton, Seg, Switch, ThemeToggle } from './bits';
+import { AdSlot, Avatar, AvatarInline, CardBack, Emote, LangPicker, PopMenu, RotateButton, Seg, Switch, ThemeToggle } from './bits';
 import { Hand } from './Hand';
 import { BacksLayout, LAYOUT_INFO } from './BacksLayout';
 import { JoinModal } from './JoinModal';
@@ -87,6 +87,8 @@ export function RoomClient({ code }: { code: string }) {
   const [showResults, setShowResults] = useState(false);
   const [reward, setReward] = useState<Reward | null>(null);
   const [editing, setEditing] = useState(false);
+  // en el celular en vertical, radio y reacciones se guardan tras un solo botón (el chat queda a la vista)
+  const [social, setSocial] = useState(false);
   const auth = useAuth();
   const [autoFailed, setAutoFailed] = useState(false);
   const autoTried = useRef(false);
@@ -485,7 +487,7 @@ export function RoomClient({ code }: { code: string }) {
 
   return (
     <RoomPrefsCtx.Provider value={prefs}>
-    <div className={`table stage ${inGame ? '' : 'lobby'}`} data-table={equippedKey(profile, 'table')}>
+    <div className={`table stage ${inGame ? '' : 'lobby'} ${social ? 'social-open' : ''}`} data-table={equippedKey(profile, 'table')}>
       <div className="toasts" aria-live="polite">
         {toasts.map((t) => (
           <div key={t.id} className={`toast ${t.kind ?? ''}`}>
@@ -510,6 +512,15 @@ export function RoomClient({ code }: { code: string }) {
       )}
 
       {settings.chatOn && <ChatDock chat={chat} send={send} view={view} paused={!!view.pause && inGame} />}
+      <button
+        type="button"
+        className={`social-fab ${settings.chatOn && !(view.pause && inGame) ? '' : 'solo'}`}
+        aria-expanded={social}
+        aria-label={t('Reacciones')}
+        onClick={() => setSocial((o) => !o)}
+      >
+        {social ? <Icon name="close" /> : <Emote e="😂" />}
+      </button>
       <ReactionDock send={send} withChat={settings.chatOn && !(view.pause && inGame)} />
       <RadioDock
         code={code}
@@ -570,6 +581,7 @@ function TopBar({
   const [copied, setCopied] = useState(false);
   const t = useT();
   const me = view.players.find((p) => p.id === view.you);
+  const inGame = view.phase === 'prep' || view.phase === 'turn';
   const share = async () => {
     const url = `${window.location.origin}/sala/${view.code}`;
     try {
@@ -585,50 +597,63 @@ function TopBar({
   };
   return (
     <div className="table-top">
-      <Link href="/" className="logo" style={{ fontSize: '1.1rem' }} onClick={(e) => e.preventDefault()}>
-        <span style={{ width: 22, display: 'inline-block' }}>
-          <Sock kind={PESTE_ID} />
-        </span>
-      </Link>
-      <span className="code">#{view.code}</span>
-      <button className="btn ghost small invite-btn" onClick={share} aria-label={t('🔗 Invitar')}>
-        {ico(copied ? '✓' : '🔗')}
-        <span className="hide-sm">{copied ? ` ${t('¡Copiado!')}` : ` ${t('Invitar')}`}</span>
+      {/* huecos fijos: salir · código y ronda · (invitar en la sala de espera) … reloj · pausa · menú */}
+      <button className="icon-btn leave-btn" title={t('Salir de la sala')} aria-label={t('Salir de la sala')} onClick={onLeave}>
+        <Icon name="leave" />
       </button>
-      {view.round > 0 && <span className="tag hide-sm">{t('Ronda {n}', { n: view.round })}</span>}
+      <span className="code">#{view.code}</span>
+      {view.round > 0 && <span className="tag round-tag">{t('Ronda {n}', { n: view.round })}</span>}
+      {!inGame && (
+        <button className="btn ghost small invite-btn" onClick={share} aria-label={t('🔗 Invitar')}>
+          {ico(copied ? '✓' : '🔗')}
+          <span className="hide-sm">{copied ? ` ${t('¡Copiado!')}` : ` ${t('Invitar')}`}</span>
+        </button>
+      )}
       {!connected && <span className="tag coral">{t('Reconectando…')}</span>}
       <span className="spacer" />
-      {(view.phase === 'prep' || view.phase === 'turn') && (
+      {inGame && (
         <Timer deadline={view.deadline} frozenAt={view.pause?.since ?? null} serverNow={serverNow} mine={view.robberId === view.you || view.phase === 'prep'} />
       )}
       {/* la pausa detiene el reloj de todos: va junto a él, no entre los botones de tu cesto */}
-      {me && (view.phase === 'prep' || view.phase === 'turn') && view.settings.pauseSeconds > 0 && !view.pause && <PauseButton me={me} send={send} />}
-      <span className="hide-sm">
-        <LangPicker />
-      </span>
-      <ThemeToggle />
-      <VoiceToggle />
-      <RotateButton onFail={onRotateFail} />
-      <Link href="/reglas" target="_blank" className="icon-btn" title={t('Reglas')}>
-        <Icon name="rules" />
-      </Link>
-      <button className="icon-btn" title={t('Salir de la sala')} aria-label={t('Salir de la sala')} onClick={onLeave}>
-        <Icon name="leave" />
-      </button>
+      {me && inGame && view.settings.pauseSeconds > 0 && !view.pause && <PauseButton me={me} send={send} />}
+      <PopMenu label={t('Más')} icon={<span className="dots" aria-hidden>•••</span>} className="room-menu">
+        {(close) => (
+          <>
+            {inGame && (
+              <button type="button" className="pop-row" onClick={share}>
+                {ico(copied ? '✓' : '🔗')}
+                <span className="pop-lbl">{copied ? t('¡Copiado!') : t('Invitar')}</span>
+              </button>
+            )}
+            <VoiceToggle row />
+            <ThemeToggle row />
+            <RotateButton row onFail={(m) => { close(); onRotateFail(m); }} />
+            <label className="pop-row">
+              <Icon name="language" />
+              <span className="pop-lbl">{t('Idioma')}</span>
+              <LangPicker />
+            </label>
+            <Link href="/reglas" target="_blank" className="pop-row" onClick={close}>
+              <Icon name="rules" />
+              <span className="pop-lbl">{t('Reglas')}</span>
+            </Link>
+          </>
+        )}
+      </PopMenu>
     </div>
   );
 }
 
 /** Encender o apagar el narrador sin salir de la partida (lo mismo que en Ajustes). */
-function VoiceToggle() {
+function VoiceToggle({ row = false }: { row?: boolean }) {
   const t = useT();
   const { voice } = useSettings();
   const label = voice ? t('Apagar el narrador') : t('Encender el narrador');
   return (
     <button
-      className={`icon-btn ${voice ? '' : 'off'}`}
-      title={label}
-      aria-label={label}
+      className={row ? 'pop-row' : `icon-btn ${voice ? '' : 'off'}`}
+      title={row ? undefined : label}
+      aria-label={row ? undefined : label}
       aria-pressed={voice}
       onClick={() => {
         setSettings({ voice: !voice });
@@ -636,7 +661,8 @@ function VoiceToggle() {
         else say(t('Narrador encendido'), { force: true });
       }}
     >
-      {voice ? '🗣️' : '🤐'}
+      {ico(voice ? '🗣️' : '🤐')}
+      {row && <span className="pop-lbl">{label}</span>}
     </button>
   );
 }
@@ -1400,66 +1426,105 @@ export function MyZone({
             <div className="actions">
               {prep && !me.ready && (
                 <button className="btn big" onClick={() => send({ t: 'ready' })}>
-                  {t('✓ ¡Listo!')}
+                  {ico(t('✓ ¡Listo!'))}
                 </button>
               )}
               {isRobber && view.step === 'act' && (
                 <>
                   {mustDraw && (
                     <button className="btn lav" onClick={() => send({ t: 'draw' })}>
-                      {t('🫧 Sacar de la lavadora')}
+                      {ico(t('🫧 Sacar de la lavadora'))}
                     </button>
                   )}
                   <button className={`btn ${mustDraw ? 'ghost' : 'pulse'}`} disabled={mustDraw} onClick={() => send({ t: 'end' })}>
-                    {t('✓ Terminar turno')}
+                    {ico(t('✓ Terminar turno'))}
                   </button>
                 </>
               )}
-              {me.count > 0 && (
-                <button className="btn ghost small" onClick={() => setPeek(true)} title={t('Mira tus calcetines como los verá quien te robe')}>
-                  {ico(t('👁️ Cómo me ven'))}
+              {me.offer !== null && view.phase === 'turn' && (
+                <button type="button" className="btn small ghost" onClick={() => send({ t: 'offer', index: null })}>
+                  {ico(t('✋ Dejar de ofrecer'))}
                 </button>
-              )}
-              {me.count > 1 && me.layout !== 'libre' && (
-                <button className="btn ghost small" onClick={() => send({ t: 'shuffle' })} title={t('Barajar tu cesto')}>
-                  {ico(t('🔀 Barajar'))}
-                </button>
-              )}
-              {me.count > 1 && (
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={settings.autoPairs}
-                  className={`btn small auto-switch ${settings.autoPairs ? 'on' : 'ghost'}`}
-                  onClick={() => setSettings({ autoPairs: !settings.autoPairs })}
-                  title={t('Guarda tus pares solo cuando puedes juntar')}
-                >
-                  <span className="knob" aria-hidden />
-                  {t('Auto')}
-                </button>
-              )}
-              {me.count > 0 && (
-                <button
-                  className={`btn small ${settings.cover || hidden ? 'lav' : 'ghost'}`}
-                  aria-pressed={settings.cover || hidden}
-                  onClick={() => (hidden ? stream!.open() : setSettings({ cover: !settings.cover }))}
-                  title={t('Tapa tus calcetines: se ven al pasar el ratón o al mantenerlos pulsados')}
-                >
-                  {settings.cover || hidden ? t('👀 Destapar') : t('🙈 Tapar')}
-                </button>
-              )}
-              {view.settings.warnings > 0 && (
-                <span className="tag butter warn-pill" title={t('Avisos que te quedan esta partida')}>
-                  {ico(t('🔔 Avisos: {n}', { n: view.warningsLeft }))}
-                </span>
               )}
               {!prep && !hidden && hasPair(view.hand) && !isRobber && (
-                <span className="tag" title={t('Solo puedes guardar pares en tu turno, después de robar')}>
+                <span className="tag wait-pairs" title={t('Solo puedes guardar pares en tu turno, después de robar')}>
                   {t('Guarda pares en tu turno')}
                 </span>
               )}
+              {/* lo demás va en un menú: nada de filas de botones que se deslizan */}
+              {me.count > 0 && (
+                <PopMenu
+                  label={t('Opciones')}
+                  icon={<Icon name="settings" />}
+                  showLabel
+                  place="up"
+                  sheet
+                  hot={isVictim && view.step === 'steal'}
+                  className="hand-menu"
+                >
+                  {(close) => (
+                    <>
+                      <button type="button" className="pop-row" onClick={() => { close(); setPeek(true); }}>
+                        <Icon name="spectate" />
+                        <span className="pop-lbl">
+                          {t('Cómo me ven')}
+                          <small>{t('Mira tus calcetines como los verá quien te robe')}</small>
+                        </span>
+                      </button>
+                      {me.count > 1 && me.layout !== 'libre' && (
+                        <button type="button" className="pop-row" onClick={() => send({ t: 'shuffle' })}>
+                          <Icon name="shuffle" />
+                          <span className="pop-lbl">
+                            {t('Barajar')}
+                            <small>{t('Barajar tu cesto')}</small>
+                          </span>
+                        </button>
+                      )}
+                      {me.count > 1 && (
+                        <button
+                          type="button"
+                          role="switch"
+                          aria-checked={settings.autoPairs}
+                          className="pop-row"
+                          onClick={() => setSettings({ autoPairs: !settings.autoPairs })}
+                        >
+                          <Icon name="basket" />
+                          <span className="pop-lbl">
+                            {t('Auto')}
+                            <small>{t('Guarda tus pares solo cuando puedes juntar')}</small>
+                          </span>
+                          <span className={`pop-switch ${settings.autoPairs ? 'on' : ''}`} aria-hidden />
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        role="switch"
+                        aria-checked={settings.cover || hidden}
+                        className="pop-row"
+                        onClick={() => (hidden ? stream!.open() : setSettings({ cover: !settings.cover }))}
+                      >
+                        {ico(settings.cover || hidden ? '👀' : '🙈')}
+                        <span className="pop-lbl">
+                          {t('Tapar')}
+                          <small>{t('Tapa tus calcetines: se ven al pasar el ratón o al mantenerlos pulsados')}</small>
+                        </span>
+                        <span className={`pop-switch ${settings.cover || hidden ? 'on' : ''}`} aria-hidden />
+                      </button>
+                      {view.settings.warnings > 0 && (
+                        <div className="pop-row info">
+                          <Icon name="bell" />
+                          <span className="pop-lbl">
+                            {t('Avisos: {n}', { n: view.warningsLeft })}
+                            <small>{t('Avisos que te quedan esta partida')}</small>
+                          </span>
+                        </div>
+                      )}
+                      {view.phase === 'turn' && <LayoutPicker me={me} hot={isVictim && view.step === 'steal'} send={send} />}
+                    </>
+                  )}
+                </PopMenu>
+              )}
             </div>
-            {me.count > 0 && view.phase === 'turn' && <LayoutPicker me={me} hot={isVictim && view.step === 'steal'} send={send} />}
             {peek && <HandPreview me={me} send={send} onClose={() => setPeek(false)} />}
           </div>
         )}
@@ -1544,7 +1609,7 @@ function Seat({
     >
       {view.phase === 'turn' && isR && <span className="role">{ico(t('🫳 Roba'))}</span>}
       {view.phase === 'turn' && isV && <span className="role">{t('😬 Le roban')}</span>}
-      {view.phase === 'prep' && p.ready && <span className="role">{t('✓ Listo')}</span>}
+      {view.phase === 'prep' && p.ready && <span className="role">{ico(t('✓ Listo'))}</span>}
       <Avatar emoji={p.avatar} frame={p.cosmetics.frame} size={44} />
       <span className="name">
         {p.name}
@@ -1626,28 +1691,27 @@ function HandPreview({ me, send, onClose }: { me: PublicPlayer; send: Send; onCl
 function LayoutPicker({ me, hot, send }: { me: PublicPlayer; hot: boolean; send: Send }) {
   const t = useT();
   return (
-    <div className={`layout-picker ${hot ? 'hot' : ''}`}>
+    <div className={`lay-picker ${hot ? "hot" : ""}`}>
       <span className="lbl">{hot ? t('¡Te están robando! ¿Cómo muestras tus calcetines?') : t('Cómo mostrarás tus calcetines cuando te roben:')}</span>
-      {LAYOUTS.map((l) => (
-        <button
-          key={l}
-          type="button"
-          className={me.layout === l ? 'on' : ''}
-          onClick={() => {
-            setSettings({ layout: l });
-            sfx.select();
-            send({ t: 'layout', layout: l });
-          }}
-          title={l === 'desorden' ? t('Tócalo otra vez para revolver') : l === 'libre' ? t('Colócalos tú mismo arrastrándolos en tu zona') : undefined}
-        >
-          {ico(LAYOUT_INFO[l].icon)} {t(LAYOUT_INFO[l].label)}
-        </button>
-      ))}
-      {me.offer !== null && (
-        <button type="button" onClick={() => send({ t: 'offer', index: null })}>
-          {ico(t('✋ Dejar de ofrecer'))}
-        </button>
-      )}
+      <div className="lay-grid">
+        {LAYOUTS.map((l) => (
+          <button
+            key={l}
+            type="button"
+            className={me.layout === l ? 'on' : ''}
+            aria-pressed={me.layout === l}
+            onClick={() => {
+              setSettings({ layout: l });
+              sfx.select();
+              send({ t: 'layout', layout: l });
+            }}
+            title={l === 'desorden' ? t('Tócalo otra vez para revolver') : l === 'libre' ? t('Colócalos tú mismo arrastrándolos en tu zona') : undefined}
+          >
+            <span className="lay-ico">{ico(LAYOUT_INFO[l].icon)}</span>
+            <span>{t(LAYOUT_INFO[l].label)}</span>
+          </button>
+        ))}
+      </div>
     </div>
   );
 }
@@ -1705,7 +1769,7 @@ function ReactionDock({ send, withChat }: { send: Send; withChat: boolean }) {
         </div>
       )}
       <button type="button" className={`react-fab ${open ? 'on' : ''}`} aria-expanded={open} aria-label={t('Reacciones')} onClick={() => setOpen((o) => !o)}>
-        {open ? '✕' : '😄'}
+        {open ? <Icon name="close" /> : <Emote e="😂" />}
       </button>
     </div>
   );

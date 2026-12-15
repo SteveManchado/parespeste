@@ -90,7 +90,7 @@ function Preview({ item, size = 'md', me = '🐱' }: { item: Item; size?: 'sm' |
 
 /** El pie de cada tarjeta: estado o precio. */
 function PriceChip({ item, have, on, profile, t }: { item: Item; have: boolean; on: boolean; profile: Profile | null; t: T }) {
-  if (on) return <span className="price-chip on">{t('✓ Equipado')}</span>;
+  if (on) return <span className="price-chip on">{ico(t('✓ Equipado'))}</span>;
   if (have) return <span className="price-chip mine">{item.price.type === 'free' ? t('Gratis') : t('Tuyo')}</span>;
   const p = item.price;
   if (p.type === 'pelusas') {
@@ -277,13 +277,13 @@ export function Tienda() {
     const have = has(item);
     if (item.category === 'emotes')
       return have ? (
-        <span className="tag mint">{t('✓ Desbloqueado')}</span>
+        <span className="tag mint">{ico(t('✓ Desbloqueado'))}</span>
       ) : (
         <button className="btn coral" onClick={() => item.price.type === 'premium' && goBundle(item.price.bundle)}>
           <Icon name="premium" /> {t('Ver paquete')}
         </button>
       );
-    if (isOn(item)) return <span className="tag mint">{t('✓ Equipado')}</span>;
+    if (isOn(item)) return <span className="tag mint">{ico(t('✓ Equipado'))}</span>;
     if (have)
       return (
         <button
@@ -362,7 +362,7 @@ export function Tienda() {
             </button>
             {profile?.admin && (
               <span className="currency admin-chip" title={t('Pase de admin: todo desbloqueado')}>
-                🛠️ {t('Admin')}
+                <Icon name="settings" /> {t('Admin')}
               </span>
             )}
             <span className="currency"><Icon name="pelusa" /> {pelusas}</span>
@@ -580,7 +580,7 @@ export function Tienda() {
                   )}
                 </div>
                 {got ? (
-                  <span className="tag mint">{t('✓ Lo tienes')}</span>
+                  <span className="tag mint">{ico(t('✓ Lo tienes'))}</span>
                 ) : (
                   <button type="button" className="btn coral" disabled={busy === b.id} onClick={() => buyPremium(b.id)}>
                     US$ {b.usd.toFixed(2)}

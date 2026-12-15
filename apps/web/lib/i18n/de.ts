@@ -1199,4 +1199,11 @@ export const DE: Record<string, string> = {
   "👀 ¡Es igual a uno tuyo!": "👀 Die passt zu einer von dir!",
   "✨ Par guardado en el cajón": "✨ Paar in die Schublade gelegt",
   "🪰 Que al final no te quede La Peste": "🪰 Bleib am Ende nicht auf La Peste sitzen",
+  // menús de la partida
+  "Más": "Mehr",
+  "Opciones": "Optionen",
+  "Cómo me ven": "So sehen sie mich",
+  "Barajar": "Mischen",
+  "Tapar": "Verdecken",
+  "Avisos: {n}": "Hinweise: {n}",
 };

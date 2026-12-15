@@ -1199,4 +1199,11 @@ export const IT: Record<string, string> = {
   "👀 ¡Es igual a uno tuyo!": "👀 È uguale a uno dei tuoi!",
   "✨ Par guardado en el cajón": "✨ Coppia messa nel cassetto",
   "🪰 Que al final no te quede La Peste": "🪰 Alla fine non restare con La Peste",
+  // menús de la partida
+  "Más": "Altro",
+  "Opciones": "Opzioni",
+  "Cómo me ven": "Come mi vedono",
+  "Barajar": "Mescola",
+  "Tapar": "Copri",
+  "Avisos: {n}": "Avvisi: {n}",
 };

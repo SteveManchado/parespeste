@@ -6,7 +6,7 @@
 
 /** Las tiras con scroll horizontal del juego (ver globals.css). */
 export const HSCROLL =
-  '.seats, .layout-picker, .emote-bar, .shop-tabs, .shop-toolbar .selects, .shop-toolbar .chips, .look-pick, .fav-picker, .my-area .actions';
+  '.seats, .emote-bar, .shop-tabs, .shop-toolbar .selects, .shop-toolbar .chips, .look-pick, .fav-picker';
 
 function mark(el: Element) {
   const e = el as HTMLElement;
