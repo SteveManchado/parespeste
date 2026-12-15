@@ -2,6 +2,7 @@
 
 import { Fragment, useSyncExternalStore, type ReactNode } from 'react';
 import { getSettings, subscribeSettings, type ClientSettings } from './settings';
+import { ico } from './icons';
 import { EN } from './i18n/en';
 import { FR } from './i18n/fr';
 import { PT } from './i18n/pt';
@@ -69,12 +70,12 @@ export function useT(): T & { lang: Lang } {
   return t;
 }
 
-/** Pinta **negritas** dentro de un texto traducido. */
+/** Pinta **negritas** dentro de un texto traducido (y los emojis conocidos como iconos ilustrados). */
 export function Rich({ text }: { text: string }) {
   const parts = text.split(/\*\*(.+?)\*\*/g);
   return (
     <>
-      {parts.map((p, i) => (i % 2 ? <b key={i}>{p}</b> : <Fragment key={i}>{p}</Fragment>))}
+      {parts.map((p, i) => (i % 2 ? <b key={i}>{ico(p)}</b> : <Fragment key={i}>{ico(p)}</Fragment>))}
     </>
   );
 }

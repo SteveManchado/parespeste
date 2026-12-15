@@ -13,6 +13,7 @@ import { apiUrl, newRoomCode, normalizeCode } from '@/lib/config';
 import { Rich, useT } from '@/lib/i18n';
 import { authEnabled, supa, useAuth } from '@/lib/auth';
 
+import { Icon, ico } from '@/lib/icons';
 const HERO_DEFAULT = { socks: ['fresita', 'dino', 'gamer', 'unicornio'], peste: 'clasica' };
 
 /** 4 diseños distintos al azar y un estilo de La Peste, nuevos en cada carga. */
@@ -86,7 +87,7 @@ export function Home() {
             <div className="hero-tags">
               <span className="tag peste">{t('🪰 Juego de cartas multijugador · gratis')}</span>
               {registered !== null && registered > 0 && (
-                <span className="tag mint">{t('🧦 {n} personas registradas', { n: registered.toLocaleString() })}</span>
+                <span className="tag mint">{ico(t('🧦 {n} personas registradas', { n: registered.toLocaleString() }))}</span>
               )}
             </div>
             <h1 className="hero-title">
@@ -99,22 +100,22 @@ export function Home() {
             {/* una sola acción principal; lo demás, a un lado */}
             <div className="hero-cta">
               <button className="btn big pulse shine hero-play" onClick={quick} disabled={busy}>
-                <span>{t('🎮 Jugar ahora')}</span>
+                <span>{ico(t('🎮 Jugar ahora'))}</span>
                 <small>{t('Entras a una sala pública al instante')}</small>
               </button>
               <div className="hero-paths">
                 <button type="button" className={`btn ghost ${friends ? 'on' : ''}`} aria-expanded={friends} onClick={() => setFriends((v) => !v)}>
-                  {t('👥 Jugar con amigos')}
+                  {ico(t('👥 Jugar con amigos'))}
                 </button>
                 <Link className="btn ghost" href="/tutorial">
-                  {t('🎓 ¿Primera vez?')}
+                  {ico(t('🎓 ¿Primera vez?'))}
                   <small>{t('Aprende en 2 minutos')}</small>
                 </Link>
               </div>
               {friends && (
                 <div className="hero-friends">
                   <button className="btn lav" onClick={() => router.push(`/sala/${newRoomCode()}`)}>
-                    {t('🧺 Crear sala privada')}
+                    {ico(t('🧺 Crear sala privada'))}
                   </button>
                   <span className="muted hero-or">{t('o entra con un código')}</span>
                   <form
@@ -140,7 +141,7 @@ export function Home() {
               {/* sin sesión: que se vea que existe la cuenta, sin competir con «Jugar» */}
               {authEnabled && auth.ready && !auth.user && (
                 <p className="hero-account">
-                  {t('☁️ Guarda tu progreso y sal en el ranking:')} <Link href="/cuenta?modo=entrar">{t('Iniciar sesión')}</Link>
+                  {ico(t('☁️ Guarda tu progreso y sal en el ranking:'))} <Link href="/cuenta?modo=entrar">{t('Iniciar sesión')}</Link>
                   {' · '}
                   <Link href="/cuenta?modo=crear">{t('Crear cuenta')}</Link>
                 </p>
@@ -155,7 +156,7 @@ export function Home() {
         <section className="grid-2" style={{ marginTop: 16 }}>
           <div className="panel">
             <div className="row between">
-              <h2>{t('🧺 Salas públicas')}</h2>
+              <h2>{ico(t('🧺 Salas públicas'))}</h2>
               <span className="muted live-dot" style={{ fontSize: '0.85rem' }}>
                 {t('se actualiza sola')}
               </span>
@@ -178,12 +179,12 @@ export function Home() {
                   </div>
                   {r.watch ? (
                     <span className="tag" title={t('Partida en curso')}>
-                      🎲 {t('En juego')}
+                      <Icon name="dice" /> {t('En juego')}
                       {r.watchers ? ` · 🍿 ${r.watchers}` : ''}
                     </span>
                   ) : (
                     <span className="tag mint">
-                      {r.players}/{r.max} 🧦
+                      {r.players}/{r.max} <Icon name="sock" />
                     </span>
                   )}
                   {r.watch ? (
@@ -200,7 +201,7 @@ export function Home() {
             </div>
           </div>
           <div className="panel">
-            <h2>{t('📖 ¿Cómo se juega?')}</h2>
+            <h2>{ico(t('📖 ¿Cómo se juega?'))}</h2>
             <ol className="how-list">
               {[
                 'Quédate sin calcetines. Quien termine con **La Peste** 🪰 pierde',
@@ -215,7 +216,7 @@ export function Home() {
               ))}
             </ol>
             <p className="row" style={{ marginBottom: 0, gap: 14 }}>
-              <Link href="/tutorial">{t('🎓 Tutorial guiado →')}</Link>
+              <Link href="/tutorial">{ico(t('🎓 Tutorial guiado →'))}</Link>
               <Link href="/reglas">{t('Ver reglas completas →')}</Link>
             </p>
           </div>

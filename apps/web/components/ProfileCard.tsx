@@ -14,6 +14,7 @@ import { acceptFriend, getPublicProfile, requestFriend, useSocial, type PublicPr
 import { Avatar, CardBack, CardFace } from './bits';
 import { Sock, sockName } from './Sock';
 
+import { Icon, ico } from '@/lib/icons';
 /**
  * Ficha de perfil de un jugador: se abre al tocar su asiento en la mesa, su fila en la sala
  * o su nombre en tus amigos. Con cuenta muestra su perfil público y deja agregarlo.
@@ -196,7 +197,7 @@ function ProfileCard({ seed, onClose }: { seed: ProfileSeed; onClose: () => void
             <div className="row" style={{ gap: 6 }}>
               {prof?.tag && <span className="muted pf-tag">#{prof.tag}</span>}
               {level !== null && <span className="tag butter">{t('Nv {n}', { n: level })}</span>}
-              {seed.bot && <span className="tag">{t('🤖 Bot')}</span>}
+              {seed.bot && <span className="tag">{ico(t('🤖 Bot'))}</span>}
               {!seed.bot && !seed.account && <span className="tag">{t('Invitado')}</span>}
               {me && <span className="tag mint">{t('(tú)')}</span>}
               {rel === 'friend' && !me && <span className="tag mint">{t('✓ Amigos')}</span>}
@@ -254,15 +255,15 @@ function ProfileCard({ seed, onClose }: { seed: ProfileSeed; onClose: () => void
           <div className="pf-stats">
             <span>
               <b>{prof.games}</b>
-              <small>{t('🎮 Partidas')}</small>
+              <small>{ico(t('🎮 Partidas'))}</small>
             </span>
             <span>
               <b>{prof.firsts}</b>
-              <small>{t('🥇 Primero')}</small>
+              <small>{ico(t('🥇 Primero'))}</small>
             </span>
             <span>
               <b>{prof.pairs}</b>
-              <small>{t('🧦 Pares')}</small>
+              <small>{ico(t('🧦 Pares'))}</small>
             </span>
             <span>
               <b>{prof.pestes}</b>
@@ -277,7 +278,7 @@ function ProfileCard({ seed, onClose }: { seed: ProfileSeed; onClose: () => void
               <p className="muted">{t('Puedes cambiar tu «sobre mí» y tu calcetín favorito en la página Perfil')}</p>
             ) : (
               <Link href="/cuenta#perfil" className="btn lav" onClick={onClose}>
-                ✏️ {t('Editar mi perfil')}
+                <Icon name="edit" /> {t('Editar mi perfil')}
               </Link>
             )
           ) : seed.bot ? (
@@ -294,15 +295,15 @@ function ProfileCard({ seed, onClose }: { seed: ProfileSeed; onClose: () => void
             <p className="muted">{t('No se pudo cargar este perfil')}</p>
           ) : rel === 'friend' ? (
             inRoom ? (
-              <p className="muted">{t('Ya son amigos 🧦')}</p>
+              <p className="muted">{ico(t('Ya son amigos 🧦'))}</p>
             ) : (
               <Link href={`/amigos?chat=${seed.account}`} className="btn ghost" onClick={onClose}>
-                💬 {t('Enviar mensaje')}
+                <Icon name="chat" /> {t('Enviar mensaje')}
               </Link>
             )
           ) : rel === 'outgoing' ? (
             <button type="button" className="btn ghost" disabled>
-              ⏳ {t('Solicitud enviada')}
+              <Icon name="waiting" /> {t('Solicitud enviada')}
             </button>
           ) : rel === 'incoming' ? (
             <button type="button" className="btn mint" disabled={busy} onClick={accept}>
@@ -310,7 +311,7 @@ function ProfileCard({ seed, onClose }: { seed: ProfileSeed; onClose: () => void
             </button>
           ) : (
             <button type="button" className="btn mint" disabled={busy} onClick={add}>
-              ➕ {t('Agregar amigo')}
+              <Icon name="plus" /> {t('Agregar amigo')}
             </button>
           )}
           {note && <p className="muted pf-note">{note}</p>}

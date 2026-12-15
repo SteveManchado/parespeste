@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { useT } from '@/lib/i18n';
+import { ico } from '@/lib/icons';
 
 /**
  * Confirmaciones con la ventana del juego, no la del navegador (window.confirm).
@@ -61,7 +62,7 @@ export function ConfirmHost() {
   return (
     <div className="modal-backdrop confirm-backdrop" onClick={() => answer(false)}>
       <div className="modal panel confirm-modal center" role="alertdialog" aria-modal="true" aria-label={ask.text} onClick={(e) => e.stopPropagation()}>
-        {ask.icon && <div className="confirm-icon">{ask.icon}</div>}
+        {ask.icon && <div className="confirm-icon">{ico(ask.icon)}</div>}
         <p className="confirm-text">{ask.text}</p>
         <div className="actions">
           <button type="button" className="btn ghost" onClick={() => answer(false)}>

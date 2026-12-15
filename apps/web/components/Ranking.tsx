@@ -9,6 +9,7 @@ import { Avatar } from './bits';
 import { openProfile } from './ProfileCard';
 import { Art } from './Sock';
 
+import { ico } from '@/lib/icons';
 interface Row {
   /** solo viene si esa persona tiene el perfil abierto (o si eres tú) */
   uid: string | null;
@@ -72,13 +73,13 @@ export function Ranking() {
   return (
     <section className="panel ranking" style={{ marginTop: 16 }}>
       <div className="row between">
-        <h2 style={{ margin: 0 }}>{t('🏆 Ranking de la lavandería')}</h2>
+        <h2 style={{ margin: 0 }}>{ico(t('🏆 Ranking de la lavandería'))}</h2>
         {rows && <span className="muted" style={{ fontSize: '0.85rem' }}>{t('{n} en el ranking', { n: rows.length })}</span>}
       </div>
       <div className="chips rank-tabs" role="tablist">
         {METRICS.map((m) => (
           <button key={m.key} type="button" role="tab" aria-selected={metric === m.key} className={`chip ${metric === m.key ? 'on' : ''}`} onClick={() => setMetric(m.key)}>
-            {m.icon} {t(m.label)}
+            {ico(m.icon)} {t(m.label)}
           </button>
         ))}
       </div>
@@ -106,7 +107,7 @@ export function Ranking() {
               );
               return (
                 <li key={`${r.username}-${i}`} className={`rank-row ${r.me ? 'me' : ''} ${i < 3 ? `top top-${i + 1}` : ''}`}>
-                  <span className="rank-pos">{i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : i + 1}</span>
+                  <span className="rank-pos">{ico(i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : i + 1)}</span>
                   {r.uid ? (
                     <button
                       type="button"

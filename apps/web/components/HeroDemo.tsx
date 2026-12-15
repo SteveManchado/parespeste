@@ -9,6 +9,7 @@ import { PESTE_ID } from '@pp/engine';
 import { CardBack } from './bits';
 import { Art, Sock } from './Sock';
 import { useT } from '@/lib/i18n';
+import { Icon } from '@/lib/icons';
 
 const STEPS = [
   '👉 Te toca: róbale un calcetín a tu vecino',
@@ -100,7 +101,7 @@ export function HeroDemo({ socks }: { socks: { socks: string[]; peste: string } 
             <Sock kind={PESTE_ID} skin={socks.peste} />
           </div>
         </div>
-        {step === 2 && <span className="hd-sparkle">✨</span>}
+        {step === 2 && <span className="hd-sparkle"><Icon name="sparkles" /></span>}
         {step === 3 && (
           <div className="hd-fly">
             <Art name="fly-happy" />

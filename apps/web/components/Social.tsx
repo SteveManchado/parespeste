@@ -23,6 +23,7 @@ import {
   type Presence,
 } from '@/lib/social';
 import { Avatar } from './bits';
+import { Icon, ico } from '@/lib/icons';
 
 export const PRESENCE_LABEL: Record<Presence, string> = {
   online: 'Conectado',
@@ -105,7 +106,7 @@ function SocialToasts() {
             router.push(n.kind === 'dm' ? `/amigos?chat=${n.from}` : '/amigos');
           }}
         >
-          {n.kind === 'dm' ? '💬' : n.kind === 'request' ? '👋' : '🤝'}
+          {ico(n.kind === 'dm' ? '💬' : n.kind === 'request' ? '👋' : '🤝')}
           <span className="grow">
             <b>{name(n.from)}</b>{' '}
             {n.kind === 'dm' ? <span className="dm-preview">{n.text}</span> : n.kind === 'request' ? t('quiere ser tu amigo') : t('aceptó tu solicitud')}
@@ -155,7 +156,7 @@ export function DMPanel({ id, onClose }: { id: string; onClose: () => void }) {
         </button>
       </div>
       <div className="dm-list" ref={list}>
-        <p className="dm-note">🔒 {t('Los mensajes no se guardan: se borran al cerrar o recargar la página')}</p>
+        <p className="dm-note"><Icon name="lock" /> {t('Los mensajes no se guardan: se borran al cerrar o recargar la página')}</p>
         {msgs.map((m) =>
           m.system ? (
             <p key={m.id} className="dm-note warn">
@@ -205,7 +206,7 @@ export function InviteFriendsButton({ code }: { code: string }) {
   return (
     <>
       <button className="btn ghost small" onClick={() => setOpen(true)}>
-        👥 {t('Invitar amigos')}
+        <Icon name="friends" /> {t('Invitar amigos')}
         {onlineN > 0 && <span className="tag mint">{onlineN}</span>}
       </button>
       {open &&
@@ -215,7 +216,7 @@ export function InviteFriendsButton({ code }: { code: string }) {
               <button className="modal-x" onClick={() => setOpen(false)} aria-label={t('Cerrar')}>
                 ✕
               </button>
-              <h2>👥 {t('Invitar amigos')}</h2>
+              <h2><Icon name="friends" /> {t('Invitar amigos')}</h2>
               {!friends.length ? (
                 <p className="muted">
                   {t('Aún no tienes amigos agregados')} <Link href="/amigos">{t('Buscar amigos')}</Link>

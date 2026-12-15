@@ -9,6 +9,7 @@ import { MESAS } from '@/lib/artManifest';
 import { MAX_FAV_EMOTES, equip, favEmotes, myEmotes, owns, toggleFavEmote, useProfile } from '@/lib/profile';
 import { sfx } from '@/lib/sound';
 import { useT } from '@/lib/i18n';
+import { Icon } from '@/lib/icons';
 
 type Slot = keyof typeof DEFAULT_EQUIPPED;
 
@@ -82,7 +83,7 @@ export function Wardrobe({ onClose }: { onClose: () => void }) {
         <button type="button" className="modal-x" onClick={onClose} aria-label={t('Cerrar')}>
           ✕
         </button>
-        <h2 className="wardrobe-title">👕 {t('Armario')}</h2>
+        <h2 className="wardrobe-title"><Icon name="tryon" /> {t('Armario')}</h2>
         <p className="muted wardrobe-sub">{t('Cámbiate con lo que ya tienes. Se guarda al instante')}</p>
 
         <div className="stage wardrobe-stage" style={{ backgroundImage: `url(/art/mesas/${table}-sm.webp)` }}>
@@ -126,7 +127,7 @@ export function Wardrobe({ onClose }: { onClose: () => void }) {
 
         <section className="look-row">
           <div className="look-label">
-            ⭐ {t('Reacciones favoritas')}{' '}
+            <Icon name="star" /> {t('Reacciones favoritas')}{' '}
             <span className="muted">
               {favs.length}/{MAX_FAV_EMOTES}
             </span>

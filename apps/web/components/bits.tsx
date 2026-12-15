@@ -16,6 +16,7 @@ import { LANGS, useLang, useT, type Lang } from '@/lib/i18n';
 import { useAuth } from '@/lib/auth';
 import { incomingCount, unreadTotal, useSocial } from '@/lib/social';
 
+import { Icon, ico } from '@/lib/icons';
 export function Avatar({ emoji, frame = 'none', size = 48 }: { emoji: string; frame?: string; size?: number }) {
   const art = avatarArt(emoji);
   const framed = FRAME_ART.has(frame);
@@ -33,7 +34,7 @@ export function Avatar({ emoji, frame = 'none', size = 48 }: { emoji: string; fr
 export function AvatarInline({ emoji }: { emoji: string }) {
   const art = avatarArt(emoji);
   // eslint-disable-next-line @next/next/no-img-element
-  return art ? <img className="avatar-inline" src={`/art/avatars/${art}.webp`} alt="" draggable={false} /> : <>{emoji.startsWith('@') ? '🧦' : emoji}</>;
+  return art ? <img className="avatar-inline" src={`/art/avatars/${art}.webp`} alt="" draggable={false} /> : <>{ico(emoji.startsWith('@') ? '🧦' : emoji)}</>;
 }
 
 /** Reacción ilustrada (o el emoji si no tiene dibujo). */
@@ -124,8 +125,8 @@ export function ThemeToggle() {
       aria-label={t('Día / noche')}
       onClick={() => setSettings({ theme: document.documentElement.dataset.theme === 'night' ? 'day' : 'night' })}
     >
-      <span className="sun">☀️</span>
-      <span className="moon">🌙</span>
+      <span className="sun"><Icon name="day" /></span>
+      <span className="moon"><Icon name="night" /></span>
     </button>
   );
 }
@@ -153,11 +154,11 @@ export function RotateButton({ onFail }: { onFail?: (msg: string) => void }) {
   return (
     <>
       <button type="button" className="icon-btn rotate-btn" title={t('Girar pantalla')} aria-label={t('Girar pantalla')} onClick={rotate}>
-        🔄
+        <Icon name="rematch" />
       </button>
       {hint && (
         <div className="toasts" aria-live="polite">
-          <div className="toast">{msg}</div>
+          <div className="toast">{ico(msg)}</div>
         </div>
       )}
     </>
@@ -209,14 +210,14 @@ export function TopNav() {
             <Avatar emoji={avatarEmoji(profile)} frame={profile?.equipped.frame.split(':')[1]} size={32} />
             <span className="chip-name">{profile?.name ?? '…'}</span>
             <span className="tag butter">{t('Nv {n}', { n: lvl })}</span>
-            {auth.user && <span className="chip-cloud" title={t('Progreso guardado en tu cuenta')}>☁️</span>}
+            {auth.user && <span className="chip-cloud" title={t('Progreso guardado en tu cuenta')}><Icon name="pelusa" /></span>}
           </Link>
         </div>
       </header>
       <nav className="bottomnav">
         {NAV.map((n) => (
           <Link key={n.href} href={n.href} className={path === n.href ? 'on' : ''}>
-            <span>{n.icon}</span>
+            <span>{ico(n.icon)}</span>
             {t(n.label)}
             {badge(n.href)}
           </Link>
@@ -240,7 +241,7 @@ export function ConsentLink({ className }: { className?: string }) {
   if (!ADSENSE_CLIENT) return null;
   return (
     <button type="button" className={className ?? 'link-btn'} onClick={openConsent}>
-      {t('🍪 Privacidad y cookies')}
+      {ico(t('🍪 Privacidad y cookies'))}
     </button>
   );
 }

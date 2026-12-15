@@ -16,6 +16,7 @@ import { useSettings } from '@/lib/settings';
 import { hush, say, useSpeaking } from '@/lib/voice';
 import { sfx } from '@/lib/sound';
 
+import { Icon, ico } from '@/lib/icons';
 type C = { id: string; kind: string };
 let uid = 0;
 const cards = (...kinds: string[]): C[] => kinds.map((kind) => ({ id: `c${++uid}`, kind }));
@@ -254,7 +255,7 @@ export function Tutorial() {
             </button>
           ) : (
             <button className="icon-btn" title={t('Escuchar')} aria-label={t('Escuchar')} onClick={() => say(t(s.text), { urgent: true, force: true })}>
-              🔊
+              <Icon name="sound" />
             </button>
           )}
           <Link href="/" className="icon-btn" title={t('Salir del tutorial')} aria-label={t('Salir del tutorial')}>
@@ -267,7 +268,7 @@ export function Tutorial() {
 
         {s.rival !== undefined && (
           <div className="tuto-rival">
-            <span className="tag">🤖 Bot Pelusa</span>
+            <span className="tag"><Icon name="bot" /> Bot Pelusa</span>
             <div className="hand tuto-hand">
               {Array.from({ length: rival }, (_, i) => (
                 <CardBack key={i} className={phase === 'steal' ? 'selectable tuto-aim' : ''} onClick={steal} role="button" aria-label={t('Robar este calcetín')} />
@@ -311,7 +312,7 @@ export function Tutorial() {
                   ].join(' ')}
                 >
                   {fresh === c.id && <span className="card-tag aim-tag">{t('¡Nuevo!')}</span>}
-                  {offered === c.id && <span className="card-tag offer-tag">{t('🎣 Ofrecido')}</span>}
+                  {offered === c.id && <span className="card-tag offer-tag">{ico(t('🎣 Ofrecido'))}</span>}
                 </CardFace>
               ))}
             </div>
@@ -354,13 +355,13 @@ export function Tutorial() {
         {isLast ? (
           <div className="actions">
             <button className="btn big pulse" onClick={() => router.push(`/sala/${newRoomCode()}`)}>
-              {t('🤖 Jugar contra bots')}
+              {ico(t('🤖 Jugar contra bots'))}
             </button>
             <button className="btn ghost" onClick={() => enter(0)}>
               {t('↺ Repetir tutorial')}
             </button>
             <Link className="btn ghost" href="/reglas">
-              {t('📖 Reglas completas')}
+              {ico(t('📖 Reglas completas'))}
             </Link>
           </div>
         ) : (

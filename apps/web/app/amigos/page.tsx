@@ -12,6 +12,7 @@ import { askConfirm } from '@/components/Confirm';
 import { useProfile } from '@/lib/profile';
 import { getItem } from '@/lib/cosmetics';
 import { openProfile } from '@/components/ProfileCard';
+import { Icon, ico } from '@/lib/icons';
 import {
   acceptFriend,
   findPlayers,
@@ -117,7 +118,7 @@ function AmigosInner() {
     <>
       <TopNav />
       <main className="shell friends-page" style={{ maxWidth: 820 }}>
-        <h1 className="page-title">👥 {t('Amigos')}</h1>
+        <h1 className="page-title"><Icon name="friends" /> {t('Amigos')}</h1>
 
         {!auth.ready ? null : !me ? (
           <div className="panel center-text">
@@ -138,7 +139,7 @@ function AmigosInner() {
                   </div>
                 </div>
                 <button className="btn ghost small" onClick={copyTag}>
-                  {copied ? `✓ ${t('¡Copiado!')}` : `📋 ${t('Copiar')}`}
+                  {ico(copied ? `✓ ${t('¡Copiado!')}` : `📋 ${t('Copiar')}`)}
                 </button>
               </div>
               <label className="friend-search">
@@ -170,7 +171,7 @@ function AmigosInner() {
                         </button>
                       ) : (
                         <button className="btn mint small" disabled={busy === p.id} onClick={() => act(p.id, () => requestFriend(p.id))}>
-                          ➕ {t('Agregar')}
+                          <Icon name="plus" /> {t('Agregar')}
                         </button>
                       )}
                     </div>
@@ -202,7 +203,7 @@ function AmigosInner() {
 
             <div className="panel">
               <div className="row between">
-                <h2>🧦 {t('Tus amigos')}</h2>
+                <h2><Icon name="sock" /> {t('Tus amigos')}</h2>
                 <span className={`tag ${s.online ? 'mint' : 'coral'}`}>{s.online ? t('En línea') : t('Conectando…')}</span>
               </div>
               {!s.loaded ? (
@@ -222,10 +223,10 @@ function AmigosInner() {
                           <small className={`presence ${p}`}>{t(PRESENCE_LABEL[p])}</small>
                         </div>
                         <button className="btn ghost small" onClick={() => setChat(f.id)} aria-label={t('Mensajes con {name}', { name: f.username })} title={t('Mensaje')}>
-                          💬{unread > 0 && <span className="badge">{unread}</span>}
+                          <Icon name="chat" />{unread > 0 && <span className="badge">{unread}</span>}
                         </button>
                         <button className="btn mint small" disabled={p === 'offline'} onClick={() => playWith(f.id)} title={t('Crea una sala privada y le envía una invitación')}>
-                          🎮 <span className="hide-sm">{t('Jugar juntos')}</span>
+                          <Icon name="play" /> <span className="hide-sm">{t('Jugar juntos')}</span>
                         </button>
                         <button
                           className="btn ghost small"
@@ -250,7 +251,7 @@ function AmigosInner() {
 
             {outgoing.length > 0 && (
               <div className="panel">
-                <h2>📨 {t('Solicitudes enviadas')}</h2>
+                <h2><Icon name="invite" /> {t('Solicitudes enviadas')}</h2>
                 <div className="friend-list">
                   {outgoing.map((f) => (
                     <div key={f.id} className="friend-row clickable" onClick={(e) => showFriend(e, f)}>

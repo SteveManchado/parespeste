@@ -14,6 +14,7 @@ import { Sock } from '@/components/Sock';
 import { openProfile } from '@/components/ProfileCard';
 import { equippedKey, type Profile } from '@/lib/profile';
 
+import { Icon, ico } from '@/lib/icons';
 export default function Cuenta() {
   const p = useProfile();
   const t = useT();
@@ -23,7 +24,7 @@ export default function Cuenta() {
     <>
       <TopNav />
       <main className="shell" style={{ maxWidth: 820 }}>
-        <h1 className="page-title">{t('🧦 Tu perfil')}</h1>
+        <h1 className="page-title">{ico(t('🧦 Tu perfil'))}</h1>
         <div className="panel profile-card" style={{ display: 'grid', gap: 16 }}>
           <div className="row">
             <Avatar emoji={avatarEmoji(p)} frame={p.equipped.frame.split(':')[1]} size={84} />
@@ -34,7 +35,7 @@ export default function Cuenta() {
           </div>
           <div>
             <div className="row between">
-              <b>{t('⭐ Nivel {n}', { n: lvl.level })}</b>
+              <b>{ico(t('⭐ Nivel {n}', { n: lvl.level }))}</b>
               <span className="muted">{t('{n} XP para el siguiente nivel', { n: lvl.toNext })}</span>
             </div>
             <div className="xpbar">
@@ -50,7 +51,7 @@ export default function Cuenta() {
           </div>
           <div className="row">
             <Link href="/tienda" className="btn butter">
-              {t('🛍️ Cambiar avatar y estilos')}
+              {ico(t('🛍️ Cambiar avatar y estilos'))}
             </Link>
           </div>
         </div>
@@ -70,7 +71,7 @@ function PublicProfilePanel({ p, t }: { p: Profile; t: T }) {
   const bio = p.bio ?? '';
   return (
     <div className="panel public-profile" id="perfil" style={{ marginTop: 16 }}>
-      <h2>{t('🪪 Tu perfil público')}</h2>
+      <h2>{ico(t('🪪 Tu perfil público'))}</h2>
       <p className="muted" style={{ marginTop: 0 }}>
         {t('Es lo que ven los demás cuando tocan tu nombre en la mesa, en la sala o en sus amigos: tu ícono, marco, dorso, La Peste, nivel y estadísticas, más lo que pongas aquí')}
       </p>
@@ -134,7 +135,7 @@ function PublicProfilePanel({ p, t }: { p: Profile; t: T }) {
             })
           }
         >
-          👁️ {t('Ver cómo me ven')}
+          <Icon name="spectate" /> {t('Ver cómo me ven')}
         </button>
         {!auth.user && <small className="muted">{t('Inicia sesión para que los demás vean tu perfil y puedan agregarte')}</small>}
       </div>
@@ -183,7 +184,7 @@ function AccountPanel({ t }: { t: T }) {
   if (!authEnabled) {
     return (
       <div className="panel" style={{ marginTop: 16 }}>
-        <h2>{t('🔐 Cuenta')}</h2>
+        <h2>{ico(t('🔐 Cuenta'))}</h2>
         <p className="muted" style={{ marginTop: 0 }}>
           <Rich text={t('Ahora juegas como **invitado**: tu progreso se guarda en este navegador. Las cuentas llegan muy pronto')} />
         </p>
@@ -195,9 +196,9 @@ function AccountPanel({ t }: { t: T }) {
   if (auth.user) {
     return (
       <div className="panel" style={{ marginTop: 16 }}>
-        <h2>{t('🔐 Cuenta')}</h2>
+        <h2>{ico(t('🔐 Cuenta'))}</h2>
         <p style={{ marginTop: 0 }}>
-          <span className="tag mint">☁️ {t('Conectado')}</span> <b>{auth.user.email}</b>
+          <span className="tag mint"><Icon name="pelusa" /> {t('Conectado')}</span> <b>{auth.user.email}</b>
         </p>
         <p className="muted">{auth.syncing ? t('Sincronizando tu progreso…') : t('Tu nivel, pelusas y cosméticos se guardan en tu cuenta y te siguen a cualquier dispositivo')}</p>
         {resetMode && (
@@ -231,7 +232,7 @@ function AccountPanel({ t }: { t: T }) {
 
   return (
     <div className="panel" id="cuenta-acceso" style={{ marginTop: 16, scrollMarginTop: 80 }}>
-      <h2>{t('🔐 Guarda tu progreso')}</h2>
+      <h2>{ico(t('🔐 Guarda tu progreso'))}</h2>
       <p className="muted" style={{ marginTop: 0 }}>
         {t('Crea tu cuenta gratis para guardar tu nivel, pelusas y cosméticos en la nube y usarlos en todos tus dispositivos. Tu progreso de invitado se pasa a la cuenta')}
       </p>

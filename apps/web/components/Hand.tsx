@@ -5,6 +5,7 @@ import type { Card, FreePos } from '@pp/engine';
 import { CardBack, CardFace } from './bits';
 import { useT } from '@/lib/i18n';
 
+import { ico } from '@/lib/icons';
 interface Props {
   cards: Card[];
   /** estilo de respaldo para La Peste si el servidor no manda el de la carta */
@@ -270,7 +271,7 @@ export function Hand({ cards, skin, back, selected, fresh, shaking, targetIndex,
       onPointerCancel={endDrag}
       aria-label={t('Tu cesto')}
     >
-      {free && order.length > 0 && <span className="free-hint">{t('✋ Arrastra tus calcetines a donde quieras')}</span>}
+      {free && order.length > 0 && <span className="free-hint">{ico(t('✋ Arrastra tus calcetines a donde quieras'))}</span>}
       {order.map((c, i) => {
         const isDrag = dragPos?.id === c.id;
         const hidden = cover && peek !== c.id && !selected.includes(c.id);
@@ -297,9 +298,9 @@ export function Hand({ cards, skin, back, selected, fresh, shaking, targetIndex,
         if (isDrag) style.transform = `translate(${dragPos!.dx}px, ${dragPos!.dy}px) scale(1.08) rotate(${Math.max(-8, Math.min(8, dragPos!.dx / 12))}deg)`;
         const tag =
           targetIndex === i ? (
-            <span className="card-tag aim-tag">{targetLabel ?? '🎯'}</span>
+            <span className="card-tag aim-tag">{ico(targetLabel ?? '🎯')}</span>
           ) : offerIndex === i ? (
-            <span className="card-tag offer-tag">{t('🎣 Ofrecido')}</span>
+            <span className="card-tag offer-tag">{ico(t('🎣 Ofrecido'))}</span>
           ) : null;
         const common = {
           className: cls,

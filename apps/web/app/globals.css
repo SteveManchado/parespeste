@@ -7706,3 +7706,17 @@ body:has(.react-pop) .chat-pops {
     max-width: none;
   }
 }
+
+/* ---------- iconos ilustrados (lib/icons.tsx) ----------
+   Sustituyen a los emojis del sistema y crecen con el texto que los rodea */
+.ico {
+  display: inline-block;
+  height: 1.3em;
+  width: 1.3em;
+  object-fit: contain;
+  vertical-align: -0.3em;
+  flex: none;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-drag: none;
+}

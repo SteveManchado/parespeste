@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom';
 import { sendBugReport, trace } from '@/lib/bugReport';
 import { useT } from '@/lib/i18n';
 
+import { Icon, ico } from '@/lib/icons';
 // una sola ventana a la vez, se abre desde cualquier sitio
 let open = false;
 const listeners = new Set<() => void>();
@@ -24,7 +25,7 @@ export function BugReportButton({ className = 'linkish' }: { className?: string 
   const t = useT();
   return (
     <button type="button" className={className} onClick={openBugReport}>
-      {t('🐞 Reportar un fallo')}
+      {ico(t('🐞 Reportar un fallo'))}
     </button>
   );
 }
@@ -59,7 +60,7 @@ function BugReportModal({ onClose }: { onClose: () => void }) {
       <div className="panel modal bug-modal" role="dialog" aria-modal="true" aria-label={t('Reportar un fallo')} onClick={(e) => e.stopPropagation()}>
         {state === 'sent' ? (
           <>
-            <div className="bug-em">🧺</div>
+            <div className="bug-em"><Icon name="basket" /></div>
             <h2>{t('¡Gracias! Lo revisaremos')}</h2>
             <p className="muted">{t('Tu reporte llegó. Con él podemos ver qué pasó y arreglarlo')}</p>
             <div className="actions">
@@ -75,7 +76,7 @@ function BugReportModal({ onClose }: { onClose: () => void }) {
               void submit();
             }}
           >
-            <h2 style={{ marginTop: 0 }}>{t('🐞 Reportar un fallo')}</h2>
+            <h2 style={{ marginTop: 0 }}>{ico(t('🐞 Reportar un fallo'))}</h2>
             <p className="muted" style={{ marginTop: 0 }}>
               {t('Cuéntanos qué pasó. Junto a tu mensaje enviamos datos técnicos de la partida y de tu dispositivo para encontrar el fallo')}
             </p>
@@ -89,7 +90,7 @@ function BugReportModal({ onClose }: { onClose: () => void }) {
             />
             {state === 'failed' && (
               <div className="hint alert">
-                <span className="em">⚠️</span>
+                <span className="em"><Icon name="warning" /></span>
                 {t('No se pudo enviar. Revisa tu conexión e inténtalo otra vez')}
               </div>
             )}

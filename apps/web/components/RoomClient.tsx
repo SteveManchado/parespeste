@@ -43,6 +43,7 @@ import { BacksLayout, LAYOUT_INFO } from './BacksLayout';
 import { JoinModal } from './JoinModal';
 import { Art, Sock, sockName } from './Sock';
 
+import { Icon, ico } from '@/lib/icons';
 type Send = (m: ClientMsg) => void;
 interface Toast {
   id: number;
@@ -385,12 +386,12 @@ export function RoomClient({ code }: { code: string }) {
     return (
       <div className="table" data-table={equippedKey(profile, 'table')}>
         <div className="panel modal center" style={{ margin: 'auto', maxWidth: 420 }}>
-          <div style={{ fontSize: '2.6rem' }}>🚪</div>
+          <div style={{ fontSize: '2.6rem' }}><Icon name="leave" /></div>
           <h2>{t('El anfitrión te sacó de la sala')}</h2>
           <p className="muted">{t('Ya no puedes volver a esta sala, pero puedes jugar en otra')}</p>
           <div className="actions" style={{ justifyContent: 'center' }}>
             <button className="btn" onClick={() => router.push('/')}>
-              {t('🎮 Ir a jugar')}
+              {ico(t('🎮 Ir a jugar'))}
             </button>
           </div>
         </div>
@@ -402,7 +403,7 @@ export function RoomClient({ code }: { code: string }) {
     return (
       <div className="table" data-table={equippedKey(profile, 'table')}>
         <div className="panel modal center" style={{ margin: 'auto', maxWidth: 420 }}>
-          <div style={{ fontSize: '2.6rem' }}>📱</div>
+          <div style={{ fontSize: '2.6rem' }}><Icon name="rotate" /></div>
           <h2>{t('Entraste desde otro dispositivo')}</h2>
           <p className="muted">{t('Tu cuenta solo puede ocupar un lugar en la sala, así que ahora juegas desde el otro dispositivo')}</p>
           <div className="actions" style={{ justifyContent: 'center' }}>
@@ -488,7 +489,7 @@ export function RoomClient({ code }: { code: string }) {
       <div className="toasts" aria-live="polite">
         {toasts.map((t) => (
           <div key={t.id} className={`toast ${t.kind ?? ''}`}>
-            {t.text}
+            {ico(t.text)}
           </div>
         ))}
       </div>
@@ -591,7 +592,7 @@ function TopBar({
       </Link>
       <span className="code">#{view.code}</span>
       <button className="btn ghost small invite-btn" onClick={share} aria-label={t('🔗 Invitar')}>
-        {copied ? '✓' : '🔗'}
+        {ico(copied ? '✓' : '🔗')}
         <span className="hide-sm">{copied ? ` ${t('¡Copiado!')}` : ` ${t('Invitar')}`}</span>
       </button>
       {view.round > 0 && <span className="tag hide-sm">{t('Ronda {n}', { n: view.round })}</span>}
@@ -609,10 +610,10 @@ function TopBar({
       <VoiceToggle />
       <RotateButton onFail={onRotateFail} />
       <Link href="/reglas" target="_blank" className="icon-btn" title={t('Reglas')}>
-        📖
+        <Icon name="rules" />
       </Link>
       <button className="icon-btn" title={t('Salir de la sala')} aria-label={t('Salir de la sala')} onClick={onLeave}>
-        🚪
+        <Icon name="leave" />
       </button>
     </div>
   );
@@ -649,12 +650,12 @@ function Timer({ deadline, frozenAt, serverNow, mine }: { deadline: number | nul
   }, []);
   if (!deadline) return null;
   const left = Math.max(0, Math.ceil((deadline - (frozenAt ?? serverNow())) / 1000));
-  if (frozenAt !== null) return <span className="timer paused">⏸ {left}s</span>;
+  if (frozenAt !== null) return <span className="timer paused"><Icon name="pause" /> {left}s</span>;
   if (mine && left <= 5 && left > 0 && left !== lastSec.current) {
     lastSec.current = left;
     sfx.tick();
   }
-  return <span className={`timer ${left <= 5 ? 'low' : ''}`}>⏱ {left}s</span>;
+  return <span className={`timer ${left <= 5 ? 'low' : ''}`}><Icon name="timer" /> {left}s</span>;
 }
 
 // ======================================================================
@@ -696,7 +697,7 @@ function LobbyView({
         <div className="lobby-grid">
           <div className="panel">
             <div className="row between">
-              <h2>{t('🧺 Jugadores')}</h2>
+              <h2>{ico(t('🧺 Jugadores'))}</h2>
               <span className="row" style={{ gap: 6 }}>
                 <InviteFriendsButton code={view.code} />
                 <span className="tag mint">
@@ -706,11 +707,11 @@ function LobbyView({
             </div>
             {view.players.length > 2 && (
               <p className="muted small" style={{ margin: '0 0 6px' }}>
-                {s.randomSeats
+                {ico(s.randomSeats
                   ? t('🎲 Los asientos se sortean en cada ronda')
                   : isHost
                     ? t('🪑 Así se sientan en la mesa: muévelos con las flechas')
-                    : t('🪑 Así se sientan en la mesa, uno al lado del otro')}
+                    : t('🪑 Así se sientan en la mesa, uno al lado del otro'))}
               </p>
             )}
             <div className="player-list">
@@ -728,22 +729,22 @@ function LobbyView({
                     <div className="grow">
                       {p.name} {p.id === view.you && <span className="muted">{t('(tú)')}</span>}
                       <div className="row" style={{ gap: 4 }}>
-                        {p.id === view.hostId && <span className="tag butter">{t('👑 Anfitrión')}</span>}
-                        {p.bot && <span className="tag">{t('🤖 Bot')}</span>}
+                        {p.id === view.hostId && <span className="tag butter">{ico(t('👑 Anfitrión'))}</span>}
+                        {p.bot && <span className="tag">{ico(t('🤖 Bot'))}</span>}
                         {!p.connected && !p.bot && <span className="tag coral">{t('desconectado')}</span>}
                         {p.id !== view.hostId && !p.bot && (
-                          <span className={`tag ${p.lobbyReady ? 'mint' : ''}`}>{p.lobbyReady ? t('✓ Listo') : t('⏳ Esperando')}</span>
+                          <span className={`tag ${p.lobbyReady ? 'mint' : ''}`}>{ico(p.lobbyReady ? t('✓ Listo') : t('⏳ Esperando'))}</span>
                         )}
                         {view.phase === 'over' && p.place && <span className="tag mint">#{p.place}</span>}
                       </div>
                       <div className="player-stats" title={t('En esta sala: rondas jugadas y veces que se quedó con La Peste')}>
-                        <span>🎮 {t('{n} jugadas', { n: p.games })}</span>
+                        <span><Icon name="play" /> {t('{n} jugadas', { n: p.games })}</span>
                         <span>🪰 {t('{n} perdidas', { n: p.losses })}</span>
                       </div>
                     </div>
                     {p.id === view.you && (
                       <button className="btn ghost small" onClick={onEditMe} title={t('Cambiar ícono y cosméticos')} aria-label={t('Cambiar ícono y cosméticos')}>
-                        ✏️
+                        <Icon name="edit" />
                       </button>
                     )}
                     {isHost && !s.randomSeats && view.players.length > 2 && (
@@ -779,7 +780,7 @@ function LobbyView({
                         title={t('Hacerlo anfitrión')}
                         aria-label={t('Hacerlo anfitrión')}
                       >
-                        👑
+                        <Icon name="crown" />
                       </button>
                     )}
                     {isHost && p.id !== view.you && (
@@ -822,24 +823,24 @@ function LobbyView({
               {isHost ? (
                 <>
                   <button className="btn ghost" onClick={() => send({ t: 'addBot', cosmetics: randomBotCosmetics() })} disabled={n >= s.maxPlayers}>
-                    {t('🤖 Añadir bot')}
+                    {ico(t('🤖 Añadir bot'))}
                   </button>
                   <button className={`btn big ${canStart ? 'pulse' : ''}`} onClick={() => send({ t: 'start' })} disabled={!canStart}>
-                    {view.phase === 'over' ? t('🔁 Otra ronda') : t('▶ Empezar')}
+                    {ico(view.phase === 'over' ? t('🔁 Otra ronda') : t('▶ Empezar'))}
                   </button>
                 </>
               ) : iWatch ? (
                 <>
                   <p className="muted center" style={{ margin: 0 }}>{t('Estás de espectador')}</p>
                   <button className="btn" onClick={() => send({ t: 'sit' })}>
-                    {t('🎮 Quiero jugar')}
+                    {ico(t('🎮 Quiero jugar'))}
                   </button>
                 </>
               ) : view.spectator ? (
                 <p className="muted center">{t('Entrarás a jugar en la siguiente ronda')}</p>
               ) : (
                 <button className={`btn big ${meReady ? 'ghost' : 'pulse'}`} onClick={() => send({ t: 'lobbyReady', on: !meReady })}>
-                  {meReady ? t('✋ Ya no estoy listo') : t('✓ ¡Estoy listo!')}
+                  {ico(meReady ? t('✋ Ya no estoy listo') : t('✓ ¡Estoy listo!'))}
                 </button>
               )}
             </div>
@@ -860,7 +861,7 @@ function LobbyView({
           </div>
 
           <div className="panel">
-            <h2>{t('⚙️ Ajustes de la sala')}</h2>
+            <h2>{ico(t('⚙️ Ajustes de la sala'))}</h2>
             {!isHost && <p className="muted" style={{ marginTop: 0 }}>{t('Solo el anfitrión puede cambiarlos')}</p>}
             <div className="setting-row">
               <label>
@@ -920,8 +921,8 @@ function LobbyView({
             </div>
             <div className="setting-row">
               <label>
-                {t('📻 Radio')}
-                <small>{s.radio ? t('Mantén pulsado 🎙️ para mandar un mensaje de voz') : t('Sin mensajes de voz')}</small>
+                {ico(t('📻 Radio'))}
+                <small>{ico(s.radio ? t('Mantén pulsado 🎙️ para mandar un mensaje de voz') : t('Sin mensajes de voz'))}</small>
               </label>
               <Switch label={t('📻 Radio')} on={!!s.radio} onChange={(v) => isHost && send({ t: 'settings', patch: { radio: v } })} />
             </div>
@@ -1079,7 +1080,7 @@ function GameView({
         <div className="center-zone">
           {prep ? (
             <div className="status-big">
-              {t('🔎 ¡Todos buscan sus pares!')}
+              {ico(t('🔎 ¡Todos buscan sus pares!'))}
               <div className="muted" style={{ fontSize: '0.9rem', fontFamily: 'var(--font-body)' }}>
                 {t('Listos: {a}/{b}', { a: view.players.filter((p) => p.ready).length, b: view.players.length })}
               </div>
@@ -1112,11 +1113,11 @@ function GameView({
               />
               </div>
               <p className="muted" style={{ margin: 0, fontSize: '0.82rem', textAlign: 'center' }}>
-                {isRobber
+                {ico(isRobber
                   ? `${t('{name} los puso así: {shape}', { name: victim.name, shape: t(LAYOUT_INFO[victim.layout].label).toLowerCase() })}${victim.offer !== null ? ` · ${t('Te ofrece uno 🎣… ¿será una trampa?')}` : ''} · ${t('En el celular: toca para apuntar y otra vez para robar')}`
                   : isVictim
                     ? `${t('Así te ve {name}: {shape}', { name: robber?.name, shape: t(LAYOUT_INFO[victim.layout].label).toLowerCase() })}${victim.offer !== null ? ` ${t('Tienes uno ofrecido 🎣')}` : ''}`
-                    : t('{name} los muestra así: {shape}', { name: victim.name, shape: t(LAYOUT_INFO[victim.layout].label).toLowerCase() })}
+                    : t('{name} los muestra así: {shape}', { name: victim.name, shape: t(LAYOUT_INFO[victim.layout].label).toLowerCase() }))}
               </p>
             </>
           )}
@@ -1130,7 +1131,7 @@ function GameView({
             >
               <span className="n">{view.pileCount}</span>
               <Art name="washer" className="washer-art" />
-              {view.pileCount === 0 && <span className="empty-puff">💨</span>}
+              {view.pileCount === 0 && <span className="empty-puff"><Icon name="stink" /></span>}
               <span className="lbl">{t('Lavadora')}</span>
             </button>
             <div className="drawer" title={t('Últimos pares guardados')}>
@@ -1334,7 +1335,7 @@ export function MyZone({
         {!view.spectator && me && (
           <div className="my-area">
             <div className={`hint ${hint.tone ?? ''}`}>
-              <span className="em">{hint.em}</span>
+              <span className="em">{ico(hint.em)}</span>
               <span>{hint.text}</span>
             </div>
             {hidden ? (
@@ -1387,12 +1388,12 @@ export function MyZone({
               )}
               {me.count > 0 && (
                 <button className="btn ghost small" onClick={() => setPeek(true)} title={t('Mira tus calcetines como los verá quien te robe')}>
-                  {t('👁️ Cómo me ven')}
+                  {ico(t('👁️ Cómo me ven'))}
                 </button>
               )}
               {me.count > 1 && me.layout !== 'libre' && (
                 <button className="btn ghost small" onClick={() => send({ t: 'shuffle' })} title={t('Barajar tu cesto')}>
-                  {t('🔀 Barajar')}
+                  {ico(t('🔀 Barajar'))}
                 </button>
               )}
               {me.count > 1 && (
@@ -1420,7 +1421,7 @@ export function MyZone({
               )}
               {view.settings.warnings > 0 && (
                 <span className="tag butter warn-pill" title={t('Avisos que te quedan esta partida')}>
-                  {t('🔔 Avisos: {n}', { n: view.warningsLeft })}
+                  {ico(t('🔔 Avisos: {n}', { n: view.warningsLeft }))}
                 </span>
               )}
               {!prep && !hidden && hasPair(view.hand) && !isRobber && (
@@ -1436,13 +1437,13 @@ export function MyZone({
         {view.spectator && (
           <div className="my-area">
             <div className="hint">
-              <span className="em">{hint.em}</span>
+              <span className="em">{ico(hint.em)}</span>
               <span>{hint.text}</span>
             </div>
             {iWatch && (
               <div className="actions">
                 <button className="btn small" onClick={() => send({ t: 'sit' })}>
-                  {t('🎮 Quiero jugar')}
+                  {ico(t('🎮 Quiero jugar'))}
                 </button>
               </div>
             )}
@@ -1512,7 +1513,7 @@ function Seat({
       onClick={() => showProfile(p)}
       onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), showProfile(p))}
     >
-      {view.phase === 'turn' && isR && <span className="role">{t('🫳 Roba')}</span>}
+      {view.phase === 'turn' && isR && <span className="role">{ico(t('🫳 Roba'))}</span>}
       {view.phase === 'turn' && isV && <span className="role">{t('😬 Le roban')}</span>}
       {view.phase === 'prep' && p.ready && <span className="role">{t('✓ Listo')}</span>}
       <Avatar emoji={p.avatar} frame={p.cosmetics.frame} size={44} />
@@ -1532,9 +1533,9 @@ function Seat({
             ))}
           </div>
           <span className="count" title={t('{n} 🧦 · {p} pares', { n: p.count, p: p.pairs })}>
-            <span className="count-long">{t('{n} 🧦 · {p} pares', { n: p.count, p: p.pairs })}</span>
+            <span className="count-long">{ico(t('{n} 🧦 · {p} pares', { n: p.count, p: p.pairs }))}</span>
             <span className="count-short">
-              {p.count}🧦 · {p.pairs}✓
+              {p.count}<Icon name="sock" /> · {p.pairs}✓
             </span>
           </span>
         </>
@@ -1570,7 +1571,7 @@ function HandPreview({ me, send, onClose }: { me: PublicPlayer; send: Send; onCl
         <button type="button" className="modal-x" onClick={onClose} aria-label={t('Cerrar')}>
           ✕
         </button>
-        <h2 className="hand-preview-title">👁️ {t('Así te ven los demás')}</h2>
+        <h2 className="hand-preview-title"><Icon name="spectate" /> {t('Así te ven los demás')}</h2>
         <p className="muted hand-preview-sub">
           {t('Esto ve quien te roba: tus {n} calcetines boca abajo, en forma de {shape}', { n: me.count, shape: t(LAYOUT_INFO[me.layout].label).toLowerCase() })}
         </p>
@@ -1581,7 +1582,7 @@ function HandPreview({ me, send, onClose }: { me: PublicPlayer; send: Send; onCl
         <div className="actions">
           {me.count > 1 && me.layout !== 'libre' && (
             <button type="button" className="btn ghost small" onClick={() => send({ t: 'shuffle' })}>
-              {t('🔀 Barajar')}
+              {ico(t('🔀 Barajar'))}
             </button>
           )}
           <button type="button" className="btn" onClick={onClose}>
@@ -1610,12 +1611,12 @@ function LayoutPicker({ me, hot, send }: { me: PublicPlayer; hot: boolean; send:
           }}
           title={l === 'desorden' ? t('Tócalo otra vez para revolver') : l === 'libre' ? t('Colócalos tú mismo arrastrándolos en tu zona') : undefined}
         >
-          {LAYOUT_INFO[l].icon} {t(LAYOUT_INFO[l].label)}
+          {ico(LAYOUT_INFO[l].icon)} {t(LAYOUT_INFO[l].label)}
         </button>
       ))}
       {me.offer !== null && (
         <button type="button" onClick={() => send({ t: 'offer', index: null })}>
-          {t('✋ Dejar de ofrecer')}
+          {ico(t('✋ Dejar de ofrecer'))}
         </button>
       )}
     </div>
@@ -1775,7 +1776,7 @@ function RadioDock({
             <i />
             <i />
           </span>
-          📻 {who.avatar} <b>{who.name}</b>
+          <Icon name="narrator" /> {who.avatar} <b>{who.name}</b>
         </div>
       )}
       <div className={`radio-dock ${withChat ? '' : 'solo'}`}>
@@ -1787,7 +1788,7 @@ function RadioDock({
           aria-label={deaf ? t('Escuchar la radio') : t('Silenciar la radio')}
           aria-pressed={deaf}
         >
-          {deaf ? '🔇' : '📻'}
+          {ico(deaf ? '🔇' : '📻')}
         </button>
         {canTalk && (
           <button
@@ -1864,10 +1865,10 @@ function Chat({ chat, send, view, autoFocus = false }: { chat: ChatMsg[]; send: 
     <div className="panel chat">
       <div className="tabs">
         <button className={tab === 'chat' ? 'on' : ''} onClick={() => setTab('chat')}>
-          {t('💬 Chat')}
+          {ico(t('💬 Chat'))}
         </button>
         <button className={tab === 'log' ? 'on' : ''} onClick={() => setTab('log')}>
-          {t('📜 Jugadas')}
+          {ico(t('📜 Jugadas'))}
         </button>
         {prefs && (
           <button
@@ -1877,17 +1878,17 @@ function Chat({ chat, send, view, autoFocus = false }: { chat: ChatMsg[]; send: 
             title={prefs.chatMuted ? t('Volver a ver los mensajes de los demás') : t('Silenciar todo el chat (solo para ti)')}
             onClick={() => prefs.setChatMuted(!prefs.chatMuted)}
           >
-            {prefs.chatMuted ? '🔇' : '🔔'}
+            {ico(prefs.chatMuted ? '🔇' : '🔔')}
           </button>
         )}
       </div>
-      {prefs?.chatMuted && tab === 'chat' && <p className="chat-muted-note">{t('🔇 Chat silenciado: solo ves tus mensajes y los avisos')}</p>}
+      {prefs?.chatMuted && tab === 'chat' && <p className="chat-muted-note">{ico(t('🔇 Chat silenciado: solo ves tus mensajes y los avisos'))}</p>}
       <div className="msgs" ref={box}>
         {tab === 'chat'
           ? chat.map((m) => (
               <div key={m.id} className={`msg ${m.system ? 'sys' : ''}`}>
                 {m.system ? (
-                  <>🧺 {trServer(t, m.text)}</>
+                  <><Icon name="basket" /> {trServer(t, m.text)}</>
                 ) : (
                   <>
                     <b>
@@ -1902,7 +1903,7 @@ function Chat({ chat, send, view, autoFocus = false }: { chat: ChatMsg[]; send: 
               const line = eventText(e, name, t);
               return line ? (
                 <div key={e.seq} className="msg sys">
-                  {line}
+                  {ico(line)}
                 </div>
               ) : null;
             })}
@@ -2000,7 +2001,7 @@ function DiceOverlay({ ev, view, onDone }: { ev: Extract<GameEvent, { type: 'dic
   return (
     <div className="modal-backdrop dice-backdrop">
       <div className="panel modal center dice-modal">
-        <h2>{ev.purpose === 'start' ? t('🎲 Empate: ¿quién empieza?') : t('🎲 ¿A cuál vecino se le roba?')}</h2>
+        <h2>{ico(ev.purpose === 'start' ? t('🎲 Empate: ¿quién empieza?') : t('🎲 ¿A cuál vecino se le roba?'))}</h2>
         <p className="muted" style={{ margin: 0 }}>
           {ev.purpose === 'start'
             ? t('Empieza quien tiene menos calcetines. Hay empate, así que deciden los dados')
@@ -2060,7 +2061,7 @@ function Results({ view, reward, send, onClose }: { view: PublicView; reward: Re
         <div className="podium">
           {sorted.map((p) => (
             <div key={p.id} className={`podium-row ${p.id === view.loserId ? 'loser' : ''}`}>
-              <span className="pos">{p.id === view.loserId ? '🪰' : p.place === 1 ? '🥇' : p.place === 2 ? '🥈' : p.place === 3 ? '🥉' : `#${p.place ?? '–'}`}</span>
+              <span className="pos">{ico(p.id === view.loserId ? '🪰' : p.place === 1 ? '🥇' : p.place === 2 ? '🥈' : p.place === 3 ? '🥉' : `#${p.place ?? '–'}`)}</span>
               <Avatar emoji={p.avatar} frame={p.cosmetics.frame} size={36} />
               <b style={{ flex: 1 }}>
                 {p.name}
@@ -2072,7 +2073,7 @@ function Results({ view, reward, send, onClose }: { view: PublicView; reward: Re
         </div>
         {reward && (
           <div className="row" style={{ justifyContent: 'center', marginBottom: 10 }}>
-            <span className="currency">{t('+{n} ☁️ pelusas', { n: reward.pelusas })}</span>
+            <span className="currency">{ico(t('+{n} ☁️ pelusas', { n: reward.pelusas }))}</span>
             {reward.botsOnly ? (
               <span className="muted small">{t('Contra bots: no cuenta para el ranking ni las estadísticas')}</span>
             ) : (
@@ -2084,7 +2085,7 @@ function Results({ view, reward, send, onClose }: { view: PublicView; reward: Re
         <div className="actions">
           {isHost && (
             <button className="btn big" onClick={() => send({ t: 'start' })}>
-              {t('🔁 Otra ronda')}
+              {ico(t('🔁 Otra ronda'))}
             </button>
           )}
           {!isHost && !view.spectator && (
@@ -2099,7 +2100,7 @@ function Results({ view, reward, send, onClose }: { view: PublicView; reward: Re
             {isHost ? t('Cambiar ajustes') : t('Cerrar')}
           </button>
           <Link href="/tienda" className="btn butter">
-            {t('🛍️ Tienda')}
+            {ico(t('🛍️ Tienda'))}
           </Link>
         </div>
         {!isHost && <p className="muted center">{t('Cuando todos estén listos, el anfitrión empieza la siguiente ronda')}</p>}
@@ -2178,7 +2179,7 @@ function ChatDock({ chat, send, view, paused = false }: { chat: ChatMsg[]; send:
           {pops.map((m) => (
             <button key={m.id} type="button" className={`chat-pop ${m.system ? 'sys' : ''}`} onClick={() => setOpen(true)}>
               {m.system ? (
-                <span>🧺 {trServer(t, m.text)}</span>
+                <span><Icon name="basket" /> {trServer(t, m.text)}</span>
               ) : (
                 <>
                   <AvatarInline emoji={m.avatar} />
@@ -2197,7 +2198,7 @@ function ChatDock({ chat, send, view, paused = false }: { chat: ChatMsg[]; send:
         aria-label={unread ? t('Chat: {n} mensajes sin leer', { n: unread }) : t('Chat')}
         onClick={() => setOpen(true)}
       >
-        💬
+        <Icon name="chat" />
         {unread > 0 && <span className="fab-badge">{unread > 9 ? '9+' : unread}</span>}
       </button>
       {open && (
@@ -2289,7 +2290,7 @@ function BlindHand({
           {targetIndex === i ? (
             <span className="card-tag aim-tag">{targetLabel}</span>
           ) : offerIndex === i ? (
-            <span className="card-tag offer-tag">{t('🎣 Ofrecido')}</span>
+            <span className="card-tag offer-tag">{ico(t('🎣 Ofrecido'))}</span>
           ) : null}
         </CardBack>
       ))}
@@ -2308,7 +2309,7 @@ function PauseButton({ me, send }: { me: PublicPlayer; send: Send }) {
       onClick={() => send({ t: 'pause' })}
       title={can ? t('Detiene el juego para todos. Te quedan {n} pausas y {time}', { n: me.pausesLeft, time: mmss(secs) }) : t('Ya no te quedan pausas')}
     >
-      ⏸️<span className="hide-sm"> {t('Pausa')}</span>{' '}
+      <Icon name="pause" /><span className="hide-sm"> {t('Pausa')}</span>{' '}
       <small>
         {mmss(secs)}
         <span className="hide-sm">
@@ -2332,7 +2333,7 @@ function PauseOverlay({ view, send, serverNow, chat }: { view: PublicView; send:
   return (
     <div className="pause-backdrop">
       <div className="panel modal center pause-modal">
-        <div className="pause-icon">⏸️</div>
+        <div className="pause-icon"><Icon name="pause" /></div>
         <h2 style={{ margin: 0 }}>{mine ? t('Pausaste el juego') : t('{name} pausó el juego', { name: who?.name ?? t('Alguien') })}</h2>
         <div className="pause-clock">{mmss(left)}</div>
         <p className="muted" style={{ margin: 0 }}>

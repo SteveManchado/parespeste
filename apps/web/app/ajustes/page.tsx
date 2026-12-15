@@ -8,6 +8,7 @@ import { useProfile } from '@/lib/profile';
 import { setStreamMode, useStreamFlag } from '@/lib/streamHand';
 import { hush, say } from '@/lib/voice';
 
+import { ico } from '@/lib/icons';
 export default function Ajustes() {
   const s = useSettings();
   const t = useT();
@@ -29,7 +30,7 @@ export default function Ajustes() {
     <>
       <TopNav />
       <main className="shell" style={{ maxWidth: 720 }}>
-        <h1 className="page-title">{t('⚙️ Ajustes')}</h1>
+        <h1 className="page-title">{ico(t('⚙️ Ajustes'))}</h1>
         <div className="panel">
           <div className="setting-row">
             <label>

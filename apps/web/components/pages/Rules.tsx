@@ -5,6 +5,7 @@ import { dealPlan } from '@pp/engine';
 import { AdSlot } from '@/components/bits';
 import { Rich, useT } from '@/lib/i18n';
 
+import { ico } from '@/lib/icons';
 const B = ({ k }: { k: string }) => {
   const t = useT();
   return <Rich text={t(k)} />;
@@ -21,7 +22,7 @@ export function Rules() {
   return (
     <>
       <article className="prose panel">
-        <h1 className="page-title">{t('📖 Cómo jugar a ParesPeste')}</h1>
+        <h1 className="page-title">{ico(t('📖 Cómo jugar a ParesPeste'))}</h1>
         <p>
           <B k="Un juego de cartas para 2 a 8 personas. Todos los calcetines vienen en pares, menos **La Peste** 🪰: esa nunca se puede guardar" />
         </p>
@@ -114,7 +115,7 @@ export function Rules() {
 
         <p>
           <Link href="/" className="btn">
-            {t('🎮 ¡A jugar!')}
+            {ico(t('🎮 ¡A jugar!'))}
           </Link>
         </p>
       </article>

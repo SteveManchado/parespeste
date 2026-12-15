@@ -33,6 +33,7 @@ import { openCheckout } from '@/lib/paddle';
 import { paymentsOn, priceFor } from '@/lib/payments';
 import { Wardrobe } from '@/components/Wardrobe';
 
+import { Icon, ico } from '@/lib/icons';
 const CATS: Category[] = ['avatar', 'back', 'frame', 'peste', 'fondo', 'table', 'emotes'];
 type Own = 'all' | 'mine' | 'afford' | 'locked';
 type Sort = 'set' | 'cheap' | 'pricey' | 'name' | 'new';
@@ -94,10 +95,10 @@ function PriceChip({ item, have, on, profile, t }: { item: Item; have: boolean; 
   const p = item.price;
   if (p.type === 'pelusas') {
     const short = (profile?.pelusas ?? 0) < p.amount;
-    return <span className={`price-chip pel ${short ? 'short' : ''}`}>☁️ {p.amount}</span>;
+    return <span className={`price-chip pel ${short ? 'short' : ''}`}><Icon name="pelusa" /> {p.amount}</span>;
   }
-  if (p.type === 'level') return <span className="price-chip lock">🔒 {t('Nivel {n}', { n: p.level })}</span>;
-  return <span className="price-chip prem">💎 {t('Premium')}</span>;
+  if (p.type === 'level') return <span className="price-chip lock"><Icon name="lock" /> {t('Nivel {n}', { n: p.level })}</span>;
+  return <span className="price-chip prem"><Icon name="premium" /> {t('Premium')}</span>;
 }
 
 export function Tienda() {
@@ -279,7 +280,7 @@ export function Tienda() {
         <span className="tag mint">{t('✓ Desbloqueado')}</span>
       ) : (
         <button className="btn coral" onClick={() => item.price.type === 'premium' && goBundle(item.price.bundle)}>
-          💎 {t('Ver paquete')}
+          <Icon name="premium" /> {t('Ver paquete')}
         </button>
       );
     if (isOn(item)) return <span className="tag mint">{t('✓ Equipado')}</span>;
@@ -302,7 +303,7 @@ export function Tienda() {
       return missing > 0 ? (
         <>
           <button className="btn butter" disabled>
-            ☁️ {p.amount}
+            <Icon name="pelusa" /> {p.amount}
           </button>
           <small className="muted">
             {t('Te faltan {n} pelusas', { n: missing })} <Link href="/">{t('¡A jugar!')}</Link>
@@ -310,7 +311,7 @@ export function Tienda() {
         </>
       ) : (
         <button className="btn butter" onClick={() => buy(item)}>
-          {t('Comprar')} · ☁️ {p.amount}
+          {t('Comprar')} · <Icon name="pelusa" /> {p.amount}
         </button>
       );
     }
@@ -319,7 +320,7 @@ export function Tienda() {
       return (
         <div className="lock-progress">
           <div className="row between">
-            <b>🔒 {t('Nivel {n}', { n: p.level })}</b>
+            <b><Icon name="lock" /> {t('Nivel {n}', { n: p.level })}</b>
             <small className="muted">{t('Vas en el {n}', { n: level })}</small>
           </div>
           <div className="xpbar">
@@ -332,7 +333,7 @@ export function Tienda() {
     if (p.type === 'free') return null;
     return (
       <button className="btn coral" onClick={() => goBundle(p.bundle)}>
-        💎 {t('Ver paquete')}
+        <Icon name="premium" /> {t('Ver paquete')}
       </button>
     );
   };
@@ -350,23 +351,23 @@ export function Tienda() {
 
         <header className="shop-head">
           <div>
-            <h1 className="page-title">{t('🛍️ Tienda de la lavandería')}</h1>
+            <h1 className="page-title">{ico(t('🛍️ Tienda de la lavandería'))}</h1>
             <p className="muted" style={{ margin: 0 }}>
               <Rich text={t('Gana **pelusas** ☁️ jugando y cámbialas por cosméticos. Todo es visual: nunca da ventaja en el juego')} />
             </p>
           </div>
           <div className="wallet">
             <button type="button" className="btn small closet-btn" onClick={() => setCloset(true)}>
-              👕 {t('Armario')}
+              <Icon name="tryon" /> {t('Armario')}
             </button>
             {profile?.admin && (
               <span className="currency admin-chip" title={t('Pase de admin: todo desbloqueado')}>
                 🛠️ {t('Admin')}
               </span>
             )}
-            <span className="currency">☁️ {pelusas}</span>
+            <span className="currency"><Icon name="pelusa" /> {pelusas}</span>
             <span className="currency level-chip" title={t('{n} XP para el siguiente nivel', { n: lvl?.toNext ?? 0 })}>
-              ⭐ {t('Nivel {n}', { n: level })}
+              <Icon name="star" /> {t('Nivel {n}', { n: level })}
               <span className="mini-xp">
                 <span style={{ width: `${Math.round((lvl?.progress ?? 0) * 100)}%` }} />
               </span>
@@ -449,7 +450,7 @@ export function Tienda() {
 
             {shown.length === 0 ? (
               <div className="shop-empty panel">
-                <span style={{ fontSize: '2.4rem' }}>🧺</span>
+                <span style={{ fontSize: '2.4rem' }}><Icon name="basket" /></span>
                 <p>{t('No hay nada con esos filtros')}</p>
                 <button type="button" className="btn small ghost" onClick={resetFilters}>
                   {t('Quitar filtros')}
@@ -500,7 +501,7 @@ export function Tienda() {
 
           <aside className={`fitting panel ${sel ? 'open' : ''}`} aria-label={t('Probador')}>
             <div className="fitting-head">
-              <b>👕 {t('Probador')}</b>
+              <b><Icon name="tryon" /> {t('Probador')}</b>
               {sel && (
                 <button type="button" className="modal-x" aria-label={t('Cerrar')} onClick={() => setSelId(null)}>
                   ✕
@@ -551,7 +552,7 @@ export function Tienda() {
 
         <AdSlot slot={process.env.NEXT_PUBLIC_AD_SLOT_HOME} />
 
-        <h2 style={{ marginTop: 26 }}>{t('✨ Paquetes premium')}</h2>
+        <h2 style={{ marginTop: 26 }}>{ico(t('✨ Paquetes premium'))}</h2>
         <p className="muted" style={{ marginTop: 0 }}>
           {t('Desbloquean estilos exclusivos para tus partidas')}{' '}
           {authEnabled && !auth.user && <Link href="/cuenta">{t('Crea tu cuenta para guardar tus compras')}</Link>}

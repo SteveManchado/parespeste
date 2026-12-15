@@ -8,6 +8,7 @@ import { useT } from '@/lib/i18n';
 import { channelName, type HostMsg, type PopupMsg } from '@/lib/streamHand';
 import { MyZone } from './RoomClient';
 
+import { ico } from '@/lib/icons';
 /** Ventana flotante del modo stream: tu mano, solo para ti. */
 export function StreamHand({ code }: { code: string }) {
   const t = useT();
@@ -70,7 +71,7 @@ export function StreamHand({ code }: { code: string }) {
         ))}
       </div>
       <div className="stream-top">
-        <b>{t('🎥 Tu mano · sala #{code}', { code })}</b>
+        <b>{ico(t('🎥 Tu mano · sala #{code}', { code }))}</b>
         <span className="muted">{t('Solo tú ves esta ventana: no la captures en el stream')}</span>
       </div>
       {profile && !profile.admin ? (

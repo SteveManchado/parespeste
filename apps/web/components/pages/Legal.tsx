@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { ConsentLink } from '@/components/bits';
 import { LEGAL_COUNTRY, LEGAL_OWNER, STUDIO } from '@/lib/config';
 
+import { Icon, ico } from '@/lib/icons';
 export function Privacy() {
   const t = useT();
   return (
@@ -152,11 +153,11 @@ export function Contact({ email }: { email?: string }) {
       {email ? (
         <p>
           <a className="btn" href={`mailto:${email}`}>
-            ✉️ {email}
+            <Icon name="invite" /> {email}
           </a>
         </p>
       ) : (
-        <p className="muted">{t('Muy pronto pondremos aquí un correo de contacto. Mientras tanto, ¡nos vemos en las salas! 🧦')}</p>
+        <p className="muted">{ico(t('Muy pronto pondremos aquí un correo de contacto. Mientras tanto, ¡nos vemos en las salas! 🧦'))}</p>
       )}
     </article>
   );

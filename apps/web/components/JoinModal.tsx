@@ -10,6 +10,7 @@ import { Avatar, AvatarInline, CardBack } from './bits';
 import { Sock } from './Sock';
 import { trServer, useT } from '@/lib/i18n';
 import { useAuth } from '@/lib/auth';
+import { Icon, ico } from '@/lib/icons';
 
 interface Props {
   code: string;
@@ -97,7 +98,7 @@ export function JoinModal({ code, taken, info, error, busy, mine, onJoin, onCanc
 
         {clashWith && (
           <div className="hint alert" style={{ marginTop: 14 }}>
-            <span className="em">🪞</span>
+            <span className="em"><Icon name="mirror" /></span>
             <span>
               {t('{name} ya usa tu ícono en esta sala. Elige otro solo para esta sala: tu perfil no cambia', { name: clashWith })}
             </span>
@@ -106,7 +107,7 @@ export function JoinModal({ code, taken, info, error, busy, mine, onJoin, onCanc
 
         {auth.user ? (
           <p style={{ fontWeight: 800, marginTop: 14 }}>
-            {t('Juegas como')} <span className="tag mint">☁️ {name}</span>{' '}
+            {t('Juegas como')} <span className="tag mint"><Icon name="pelusa" /> {name}</span>{' '}
             <Link href="/cuenta" className="muted" style={{ fontSize: '0.85rem' }}>
               {t('cambiar en tu perfil')}
             </Link>
@@ -193,7 +194,7 @@ export function JoinModal({ code, taken, info, error, busy, mine, onJoin, onCanc
 
         {error && (
           <div className="hint alert">
-            <span className="em">⚠️</span>
+            <span className="em"><Icon name="warning" /></span>
             {trServer(t, error)}
           </div>
         )}
@@ -205,7 +206,7 @@ export function JoinModal({ code, taken, info, error, busy, mine, onJoin, onCanc
             </button>
           )}
           <button className="btn big" disabled={!canJoin}>
-            {busy ? t('Entrando…') : mine ? t('✓ Guardar') : t('🧺 Entrar')}
+            {ico(busy ? t('Entrando…') : mine ? t('✓ Guardar') : t('🧺 Entrar'))}
           </button>
         </div>
       </form>
