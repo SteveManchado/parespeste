@@ -5,6 +5,7 @@ import { BugReportButton } from './BugReport';
 import { ADSENSE_CLIENT } from '@/lib/config';
 import { usePathname } from 'next/navigation';
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { flipOrientation, useTouchDevice } from '@/lib/orientation';
 import { getSock, PESTE_ID } from '@pp/engine';
 import { SOCK_TINT } from '@/lib/sockTint';
@@ -158,10 +159,12 @@ export function PopMenu({
 }) {
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!open) return;
     const down = (e: PointerEvent) => {
-      if (!box.current?.contains(e.target as Node)) setOpen(false);
+      const n = e.target as Node;
+      if (!box.current?.contains(n) && !panel.current?.contains(n)) setOpen(false);
     };
     const key = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setOpen(false);
@@ -209,14 +212,18 @@ export function PopMenu({
         {icon}
         {showLabel && <span className="pop-btn-lbl">{label}</span>}
       </button>
-      {open && (
-        <>
-          {sheet && <div className="pop-backdrop" onClick={close} aria-hidden />}
-          <div className="pop-panel" role="menu" style={pos}>
-            {children(close)}
-          </div>
-        </>
-      )}
+      {/* el panel se pinta en <body>: si el botón está dentro de algo movido con transform
+          (las sillas del lobby), «fixed» se mediría desde esa caja y no desde la pantalla */}
+      {open &&
+        createPortal(
+          <div className={`pop-menu pop-layer ${sheet ? 'as-sheet' : ''} open`}>
+            {sheet && <div className="pop-backdrop" onClick={close} aria-hidden />}
+            <div ref={panel} className="pop-panel" role="menu" style={pos}>
+              {children(close)}
+            </div>
+          </div>,
+          document.body,
+        )}
     </div>
   );
 }

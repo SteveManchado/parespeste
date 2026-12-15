@@ -1206,4 +1206,5 @@ export const IT: Record<string, string> = {
   "Barajar": "Mescola",
   "Tapar": "Copri",
   "Avisos: {n}": "Avvisi: {n}",
+  "🪑 Así se sientan en la mesa: muévelos desde ••• en cada silla": "🪑 Ecco come si siedono al tavolo: spostali da ••• su ogni sedia",
 };

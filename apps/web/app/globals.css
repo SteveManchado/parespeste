@@ -9773,3 +9773,145 @@ button.menu-btn:active {
     padding-right: var(--rail);
   }
 }
+
+
+/* =====================================================================
+   FASE F · LOBBY
+   Herramientas de cada silla en un menú (•••) con botones grandes; en el celular los
+   ajustes de la sala son un botón con resumen que abre la hoja, y la mesa usa el sitio.
+   ===================================================================== */
+.table.stage.lobby .seat-menu {
+  position: absolute;
+  right: -10px;
+  bottom: -10px;
+  z-index: 3;
+}
+.table.stage.lobby .seat-menu > .pop-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 2px solid var(--line);
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 2px 0 var(--line);
+}
+/* zona de toque de 44 px aunque el botón se vea de 32 */
+.table.stage.lobby .seat-menu > .pop-btn::before {
+  content: '';
+  position: absolute;
+  inset: -6px;
+}
+.pop-row:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.pop-row.danger {
+  color: #d2564a;
+}
+.pop-glyph {
+  width: 26px;
+  flex: none;
+  text-align: center;
+  font-size: 1.1rem;
+}
+
+/* botón de ajustes con resumen: solo en el celular */
+.table.stage.lobby .lobby-settings-menu {
+  display: none;
+  grid-area: settings;
+  min-width: 0;
+}
+.table.stage.lobby .lobby-settings-menu > .pop-btn {
+  width: 100%;
+  height: auto;
+  min-height: 48px;
+  padding: 6px 14px;
+  border-radius: 16px;
+  justify-content: flex-start;
+  display: flex;
+  text-align: left;
+}
+.ls-sum {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.ls-txt {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.2;
+}
+.ls-txt b {
+  font-size: 0.92rem;
+}
+.ls-txt small {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--ink-soft);
+  white-space: nowrap;
+}
+.ls-txt .ico {
+  width: 1.05em;
+  height: 1.05em;
+}
+.ls-sheet {
+  padding: 2px 4px;
+}
+.ls-sheet h2 {
+  display: none;
+}
+.ls-sheet .setting-row {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  padding: 10px 2px;
+  border-bottom: 1px dashed var(--line);
+}
+.ls-sheet .setting-row:has(.switch) {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+}
+.ls-sheet .setting-row .seg {
+  width: 100%;
+  flex-wrap: wrap;
+}
+.ls-sheet .setting-row .seg button {
+  flex: 1 0 auto;
+  min-height: 38px;
+}
+
+@media (max-aspect-ratio: 4/5) and (max-width: 600px) {
+  .table.stage.lobby > .lobby-body {
+    grid-template-rows: minmax(0, 1fr) auto auto;
+  }
+  .table.stage.lobby .lobby-settings {
+    display: none;
+  }
+  .table.stage.lobby .lobby-settings-menu {
+    display: block;
+  }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .table.stage.lobby > .lobby-body {
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.4fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+    grid-template-areas: 'table table' 'settings actions';
+  }
+  .table.stage.lobby .lobby-settings {
+    display: none;
+  }
+  .table.stage.lobby .lobby-settings-menu {
+    display: block;
+    align-self: center;
+  }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  /* la mesa ahora es ancha y baja: sillas un poco menores para que las de los lados no se toquen */
+  .table.stage.lobby .lobby-seat {
+    --w: clamp(44px, min(13cqw, 26cqh), 80px);
+  }
+}

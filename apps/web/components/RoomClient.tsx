@@ -730,162 +730,8 @@ function LobbyView({
         ? ''
         : t('¡Todos listos! Pulsa Empezar')
       : t('Todos listos. {name} empieza la partida…', { name: host?.name ?? t('el anfitrión') });
-  return (
-    <div className="table-body lobby-body">
-      {/* la mesa: sillas en círculo alrededor de la lavadora */}
-      <section className="lobby-table" aria-label={t('🧺 Jugadores')}>
-        <div className="lobby-head">
-          <h2>{ico(t('🧺 Jugadores'))}</h2>
-          <span className="tag mint">
-            {n}/{s.maxPlayers}
-          </span>
-        </div>
-        <div className="round-table" style={{ ['--n' as string]: total }}>
-          <div className="rt-felt">
-            <span className="art-washer" aria-hidden />
-          </div>
-          {view.players.map((p, i) => {
-            const ready = p.bot || p.id === view.hostId || p.lobbyReady;
-            const mine = p.id === view.you;
-            return (
-              <div
-                className={`lobby-seat ${ready ? 'is-ready' : ''} ${mine ? 'me' : ''} ${!p.connected && !p.bot ? 'away' : ''}`}
-                key={p.id}
-                style={seatPos(i)}
-                title={`${t('Ver perfil de {name}', { name: p.name })} · ${t('{n} jugadas', { n: p.games })} · ${t('{n} perdidas', { n: p.losses })}`}
-                onClick={(e) => !(e.target as HTMLElement).closest('button') && showProfile(p)}
-              >
-                {ready && (
-                  <span className="ready-dot" aria-label={t('✓ Listo')}>
-                    ✓
-                  </span>
-                )}
-                <Avatar emoji={p.avatar} frame={p.cosmetics.frame} size={56} />
-                <span className="seat-name">
-                  {p.id === view.hostId && <Icon name="crown" label={t('👑 Anfitrión')} />}
-                  {p.bot && <Icon name="bot" label={t('🤖 Bot')} />}
-                  <span className="txt">{p.name}</span>
-                </span>
-                <span className="seat-sub">
-                  {mine
-                    ? t('(tú)')
-                    : !p.connected && !p.bot
-                      ? t('desconectado')
-                      : p.id !== view.hostId && !p.bot
-                        ? p.lobbyReady
-                          ? t('✓ Listo')
-                          : ico(t('⏳ Esperando'))
-                        : view.phase === 'over' && p.place
-                          ? `#${p.place}`
-                          : ''}
-                </span>
-                {(mine || isHost) && (
-                  <span className="seat-tools">
-                    {mine && (
-                      <button className="mini-btn" onClick={onEditMe} title={t('Cambiar ícono y cosméticos')} aria-label={t('Cambiar ícono y cosméticos')}>
-                        <Icon name="edit" />
-                      </button>
-                    )}
-                    {isHost && !s.randomSeats && view.players.length > 2 && (
-                      <>
-                        <button
-                          className="mini-btn"
-                          disabled={i === 0}
-                          onClick={() => send({ t: 'seat', id: p.id, dir: -1 })}
-                          title={t('Subir una silla')}
-                          aria-label={t('Subir una silla')}
-                        >
-                          ◀
-                        </button>
-                        <button
-                          className="mini-btn"
-                          disabled={i === view.players.length - 1}
-                          onClick={() => send({ t: 'seat', id: p.id, dir: 1 })}
-                          title={t('Bajar una silla')}
-                          aria-label={t('Bajar una silla')}
-                        >
-                          ▶
-                        </button>
-                      </>
-                    )}
-                    {isHost && !mine && !p.bot && p.connected && (
-                      <button
-                        className="mini-btn"
-                        onClick={() => {
-                          void askConfirm(t('¿Ceder el anfitrión a {name}? Ya no podrás cambiar los ajustes', { name: p.name }), { icon: '👑', yes: t('Ceder') }).then(
-                            (ok) => ok && send({ t: 'host', id: p.id }),
-                          );
-                        }}
-                        title={t('Hacerlo anfitrión')}
-                        aria-label={t('Hacerlo anfitrión')}
-                      >
-                        <Icon name="crown" />
-                      </button>
-                    )}
-                    {isHost && !mine && (
-                      <button className="mini-btn" onClick={() => send({ t: 'kick', id: p.id })} title={t('Sacar')} aria-label={t('Sacar')}>
-                        ✕
-                      </button>
-                    )}
-                  </span>
-                )}
-                {bubbles[p.id] && (
-                  <span key={bubbles[p.id].id} className="say-bubble">
-                    {bubbles[p.id].text}
-                  </span>
-                )}
-                {fx
-                  .filter((f) => f.from === p.id)
-                  .map((f) => (
-                    <span key={f.id} className="emote-bubble">
-                      <Emote e={f.emote} />
-                    </span>
-                  ))}
-              </div>
-            );
-          })}
-          {Array.from({ length: Math.max(0, total - n) }).map((_, i) =>
-            isHost ? (
-              <button
-                key={`free-${i}`}
-                type="button"
-                className="lobby-seat free"
-                style={seatPos(n + i)}
-                onClick={() => send({ t: 'addBot', cosmetics: randomBotCosmetics() })}
-                title={t('🤖 Añadir bot')}
-                aria-label={t('🤖 Añadir bot')}
-              >
-                <Icon name="plus" />
-                <span className="seat-sub">{t('Silla libre')}</span>
-              </button>
-            ) : (
-              <div key={`free-${i}`} className="lobby-seat free" style={seatPos(n + i)}>
-                <span className="seat-sub">{t('Silla libre')}</span>
-              </div>
-            ),
-          )}
-        </div>
-        <div className="lobby-notes muted">
-          {view.players.length > 2 && (
-            <span>
-              {ico(s.randomSeats
-                ? t('🎲 Los asientos se sortean en cada ronda')
-                : isHost
-                  ? t('🪑 Así se sientan en la mesa: muévelos con las flechas')
-                  : t('🪑 Así se sientan en la mesa, uno al lado del otro'))}
-            </span>
-          )}
-          {queued.length > 0 && <span>{ico(t('👀 Mirando: {names} (entran en la siguiente ronda)', { names: queued.map((x) => x.name).join(', ') }))}</span>}
-          {watchers.length > 0 && <span>{ico(t('🍿 Espectadores: {names}', { names: watchers.map((x) => x.name).join(', ') }))}</span>}
-          {view.phase === 'lobby' && n < 2 && (
-            <span>
-              <Rich text={t('Comparte el código **{code}** o añade bots para practicar', { code: view.code })} />
-            </span>
-          )}
-        </div>
-      </section>
-
-          <aside className="panel lobby-settings">
+  const settingsBody = (
+    <>
             <h2>{ico(t('⚙️ Ajustes de la sala'))}</h2>
             {!isHost && <p className="muted" style={{ marginTop: 0 }}>{t('Solo el anfitrión puede cambiarlos')}</p>}
             <div className="setting-row">
@@ -981,7 +827,189 @@ function LobbyView({
                 })}
               />
             </p>
+    </>
+  );
+
+  return (
+    <div className="table-body lobby-body">
+      {/* la mesa: sillas en círculo alrededor de la lavadora */}
+      <section className="lobby-table" aria-label={t('🧺 Jugadores')}>
+        <div className="lobby-head">
+          <h2>{ico(t('🧺 Jugadores'))}</h2>
+          <span className="tag mint">
+            {n}/{s.maxPlayers}
+          </span>
+        </div>
+        <div className="round-table" style={{ ['--n' as string]: total }}>
+          <div className="rt-felt">
+            <span className="art-washer" aria-hidden />
+          </div>
+          {view.players.map((p, i) => {
+            const ready = p.bot || p.id === view.hostId || p.lobbyReady;
+            const mine = p.id === view.you;
+            return (
+              <div
+                className={`lobby-seat ${ready ? 'is-ready' : ''} ${mine ? 'me' : ''} ${!p.connected && !p.bot ? 'away' : ''}`}
+                key={p.id}
+                style={seatPos(i)}
+                title={`${t('Ver perfil de {name}', { name: p.name })} · ${t('{n} jugadas', { n: p.games })} · ${t('{n} perdidas', { n: p.losses })}`}
+                onClick={(e) => !(e.target as HTMLElement).closest('button, .pop-menu') && showProfile(p)}
+              >
+                {ready && (
+                  <span className="ready-dot" aria-label={t('✓ Listo')}>
+                    ✓
+                  </span>
+                )}
+                <Avatar emoji={p.avatar} frame={p.cosmetics.frame} size={56} />
+                <span className="seat-name">
+                  {p.id === view.hostId && <Icon name="crown" label={t('👑 Anfitrión')} />}
+                  {p.bot && <Icon name="bot" label={t('🤖 Bot')} />}
+                  <span className="txt">{p.name}</span>
+                </span>
+                <span className="seat-sub">
+                  {mine
+                    ? t('(tú)')
+                    : !p.connected && !p.bot
+                      ? t('desconectado')
+                      : p.id !== view.hostId && !p.bot
+                        ? p.lobbyReady
+                          ? t('✓ Listo')
+                          : ico(t('⏳ Esperando'))
+                        : view.phase === 'over' && p.place
+                          ? `#${p.place}`
+                          : ''}
+                </span>
+                {(mine || isHost) && (
+                  // herramientas de la silla en un menú: botones de 48 px en lugar de flechas diminutas
+                  <PopMenu label={t('Opciones')} icon={<span className="dots" aria-hidden>•••</span>} sheet className="seat-menu">
+                    {(close) => (
+                      <>
+                        {mine && (
+                          <button type="button" className="pop-row" onClick={() => { close(); onEditMe(); }}>
+                            <Icon name="edit" />
+                            <span className="pop-lbl">{t('Cambiar ícono y cosméticos')}</span>
+                          </button>
+                        )}
+                        <button type="button" className="pop-row" onClick={() => { close(); showProfile(p); }}>
+                          <Icon name="profile" />
+                          <span className="pop-lbl">{t('Ver perfil de {name}', { name: p.name })}</span>
+                        </button>
+                        {isHost && !s.randomSeats && view.players.length > 2 && (
+                          <>
+                            <button type="button" className="pop-row" disabled={i === 0} onClick={() => send({ t: 'seat', id: p.id, dir: -1 })}>
+                              <span className="pop-glyph" aria-hidden>◀</span>
+                              <span className="pop-lbl">{t('Subir una silla')}</span>
+                            </button>
+                            <button type="button" className="pop-row" disabled={i === view.players.length - 1} onClick={() => send({ t: 'seat', id: p.id, dir: 1 })}>
+                              <span className="pop-glyph" aria-hidden>▶</span>
+                              <span className="pop-lbl">{t('Bajar una silla')}</span>
+                            </button>
+                          </>
+                        )}
+                        {isHost && !mine && !p.bot && p.connected && (
+                          <button
+                            type="button"
+                            className="pop-row"
+                            onClick={() => {
+                              close();
+                              void askConfirm(t('¿Ceder el anfitrión a {name}? Ya no podrás cambiar los ajustes', { name: p.name }), { icon: '👑', yes: t('Ceder') }).then(
+                                (ok) => ok && send({ t: 'host', id: p.id }),
+                              );
+                            }}
+                          >
+                            <Icon name="crown" />
+                            <span className="pop-lbl">{t('Hacerlo anfitrión')}</span>
+                          </button>
+                        )}
+                        {isHost && !mine && (
+                          <button type="button" className="pop-row danger" onClick={() => { close(); send({ t: 'kick', id: p.id }); }}>
+                            <Icon name="close" />
+                            <span className="pop-lbl">{t('Sacar')}</span>
+                          </button>
+                        )}
+                      </>
+                    )}
+                  </PopMenu>
+                )}
+                {bubbles[p.id] && (
+                  <span key={bubbles[p.id].id} className="say-bubble">
+                    {bubbles[p.id].text}
+                  </span>
+                )}
+                {fx
+                  .filter((f) => f.from === p.id)
+                  .map((f) => (
+                    <span key={f.id} className="emote-bubble">
+                      <Emote e={f.emote} />
+                    </span>
+                  ))}
+              </div>
+            );
+          })}
+          {Array.from({ length: Math.max(0, total - n) }).map((_, i) =>
+            isHost ? (
+              <button
+                key={`free-${i}`}
+                type="button"
+                className="lobby-seat free"
+                style={seatPos(n + i)}
+                onClick={() => send({ t: 'addBot', cosmetics: randomBotCosmetics() })}
+                title={t('🤖 Añadir bot')}
+                aria-label={t('🤖 Añadir bot')}
+              >
+                <Icon name="plus" />
+                <span className="seat-sub">{t('Silla libre')}</span>
+              </button>
+            ) : (
+              <div key={`free-${i}`} className="lobby-seat free" style={seatPos(n + i)}>
+                <span className="seat-sub">{t('Silla libre')}</span>
+              </div>
+            ),
+          )}
+        </div>
+        <div className="lobby-notes muted">
+          {view.players.length > 2 && (
+            <span>
+              {ico(s.randomSeats
+                ? t('🎲 Los asientos se sortean en cada ronda')
+                : isHost
+                  ? t('🪑 Así se sientan en la mesa: muévelos desde ••• en cada silla')
+                  : t('🪑 Así se sientan en la mesa, uno al lado del otro'))}
+            </span>
+          )}
+          {queued.length > 0 && <span>{ico(t('👀 Mirando: {names} (entran en la siguiente ronda)', { names: queued.map((x) => x.name).join(', ') }))}</span>}
+          {watchers.length > 0 && <span>{ico(t('🍿 Espectadores: {names}', { names: watchers.map((x) => x.name).join(', ') }))}</span>}
+          {view.phase === 'lobby' && n < 2 && (
+            <span>
+              <Rich text={t('Comparte el código **{code}** o añade bots para practicar', { code: view.code })} />
+            </span>
+          )}
+        </div>
+      </section>
+
+          <aside className="panel lobby-settings">
+{settingsBody}
           </aside>
+
+          {/* en el celular los ajustes no caben al lado de la mesa: un botón con el resumen abre la hoja */}
+          <PopMenu
+            label={t('⚙️ Ajustes de la sala')}
+            icon={
+              <span className="ls-sum">
+                <span className="ls-txt">
+                  <b>{ico(t('⚙️ Ajustes de la sala'))}</b>
+                  <small>
+                    {s.maxPlayers} <Icon name="seat" /> · {s.turnSeconds}s <Icon name="timer" /> · {s.pairs ? s.pairs : t('Auto')} <Icon name="sock" />
+                  </small>
+                </span>
+              </span>
+            }
+            sheet
+            className="lobby-settings-menu"
+          >
+            {() => <div className="ls-sheet">{settingsBody}</div>}
+          </PopMenu>
+
 
       {/* estante de abajo: invitar y el botón grande */}
       <div className="lobby-actions">
