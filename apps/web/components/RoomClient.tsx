@@ -1641,8 +1641,16 @@ function Seat({
       {view.phase === 'prep' && p.ready && <span className="role">{ico(t('✓ Listo'))}</span>}
       <Avatar emoji={p.avatar} frame={p.cosmetics.frame} size={44} />
       <span className="name">
-        {p.name}
-        {p.id === view.you ? ` ${t('(tú)')}` : ''}
+        {/* en la cuadrícula del celular sobra el «Bot » y el «(tú)»: se ocultan para que quepa el nombre */}
+        {p.bot && p.name.startsWith('Bot ') ? (
+          <>
+            <span className="bot-pre">Bot </span>
+            {p.name.slice(4)}
+          </>
+        ) : (
+          p.name
+        )}
+        {p.id === view.you && <span className="you-tag"> {t('(tú)')}</span>}
       </span>
       {p.left ? (
         <span className="tag coral">{t('se fue')}</span>

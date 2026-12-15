@@ -34,6 +34,7 @@ import { paymentsOn, priceFor } from '@/lib/payments';
 import { Wardrobe } from '@/components/Wardrobe';
 
 import { Icon, ico } from '@/lib/icons';
+import { AVATAR_ART } from '@/lib/art';
 const CATS: Category[] = ['avatar', 'back', 'frame', 'peste', 'fondo', 'table', 'emotes'];
 type Own = 'all' | 'mine' | 'afford' | 'locked';
 type Sort = 'set' | 'cheap' | 'pricey' | 'name' | 'new';
@@ -381,7 +382,7 @@ export function Tienda() {
             const mine = list.filter(has).length;
             return (
               <button key={c} type="button" className={`shop-tab ${cat === c ? 'on' : ''}`} aria-pressed={cat === c} onClick={() => pickCat(c)}>
-                <span className="ico">{CATEGORY_ICON[c]}</span>
+                <CategoryIcon c={c} />
                 <span className="lbl">{t(CATEGORY_LABEL[c])}</span>
                 <span className="cnt">
                   {mine}/{list.length}
@@ -563,7 +564,7 @@ export function Tienda() {
             const got = profile && items.length > 0 && items.every((i) => owns(profile, i));
             return (
               <div key={b.id} id={`bundle-${b.id}`} className={`panel bundle ${flashBundle === b.id ? 'flash' : ''}`}>
-                <span style={{ fontSize: '2.6rem' }}>{b.emoji}</span>
+                <BundleEmblem emoji={b.emoji} />
                 <div>
                   <b style={{ fontSize: '1.1rem' }}>{t(b.name)}</b>
                   <div className="muted" style={{ fontSize: '0.9rem' }}>
@@ -598,4 +599,26 @@ export function Tienda() {
       <Footer />
     </>
   );
+}
+
+/** Icono de cada categoría con el arte del juego (no el emoji del sistema). Marco y fondo de
+ *  perfil aún no tienen dibujo propio: se muestra un ejemplo de la categoría. */
+function CategoryIcon({ c }: { c: Category }) {
+  const src: Partial<Record<Category, string>> = {
+    avatar: '/art/avatars/cat.webp',
+    back: '/art/backs/cesto.webp',
+    frame: '/art/frames/arcoiris.webp',
+    emotes: '/art/reactions/laugh.webp',
+    fondo: '/art/mesas/cabana-sm.webp',
+  };
+  // eslint-disable-next-line @next/next/no-img-element
+  return src[c] ? <img className={`ico cat-ico cat-${c}`} src={src[c]} alt="" aria-hidden draggable={false} /> : <>{ico(CATEGORY_ICON[c])}</>;
+}
+
+/** Emblema de un pack: el avatar o el icono ilustrado que le corresponde; si no hay, el emoji. */
+function BundleEmblem({ emoji }: { emoji: string }) {
+  const avatar = AVATAR_ART[emoji];
+  // eslint-disable-next-line @next/next/no-img-element
+  if (avatar) return <img className="bundle-emblem" src={`/art/avatars/${avatar}.webp`} alt="" aria-hidden draggable={false} />;
+  return <span className="bundle-emblem">{ico(emoji)}</span>;
 }

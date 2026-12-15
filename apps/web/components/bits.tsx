@@ -405,7 +405,8 @@ export function AdSlot({ slot, variant = 'banner' }: { slot?: string; variant?: 
 }
 
 export function Switch({ on, onChange, label }: { on: boolean; onChange: (v: boolean) => void; label: string }) {
-  return <button type="button" aria-label={label} aria-pressed={on} className={`switch ${on ? 'on' : ''}`} onClick={() => onChange(!on)} />;
+  // el lector de pantalla no lee el emoji del texto («📻 Radio» → «Radio»)
+  return <button type="button" aria-label={label.replace(/[\p{Extended_Pictographic}\uFE0F]/gu, '').trim()} aria-pressed={on} className={`switch ${on ? 'on' : ''}`} onClick={() => onChange(!on)} />;
 }
 
 export function Seg<T extends string | number>({
@@ -425,7 +426,7 @@ export function Seg<T extends string | number>({
     <div className="seg">
       {options.map((o) => (
         <button key={String(o)} type="button" className={o === value ? 'on' : ''} disabled={disabled} onClick={() => onChange(o)}>
-          {format ? format(o) : String(o)}
+          {format ? ico(format(o)) : String(o)}
         </button>
       ))}
     </div>

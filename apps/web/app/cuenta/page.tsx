@@ -42,11 +42,11 @@ export default function Cuenta() {
               <div style={{ width: `${Math.round(lvl.progress * 100)}%` }} />
             </div>
           </div>
-          <div className="grid-3" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))' }}>
-            <Stat label={t('Pelusas')} value={`☁️ ${p.pelusas}`} />
+          <div className="grid-3" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(92px, 1fr))' }}>
+            <Stat label={t('Pelusas')} value={ico(`☁️ ${p.pelusas}`)} />
             <Stat label={t('Partidas')} value={p.stats.games} />
-            <Stat label={t('Veces 1º')} value={`🥇 ${p.stats.firsts}`} />
-            <Stat label={t('Pestes')} value={`🪰 ${p.stats.pestes}`} />
+            <Stat label={t('Veces 1º')} value={ico(`🥇 ${p.stats.firsts}`)} />
+            <Stat label={t('Pestes')} value={ico(`🪰 ${p.stats.pestes}`)} />
             <Stat label={t('Pares guardados')} value={p.stats.pairs} />
           </div>
           <div className="row">

@@ -3,10 +3,10 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { SOCKS, type RoomSummary } from '@pp/engine';
+import { PESTE_ID, SOCKS, type RoomSummary } from '@pp/engine';
 import { PESTES } from '@/lib/artManifest';
-import { AdSlot, Footer, TopNav } from '@/components/bits';
-import { Art, Sock } from '@/components/Sock';
+import { AdSlot, CardFace, Footer, TopNav } from '@/components/bits';
+import { Art } from '@/components/Sock';
 import { Ranking } from '@/components/Ranking';
 import { HeroDemo } from '@/components/HeroDemo';
 import { apiUrl, newRoomCode, normalizeCode } from '@/lib/config';
@@ -112,15 +112,20 @@ export function Home() {
             <p className="lead">
               <Rich text={t('Junta pares de calcetines y que al final no te quede **La Peste**. De 2 a 8 jugadores, en el celular o en el computador')} />
             </p>
-            {/* la lavadora girando con calcetines volando alrededor */}
-            <div className={`menu-washer ${hero ? 'ready' : ''}`} aria-hidden>
-              <span className="mw-machine art-washer" data-state="spin" />
-              {(hero ?? HERO_DEFAULT).socks.map((k, i) => (
-                <span key={k} className={`mw-sock s${i}`}>
-                  <Sock kind={k} />
-                </span>
-              ))}
-            </div>
+            {/* una mano en abanico: dos pares, La Peste en medio y la mosca rondándola */}
+            {(() => {
+              const h = hero ?? HERO_DEFAULT;
+              const fan = [h.socks[0], h.socks[1], PESTE_ID, h.socks[0], h.socks[1]];
+              return (
+                <div className={`menu-fan ${hero ? 'ready' : ''}`} aria-hidden>
+                  {fan.map((k, i) => (
+                    <CardFace key={i} kind={k} skin={k === PESTE_ID ? h.peste : undefined}>
+                      {k === PESTE_ID && <Art name="fly-laugh" className="mf-fly" />}
+                    </CardFace>
+                  ))}
+                </div>
+              );
+            })()}
           </div>
 
           <div className="menu-buttons">
