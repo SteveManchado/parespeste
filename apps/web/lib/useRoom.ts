@@ -12,7 +12,6 @@ import { noteRoom, setRoomReporter, trace } from './bugReport';
 export interface RoomError {
   id: number;
   text: string;
-  warn?: boolean;
 }
 
 export interface EmoteFx {
@@ -142,8 +141,8 @@ export function useRoom(code: string) {
         setChat(msg.msgs);
       } else if (msg.t === 'error') {
         const id = ++seq.current;
-        setErrors((x) => [...x.slice(-3), { id, text: msg.error, warn: msg.warn }]);
-        setTimeout(() => setErrors((x) => x.filter((m) => m.id !== id)), msg.warn ? 4500 : 2800);
+        setErrors((x) => [...x.slice(-3), { id, text: msg.error }]);
+        setTimeout(() => setErrors((x) => x.filter((m) => m.id !== id)), 2800);
       } else if (msg.t === 'radio') {
         receiveRadio(msg);
       } else if (msg.t === 'emote') {

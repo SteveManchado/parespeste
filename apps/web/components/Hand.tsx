@@ -309,7 +309,7 @@ export function Hand({ cards, skin, back, selected, fresh, shaking, targetIndex,
       const w = el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
       const h = maxH - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - 6; // margen para el calcetín levantado
       let cw = Math.floor(base);
-      for (; cw > 34; cw--) {
+      for (; cw > 20; cw--) {
         const perRow = Math.max(1, Math.floor((w + gap) / (cw + gap)));
         const rows = Math.ceil(count / perRow);
         if (rows * cw * 1.4 + (rows - 1) * rowGap <= h) break;

@@ -21,6 +21,14 @@ function setup(n: number, seed = 1) {
   return { g, advance: (ms: number) => (t += ms) };
 }
 
+/** Todos guardan sus pares y dicen «¡Listo!» (con pares en el cesto no se puede). */
+function readyAll(g: Game) {
+  g.s.players.forEach((p) => {
+    for (let pr = findPair(p.hand); pr; pr = findPair(p.hand)) g.pair(p.id, pr[0].id, pr[1].id);
+    g.ready(p.id);
+  });
+}
+
 function totalCards(g: Game) {
   return g.s.players.reduce((a, p) => a + p.hand.length + p.pairs * 2, 0) + g.s.pile.length;
 }
@@ -78,7 +86,7 @@ describe('reglas de turno', () => {
         const pr = findPair(p.hand)!;
         g.pair(p.id, pr[0].id, pr[1].id);
       }
-      g.ready(p.id, true);
+      g.ready(p.id);
     });
     expect(g.s.phase).toBe('turn');
     const robber = g.s.robberId!;
@@ -86,30 +94,80 @@ describe('reglas de turno', () => {
     g.steal(robber, 0);
     const pr = findPair(g.player(robber)!.hand);
     if (pr) g.pair(robber, pr[0].id, pr[1].id);
-    if (g.mustDraw()) g.draw(robber, true);
-    g.endTurn(robber, true);
+    if (g.mustDraw()) g.draw(robber);
+    for (let p2 = findPair(g.player(robber)!.hand); p2; p2 = findPair(g.player(robber)!.hand)) g.pair(robber, p2[0].id, p2[1].id);
+    g.endTurn(robber);
     if (g.player(robber)!.hand.length > 0) {
       expect(g.s.victimId).toBe(robber);
       expect(g.s.robberId).not.toBe(victim);
     }
   });
 
-  it('avisa una sola vez si intentas pasar con pares', () => {
+  it('con pares en el cesto no se puede decir «¡Listo!»', () => {
     const { g } = setup(3, 3);
-    g.updateSettings('p0', { warnings: 1 });
     g.start('p0');
     const p = g.s.players.find((x) => findPair(x.hand))!;
-    const r1 = g.ready(p.id);
-    expect(r1.ok).toBe(false);
-    expect(p.warningsLeft).toBe(0);
-    const r2 = g.ready(p.id);
-    expect(r2.ok).toBe(true);
+    expect(g.ready(p.id).ok).toBe(false);
+    expect(g.ready(p.id).ok).toBe(false); // no hay avisos que se gasten: nunca deja
+    for (let pr = findPair(p.hand); pr; pr = findPair(p.hand)) g.pair(p.id, pr[0].id, pr[1].id);
+    expect(g.ready(p.id).ok).toBe(true);
+  });
+
+  it('si el robado tiene pareja hay que guardarla: ni lavadora ni terminar', () => {
+    const { g, advance } = setup(3, 5);
+    g.start('p0');
+    readyAll(g);
+    advance(DICE_MS * 8);
+    const r = g.player(g.s.robberId)!;
+    const v = g.player(g.s.victimId)!;
+    r.hand = [{ id: 'm1', kind: 'dino' }, { id: 'o1', kind: 'rana' }];
+    v.hand = [{ id: 'm2', kind: 'dino' }, { id: 'o2', kind: 'pato' }];
+    expect(g.steal(r.id, 0).ok).toBe(true);
+    expect(g.draw(r.id).ok).toBe(false);
+    expect(g.endTurn(r.id).ok).toBe(false);
+    expect(g.pair(r.id, 'm1', 'm2').ok).toBe(true);
+    expect(g.draw(r.id).ok).toBe(false); // ya hizo par con el robado: no toca lavadora
+    expect(g.endTurn(r.id).ok).toBe(true);
+  });
+
+  it('si el robado no tiene pareja, la lavadora es obligatoria y luego se guardan los pares', () => {
+    const { g, advance } = setup(3, 5);
+    g.start('p0');
+    readyAll(g);
+    advance(DICE_MS * 8);
+    const r = g.player(g.s.robberId)!;
+    const v = g.player(g.s.victimId)!;
+    r.hand = [{ id: 'o1', kind: 'rana' }];
+    v.hand = [{ id: 'm2', kind: 'dino' }, { id: 'o2', kind: 'pato' }];
+    g.s.pile.unshift({ id: 'w1', kind: 'rana' });
+    expect(g.steal(r.id, 0).ok).toBe(true);
+    expect(g.endTurn(r.id).ok).toBe(false); // primero la lavadora
+    expect(g.draw(r.id).ok).toBe(true); // sale otra rana: hace par
+    expect(g.endTurn(r.id).ok).toBe(false); // con el par en el cesto no se pasa
+    expect(g.pair(r.id, 'o1', 'w1').ok).toBe(true);
+    expect(g.endTurn(r.id).ok).toBe(true);
+  });
+
+  it('si se acaba el tiempo, los pares pendientes se guardan solos', () => {
+    const { g, advance } = setup(3, 3);
+    g.start('p0');
+    expect(g.s.players.some((p) => findPair(p.hand))).toBe(true);
+    advance(g.s.settings.prepSeconds * 1000 + 1);
+    g.tick();
+    expect(g.s.phase).toBe('turn');
+    expect(g.s.players.some((p) => findPair(p.hand))).toBe(false);
+    advance(DICE_MS * 8);
+    const r = g.player(g.s.robberId)!;
+    advance(g.s.settings.turnSeconds * 1000 + 1);
+    g.tick();
+    expect(findPair(r.hand)).toBeNull();
+    expect(g.s.robberId).not.toBe(r.id);
   });
 
   it('si el ladrón sale, quien le iba a robar pierde su turno', () => {
     const { g, advance } = setup(4, 11);
     g.start('p0');
-    g.s.players.forEach((p) => g.ready(p.id, true));
+    readyAll(g);
     advance(DICE_MS * 8); // que terminen los dados, si los hubo
     // Forzamos: el ladrón tiene 1 carta y le roba su pareja.
     const r = g.player(g.s.robberId)!;
@@ -129,7 +187,7 @@ describe('reglas de turno', () => {
   it('si alguien abandona, sus cartas se reparten', () => {
     const { g } = setup(4, 5);
     g.start('p0');
-    g.s.players.forEach((p) => g.ready(p.id, true));
+    readyAll(g);
     const total = totalCards(g);
     const leaver = g.s.players[2];
     g.leave(leaver.id);
@@ -392,7 +450,7 @@ describe('derrota segura: no se espera a que la acepte', () => {
   function inTurn(n: number, seed = 3) {
     const { g, advance } = setup(n, seed);
     g.start('p0');
-    g.s.players.forEach((p) => g.ready(p.id, true));
+    readyAll(g);
     advance(DICE_MS * 8);
     expect(g.s.phase).toBe('turn');
     return g;
@@ -425,7 +483,7 @@ describe('derrota segura: no se espera a que la acepte', () => {
     v.hand = [sock('a2'), sock('b1', 'rana'), sock('b2', 'rana')];
     expect(g.steal(r.id, 0).ok).toBe(true); // r se lleva a2
     expect(g.pair(r.id, 'a1', 'a2').ok).toBe(true);
-    expect(g.endTurn(r.id, true).ok).toBe(true);
+    expect(g.endTurn(r.id).ok).toBe(true);
     // ahora roba v y a r solo le queda La Peste: el robo es automático y v pierde
     expect(g.s.phase).toBe('over');
     expect(g.s.loserId).toBe(v.id);

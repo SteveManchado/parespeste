@@ -449,7 +449,7 @@ export class Room extends Server<Env> {
     const me = g.member(pid);
     if (!me) return;
 
-    let res: { ok: boolean; error?: string; warn?: boolean } = { ok: true };
+    let res: { ok: boolean; error?: string } = { ok: true };
     const isPlay = ['ready', 'steal', 'pair', 'draw', 'end'].includes(msg.t);
 
     switch (msg.t) {
@@ -587,7 +587,7 @@ export class Room extends Server<Env> {
       me.timeouts = 0;
       me.auto = false;
     }
-    if (!res.ok && res.error) this.send(conn, { t: 'error', error: res.error, warn: res.warn });
+    if (!res.ok && res.error) this.send(conn, { t: 'error', error: res.error });
     this.update();
   }
 

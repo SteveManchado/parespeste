@@ -48,7 +48,7 @@ export interface ChatMsg {
 export type ServerMsg =
   | { t: 'state'; view: PublicView; serverNow: number }
   | { t: 'chat'; msgs: ChatMsg[] }
-  | { t: 'error'; error: string; warn?: boolean }
+  | { t: 'error'; error: string }
   | { t: 'emote'; from: string; emote: string }
   | { t: 'radio'; from: string; audio: string; mime: string; ms: number }
   | { t: 'peek'; room: RoomPeek }

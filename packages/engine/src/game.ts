@@ -33,7 +33,6 @@ export interface Settings {
   maxPlayers: number;
   turnSeconds: number;
   prepSeconds: number;
-  warnings: number;
   isPublic: boolean;
   /** Pares de calcetines en el mazo (sin contar La Peste). 0 = automático según jugadores. */
   pairs: number;
@@ -51,7 +50,6 @@ export const DEFAULT_SETTINGS: Settings = {
   maxPlayers: 6,
   turnSeconds: 30,
   prepSeconds: 60,
-  warnings: 1,
   isPublic: true,
   pairs: 0,
   pauseSeconds: 120,
@@ -131,7 +129,6 @@ export interface PlayerState extends PlayerInfo {
   left: boolean;
   place: number | null;
   ready: boolean;
-  warningsLeft: number;
   pairs: number;
   timeouts: number;
   auto: boolean;
@@ -164,7 +161,6 @@ export type GameEvent =
   | { seq: number; type: 'steal'; robber: string; victim: string; cardId: string; kind?: string; index: number }
   | { seq: number; type: 'pair'; by: string; kind: string; auto?: boolean }
   | { seq: number; type: 'draw'; by: string; cardId: string; kind?: string }
-  | { seq: number; type: 'warn'; to: string; reason: 'ready' | 'draw' | 'end' }
   | { seq: number; type: 'out'; id: string; place: number }
   | { seq: number; type: 'skip'; id: string }
   | { seq: number; type: 'timeout'; id: string }
@@ -216,10 +212,10 @@ export interface Clock {
   end: number | null;
 }
 
-export type Result = { ok: true } | { ok: false; error: string; warn?: boolean };
+export type Result = { ok: true } | { ok: false; error: string };
 
 const ok: Result = { ok: true };
-const fail = (error: string, warn = false): Result => ({ ok: false, error, warn });
+const fail = (error: string): Result => ({ ok: false, error });
 
 // ---------- Vista pública (lo que ve cada jugador) ----------
 
@@ -262,7 +258,6 @@ export interface PublicView {
   players: PublicPlayer[];
   spectators: { id: string; name: string; avatar: string; watching: boolean; connected: boolean }[];
   hand: Card[];
-  warningsLeft: number;
   pileCount: number;
   dir: Dir;
   robberId: string | null;
@@ -375,12 +370,13 @@ export class Game {
     return null;
   }
 
-  stolenHasPartner(p: PlayerState): boolean {
-    const st = this.s.stolen;
-    if (!st || st.matched) return false;
-    const card = p.hand.find((c) => c.id === st.cardId);
-    if (!card || card.kind === PESTE_ID) return false;
-    return p.hand.some((c) => c.id !== card.id && c.kind === card.kind);
+  /** Guarda todos los pares que haya en su cesto (al acabarse el tiempo). */
+  private pairAll(id: string) {
+    for (let i = 0; i < 64; i++) {
+      const p = this.player(id);
+      const pr = p && findPair(p.hand);
+      if (!pr || !this.pair(id, pr[0].id, pr[1].id).ok) return;
+    }
   }
 
   mustDraw(): boolean {
@@ -423,7 +419,6 @@ export class Game {
       left: false,
       place: null,
       ready: false,
-      warningsLeft: this.s.settings.warnings,
       pairs: 0,
       timeouts: 0,
       auto: !!info.bot,
@@ -499,7 +494,6 @@ export class Game {
     }
     if (patch.turnSeconds !== undefined && TURN_OPTIONS.includes(patch.turnSeconds)) st.turnSeconds = patch.turnSeconds;
     if (patch.prepSeconds !== undefined && PREP_OPTIONS.includes(patch.prepSeconds)) st.prepSeconds = patch.prepSeconds;
-    if (patch.warnings !== undefined) st.warnings = Math.max(0, Math.min(3, Math.round(patch.warnings)));
     if (patch.isPublic !== undefined) st.isPublic = !!patch.isPublic;
     if (patch.pairs !== undefined && PAIR_OPTIONS.includes(patch.pairs)) st.pairs = patch.pairs;
     if (patch.pauseSeconds !== undefined && PAUSE_OPTIONS.includes(patch.pauseSeconds)) st.pauseSeconds = patch.pauseSeconds;
@@ -679,7 +673,6 @@ export class Game {
       p.pairs = 0;
       p.timeouts = 0;
       p.auto = p.bot;
-      p.warningsLeft = this.s.settings.warnings;
       p.offer = null;
       p.free = {};
       p.lobbyReady = p.bot;
@@ -723,17 +716,14 @@ export class Game {
     return { id: `c${this.cardSeq.toString(36)}${Math.floor(this.rand() * 1296).toString(36)}`, kind };
   }
 
-  ready(id: string, force = false): Result {
+  ready(id: string): Result {
     if (this.s.pause) return fail('El juego está en pausa');
     if (this.s.phase !== 'prep') return fail('Ahora no es la preparación');
     const p = this.player(id);
     if (!p || p.left) return fail('No estás en la partida');
     if (p.ready) return ok;
-    if (!force && findPair(p.hand) && p.warningsLeft > 0) {
-      p.warningsLeft -= 1;
-      this.emit({ type: 'warn', to: id, reason: 'ready' });
-      return fail('¡Ojo! Todavía tienes al menos un par en tu cesto', true);
-    }
+    // nadie pasa con pares en el cesto: primero se guardan
+    if (findPair(p.hand)) return fail('Todavía tienes pares en tu cesto: guárdalos antes de seguir');
     p.ready = true;
     this.maybeStartTurns();
     return ok;
@@ -964,18 +954,14 @@ export class Game {
     if (this.s.lastPairs.length > 12) this.s.lastPairs.shift();
   }
 
-  draw(id: string, force = false): Result {
+  draw(id: string): Result {
     if (this.s.pause) return fail('El juego está en pausa');
     if (this.s.phase !== 'turn' || this.s.step !== 'act' || this.s.robberId !== id) return fail('Ahora no puedes sacar de la lavadora');
     if (this.s.drew) return fail('Ya sacaste un calcetín de la lavadora este turno');
     if (this.s.stolen?.matched) return fail('Ya hiciste par con el calcetín robado: no necesitas la lavadora');
     if (this.s.pile.length === 0) return fail('La lavadora está vacía');
     const p = this.player(id)!;
-    if (!force && this.stolenHasPartner(p) && p.warningsLeft > 0) {
-      p.warningsLeft -= 1;
-      this.emit({ type: 'warn', to: id, reason: 'draw' });
-      return fail('¡Ojo! El calcetín que robaste parece tener pareja en tu cesto', true);
-    }
+    if (findPair(p.hand)) return fail('Primero guarda tu par: con pares en el cesto no se saca de la lavadora');
     const card = this.s.pile.shift()!;
     p.hand.push(card);
     this.claimPeste(p);
@@ -986,16 +972,12 @@ export class Game {
     return ok;
   }
 
-  endTurn(id: string, force = false): Result {
+  endTurn(id: string): Result {
     if (this.s.pause) return fail('El juego está en pausa');
     if (this.s.phase !== 'turn' || this.s.step !== 'act' || this.s.robberId !== id) return fail('No es tu turno');
     if (this.mustDraw()) return fail('Primero saca un calcetín de la lavadora (o haz par con el que robaste)');
     const p = this.player(id)!;
-    if (!force && findPair(p.hand) && p.warningsLeft > 0) {
-      p.warningsLeft -= 1;
-      this.emit({ type: 'warn', to: id, reason: 'end' });
-      return fail('¡Ojo! Parece que aún tienes un par en tu cesto', true);
-    }
+    if (findPair(p.hand)) return fail('Todavía tienes pares en tu cesto: guárdalos antes de seguir');
     this.advance();
     return ok;
   }
@@ -1140,7 +1122,13 @@ export class Game {
     }
     if (this.s.deadline === null || now < this.s.deadline) return false;
     if (this.s.phase === 'prep') {
-      for (const p of this.s.players) if (!p.left) p.ready = true;
+      // se acabó el tiempo: los pares que quedaban se guardan solos y todos pasan
+      for (const p of this.s.players) {
+        if (p.left) continue;
+        this.pairAll(p.id);
+        if (this.s.phase !== 'prep') return true;
+        p.ready = true;
+      }
       this.startTurns();
       return true;
     }
@@ -1155,9 +1143,9 @@ export class Game {
         const v = this.player(this.s.victimId)!;
         this.steal(p.id, Math.floor(this.rand() * v.hand.length));
       }
-      if (this.s.phase === 'turn' && this.s.robberId === p.id) {
-        if (this.mustDraw()) this.draw(p.id, true);
-        this.endTurn(p.id, true);
+      // termina el turno por él: guarda sus pares, saca de la lavadora si toca y pasa
+      for (let i = 0; i < 40 && this.s.phase === 'turn' && this.s.robberId === p.id && !this.s.pause; i++) {
+        if (!this.autoStep(p.id)) break;
       }
       return true;
     }
@@ -1183,7 +1171,7 @@ export class Game {
       if (p.ready) return false;
       const pr = findPair(p.hand);
       if (pr) return this.pair(id, pr[0].id, pr[1].id).ok;
-      return this.ready(id, true).ok;
+      return this.ready(id).ok;
     }
     if (this.s.phase !== 'turn' || this.s.robberId !== id) return false;
     if (this.s.step === 'steal') {
@@ -1192,8 +1180,8 @@ export class Game {
     }
     const pr = findPair(p.hand);
     if (pr) return this.pair(id, pr[0].id, pr[1].id).ok;
-    if (this.mustDraw()) return this.draw(id, true).ok;
-    return this.endTurn(id, true).ok;
+    if (this.mustDraw()) return this.draw(id).ok;
+    return this.endTurn(id).ok;
   }
 
   /** Expulsa a quien lleva desconectado más de `graceMs`. */
@@ -1273,7 +1261,6 @@ export class Game {
       })),
       spectators: s.spectators.map((p) => ({ id: p.id, name: p.name, avatar: p.avatar, watching: !!p.watching, connected: p.connected })),
       hand: me ? me.hand : [],
-      warningsLeft: me ? me.warningsLeft : 0,
       pileCount: s.pile.length,
       dir: s.dir,
       robberId: s.robberId,

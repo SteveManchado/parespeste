@@ -58,6 +58,9 @@ export function Rules() {
           ])}
         </ol>
         <p className="muted">{t('Solo puedes guardar pares en tu turno, después de robar')}</p>
+        <p className="muted">
+          <B k="Con un par en tu cesto no puedes seguir: ni **¡Listo!**, ni la lavadora, ni **Terminar turno**. Si se acaba el tiempo, se guardan solos" />
+        </p>
 
         <h2>{t('4. Fin de la ronda')}</h2>
         <ul>
@@ -72,9 +75,10 @@ export function Rules() {
         <h2>{t('Ayudas en la partida')}</h2>
         <ul>
           {li([
-            '**🔔 Avisos:** si vas a pasar teniendo un par, el juego te avisa. Hay pocos por partida',
             '**🔀 Barajar** y las formas de mostrar tu cesto despistan a quien te roba',
-            '**🙈 Tapar:** tus calcetines solo se ven al mantenerlos pulsados',
+            '**👁️ Cómo me ven:** mira tu cesto como lo ve quien te roba y elige su forma',
+            '**🧺 Auto:** guarda tus pares en cuanto puedes juntar',
+            '**🙈 Esconder:** tus calcetines solo se ven al mantenerlos pulsados',
           ])}
         </ul>
 
@@ -83,7 +87,6 @@ export function Rules() {
           {li([
             'Si tienes La Peste, déjala en un sitio tentador para quien te roba',
             'El calcetín marcado **¡Nuevo!** es el que acabas de recibir',
-            'Guarda tus avisos para el final, cuando la partida está apretada',
           ])}
         </ul>
 
