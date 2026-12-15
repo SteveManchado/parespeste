@@ -27,6 +27,18 @@ SHEETS = [
    'thumbup thumbdn pray flex wave crossed you popcorn goat salt siren target thief hurry flag confetti'),
   ('art-src/reacciones-4', 'apps/web/public/art/reactions', False, 144,
    '- hearteye anxious - - pout - - - - - relief adore hearts wink yay'),
+  # ---- rediseño de interfaz (prompts en art-src/PROMPTS-interfaz.md) ----
+  ('art-src/iconos-1', 'apps/web/public/art/icons', False, 160,
+   'play friends shop profile settings rules tutorial day night language close check plus search link copy'),
+  ('art-src/iconos-2', 'apps/web/public/art/icons', False, 160,
+   'pelusa premium star sparkles gold silver bronze trophy crown gift lock unlock level tryon mirror cookie'),
+  ('art-src/iconos-3', 'apps/web/public/art/icons', False, 160,
+   'leave seat bot spectate chat invite bell muted sound mic narrator stream signal bug warning edit'),
+  ('art-src/iconos-4', 'apps/web/public/art/icons', False, 160,
+   'steal take discard dice shuffle rematch waiting timer pause hurry target fairplay rotate stink sock basket'),
+  ('art-src/partida-1', 'apps/web/public/art/partida', False, 240,
+   'washer washer-spin washer-open drawer counter pill-pairs pill-cards timer-ring '
+   'plate plate-turn plate-off btn-primary btn-secondary btn-danger badge toast'),
   ('art-src/extras.jpg', 'apps/web/public/art', False, 340,
    'peste/clasica peste/zombi peste/radiactiva peste/dorada backs/cesto backs/cuadros backs/lunares backs/galaxia '
    'backs/pixel backs/arcoiris backs/dorado frames/madera frames/burbujas frames/arcoiris frames/corona frames/neon'),
@@ -119,6 +131,27 @@ for path, outdir, flip, height, names in SHEETS:
         os.makedirs(os.path.dirname(out), exist_ok=True)
         im.save(out, 'WEBP', quality=86, method=6)
         print(name, im.size)
+
+# ---- piezas anchas sueltas (una por imagen): se recortan enteras y se guardan a este ancho ----
+WIDE = [
+  ('art-src/partida-mano', 'apps/web/public/art/partida/mano', 1600),
+  ('art-src/partida-tendedero', 'apps/web/public/art/partida/tendedero', 1600),
+  ('art-src/partida-barra', 'apps/web/public/art/partida/barra', 1600),
+  ('art-src/partida-dock', 'apps/web/public/art/partida/dock', 1600),
+  ('art-src/partida-panel', 'apps/web/public/art/partida/panel', 1100),
+]
+for src, out, width in WIDE:
+    if ONLY and not any(o in src for o in ONLY):
+        continue
+    src = find(src)
+    if not src:
+        continue
+    im = key(Image.open(src))
+    im = im.crop(im.getchannel('A').point(lambda v: 255 if v > 24 else 0).getbbox())
+    im = im.resize((width, max(1, round(im.height * width / im.width))), Image.LANCZOS)
+    os.makedirs(os.path.dirname(out), exist_ok=True)
+    im.save(out + '.webp', 'WEBP', quality=88, method=6)
+    print(out, im.size)
 
 # ---- lista del arte disponible (la usa la tienda) ----
 ART = 'apps/web/public/art'
