@@ -7827,7 +7827,7 @@ body:has(.react-pop) .chat-pops {
   border-image-source: url('/art/partida/plate-off.webp');
 }
 .table.stage .seat .avatar {
-  --size: clamp(30px, 6dvh, 46px);
+  --size: clamp(30px, 6dvh, 46px) !important;
 }
 .table.stage .seat .name {
   max-width: 100%;
@@ -8256,7 +8256,7 @@ body:has(.react-pop) .chat-pops {
     display: none;
   }
   .table.stage .seat .avatar {
-    --size: 30px;
+    --size: 30px !important;
   }
   .table.stage .my-area > .hint > span:last-child {
     -webkit-line-clamp: 1;
@@ -8294,4 +8294,319 @@ body:has(.react-pop) .chat-pops {
   --ink: #3b2f4a;
   --muted: #6f6480;
   color: #3b2f4a;
+}
+
+
+/* =====================================================================
+   PLANTILLA DEL LOBBY (rediseño · fase 4)
+   Mesa redonda con las sillas en círculo · panel de ajustes (con su propio scroll)
+   · estante de abajo con invitar y el botón grande. Sin anuncios aquí.
+   ===================================================================== */
+.table.stage.lobby > .lobby-body {
+  grid-row: 2;
+  display: grid;
+  min-height: 0;
+  height: 100%;
+  width: min(100%, 1500px);
+  margin: 0 auto;
+  padding: 6px 10px max(8px, env(safe-area-inset-bottom));
+  padding-right: calc(10px + var(--rail));
+  gap: 10px;
+  /* ancho: ajustes a la izquierda, la mesa en el centro y el estante debajo de la mesa */
+  grid-template-columns: clamp(280px, 27vw, 380px) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-areas: 'settings table' 'settings actions';
+}
+.table.stage.lobby .lobby-table {
+  grid-area: table;
+  min-height: 0;
+  min-width: 0;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 4px;
+}
+.table.stage.lobby .lobby-head {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+.table.stage.lobby .lobby-head h2 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+/* la mesa: un cuadrado que cabe en el hueco; las sillas se colocan con --x/--y (de -50 a 50) */
+.table.stage.lobby .round-table {
+  grid-row: 2;
+  position: relative;
+  min-height: 0;
+  container-type: size;
+}
+.table.stage.lobby .round-table > .rt-felt {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: min(52cqw, 46cqh * 1.6);
+  height: auto;
+  max-height: none;
+  aspect-ratio: 1.6;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(ellipse at 50% 40%, #fbf1df 0%, #f1e0c4 70%, #e6cfab 100%);
+  border: 3px solid #3b2f4a;
+  box-shadow: 0 10px 0 #d9bf98, 0 10px 0 3px #3b2f4a, 0 26px 30px rgba(59, 47, 74, 0.18);
+  display: grid;
+  place-items: center;
+}
+.table.stage.lobby .round-table > .rt-felt img {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -54%);
+  height: 66%;
+  width: auto;
+  filter: drop-shadow(0 4px 0 rgba(59, 47, 74, 0.15));
+}
+.table.stage.lobby .lobby-seat {
+  --w: clamp(64px, min(17cqw, 21cqh), 118px);
+  position: absolute;
+  left: calc(50% + var(--x) * (100cqw - var(--w) - 8px) / 100);
+  top: calc(50% + var(--y) * (100cqh - var(--w) * 1.75 - 8px) / 100);
+  width: var(--w);
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 7px 4px 5px;
+  border-radius: 18px;
+  background: var(--paper);
+  border: 2px solid var(--line);
+  box-shadow: 0 4px 0 var(--line);
+  cursor: pointer;
+  color: var(--ink);
+  font: inherit;
+  transition: transform 0.15s;
+}
+.table.stage.lobby .lobby-seat:hover {
+  transform: translate(-50%, calc(-50% - 2px));
+}
+.table.stage.lobby .lobby-seat.is-ready {
+  border-color: var(--mint-ink, #2f9e7e);
+}
+.table.stage.lobby .lobby-seat.me {
+  background: color-mix(in srgb, var(--butter, #ffe08a) 45%, var(--paper));
+}
+.table.stage.lobby .lobby-seat.away {
+  opacity: 0.6;
+}
+.table.stage.lobby .lobby-seat .avatar {
+  --size: calc(var(--w) * 0.52) !important;
+  margin: 2px 0 calc(var(--w) * 0.07); /* los marcos sobresalen por abajo */
+}
+.table.stage.lobby .lobby-seat .ready-dot {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-weight: 900;
+  font-size: 0.85rem;
+  color: #fff;
+  background: #3fb68e;
+  border: 2px solid #3b2f4a;
+  z-index: 2;
+}
+.table.stage.lobby .lobby-seat .seat-name {
+  max-width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  font-weight: 800;
+  font-size: clamp(0.7rem, 1.6cqh, 0.88rem);
+}
+.table.stage.lobby .lobby-seat .seat-name .txt {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.table.stage.lobby .lobby-seat .seat-sub {
+  min-height: 1.1em;
+  font-size: 0.68rem;
+  line-height: 1.1;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+.table.stage.lobby .lobby-seat .seat-tools {
+  display: flex;
+  gap: 2px;
+  margin-top: 2px;
+}
+.table.stage.lobby .mini-btn {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border-radius: 8px;
+  border: 1.5px solid var(--line);
+  background: var(--surface, #fff);
+  color: var(--ink);
+  font-size: 0.62rem;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+.table.stage.lobby .mini-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.table.stage.lobby .mini-btn .ico {
+  width: 15px;
+  height: 15px;
+  vertical-align: 0;
+}
+/* silla libre: recuadro punteado (el anfitrión la toca para sentar un bot) */
+.table.stage.lobby .lobby-seat.free {
+  aspect-ratio: 0.82;
+  justify-content: center;
+  background: color-mix(in srgb, var(--paper) 40%, transparent);
+  border: 2px dashed color-mix(in srgb, var(--ink) 35%, transparent);
+  box-shadow: none;
+  cursor: default;
+}
+.table.stage.lobby button.lobby-seat.free {
+  cursor: pointer;
+}
+.table.stage.lobby .lobby-seat.free .ico {
+  width: 40%;
+  height: auto;
+  opacity: 0.7;
+}
+.table.stage.lobby .lobby-notes {
+  grid-row: 3;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2px 14px;
+  font-size: 0.8rem;
+  text-align: center;
+  max-height: 3.4em;
+  overflow: hidden;
+}
+/* ajustes: un panel con su propio scroll, nunca empuja la mesa */
+.table.stage.lobby .lobby-settings {
+  grid-area: settings;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  margin: 0;
+  padding: 14px 16px;
+}
+.table.stage.lobby .lobby-settings h2 {
+  margin-top: 0;
+  font-size: 1.1rem;
+}
+.table.stage.lobby .lobby-settings .setting-row {
+  flex-wrap: wrap;
+  gap: 6px 10px;
+}
+/* estante de abajo */
+.table.stage.lobby .lobby-actions {
+  grid-area: actions;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+.table.stage.lobby .lobby-buttons {
+  max-width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: safe center;
+  gap: 8px;
+  padding: 6px 30px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  border-style: solid;
+  border-color: transparent;
+  border-width: 6px 30px;
+  border-image: url('/art/partida/dock.webp') 60 230 fill / 6px 30px / 0 stretch;
+}
+.table.stage.lobby .lobby-buttons > * {
+  flex: none;
+  white-space: nowrap;
+}
+.table.stage.lobby .lobby-buttons .btn.big {
+  min-width: clamp(150px, 22vw, 260px);
+}
+.table.stage.lobby .lobby-note {
+  margin: 0;
+  font-size: 0.82rem;
+  text-align: center;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* vertical (móvil y tablet): mesa arriba, ajustes en una franja corta con scroll, estante abajo */
+@media (max-aspect-ratio: 4/5) {
+  .table.stage.lobby > .lobby-body {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) minmax(0, clamp(150px, 28dvh, 300px)) auto;
+    grid-template-areas: 'table' 'settings' 'actions';
+    padding-right: 10px;
+    /* los botones flotantes quedan a la derecha del estante */
+  }
+  .table.stage.lobby .lobby-actions {
+    padding-right: var(--rail);
+  }
+  /* en vertical las sillas libres (+) ya sientan bots: el botón sobra y deja sitio al grande */
+  .table.stage.lobby .lobby-buttons .shelf-bot {
+    display: none;
+  }
+  .table.stage.lobby .lobby-buttons {
+    border-width: 6px 16px;
+    padding: 4px 8px;
+  }
+}
+/* celular en horizontal: muy poca altura */
+@media (orientation: landscape) and (max-height: 520px) {
+  .table.stage.lobby > .lobby-body {
+    grid-template-columns: clamp(240px, 36vw, 320px) minmax(0, 1fr);
+    gap: 6px;
+    padding-top: 2px;
+  }
+  .table.stage.lobby .lobby-head,
+  .table.stage.lobby .lobby-notes {
+    display: none;
+  }
+  .table.stage.lobby .lobby-seat {
+    --w: clamp(52px, min(13cqw, 30cqh), 80px);
+    padding: 4px 3px 3px;
+    border-radius: 14px;
+  }
+  .table.stage.lobby .lobby-seat:not(.free) {
+    top: calc(50% + var(--y) * (100cqh - var(--w) * 1.05 - 8px) / 100);
+  }
+  .table.stage.lobby .lobby-seat .seat-tools,
+  .table.stage.lobby .lobby-seat:not(.free) .seat-sub {
+    display: none;
+  }
+  .table.stage.lobby .lobby-seat.free {
+    aspect-ratio: 1.1;
+  }
+  .table.stage.lobby .lobby-settings {
+    padding: 8px 10px;
+  }
+  .table.stage.lobby .lobby-buttons {
+    border-width: 4px 14px;
+    padding: 2px 6px;
+  }
 }
