@@ -2791,6 +2791,17 @@ a,
   background: var(--table-img) center / cover no-repeat, var(--table-bg);
   pointer-events: none;
 }
+/* en vertical el fondo (pensado acostado) se gira para que se vea entero */
+@media (orientation: portrait) {
+  .table::before {
+    inset: auto;
+    top: 50%;
+    left: 50%;
+    width: 100dvh;
+    height: 100vw;
+    transform: translate(-50%, -50%) rotate(90deg);
+  }
+}
 @media (max-width: 900px) {
   .table {
     --table-img: var(--scene-day-sm, url('/art/fondos-sala/lavanderia-dia-sm.webp'));
