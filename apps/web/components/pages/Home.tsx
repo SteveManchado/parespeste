@@ -101,7 +101,7 @@ export function Home() {
         <section className="menu-stage" ref={stage}>
           <div className="menu-brand">
             <div className="hero-tags">
-              <span className="tag peste">{t('🪰 Juego de cartas multijugador · gratis')}</span>
+              <span className="tag peste">{ico(t('🪰 Juego de cartas multijugador · gratis'))}</span>
               {registered !== null && registered > 0 && (
                 <span className="tag mint">{ico(t('🧦 {n} personas registradas', { n: registered.toLocaleString() }))}</span>
               )}
@@ -162,13 +162,13 @@ export function Home() {
           </div>
 
           <a className="menu-more" href="#salas" aria-label={t('🧺 Salas públicas')}>
-            ▾
+            <Icon name="chevron-down" />
           </a>
         </section>
 
         <AdSlot slot={process.env.NEXT_PUBLIC_AD_SLOT_HOME} />
 
-        <section className="grid-2" id="salas" style={{ marginTop: 16 }}>
+        <section className="grid-2 home-rooms" id="salas" style={{ marginTop: 16 }}>
           <div className="panel">
             <div className="row between">
               <h2>{ico(t('🧺 Salas públicas'))}</h2>

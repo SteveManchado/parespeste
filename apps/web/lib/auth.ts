@@ -32,6 +32,8 @@ interface AuthState {
 }
 
 let state: AuthState = { ready: !authEnabled, user: null, syncing: false, error: null };
+/** Lo que vio el servidor: al hidratar hay que pintar lo mismo, aunque en el cliente la sesión ya esté lista */
+const SERVER_STATE: AuthState = { ...state };
 const listeners = new Set<() => void>();
 const set = (patch: Partial<AuthState>) => {
   state = { ...state, ...patch };
@@ -127,7 +129,7 @@ export function useAuth(): AuthState {
       return () => listeners.delete(cb);
     },
     () => state,
-    () => state,
+    () => SERVER_STATE,
   );
 }
 

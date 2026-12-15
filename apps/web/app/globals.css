@@ -10095,3 +10095,175 @@ button.menu-btn:active {
 .table.stage .washer {
   aspect-ratio: 577 / 480;
 }
+
+
+/* =====================================================================
+   REVISIÓN GENERAL (después de la fase E)
+   ===================================================================== */
+
+/* portada: los calcetines giran dentro del hueco de la lavadora, sin tapar el texto */
+.menu-washer {
+  --orbit: min(40cqw, 36cqh);
+}
+.menu-washer .mw-machine {
+  height: 64%;
+}
+.menu-washer .mw-sock {
+  width: clamp(22px, 16cqh, 60px);
+}
+.menu-more .ico {
+  width: 26px;
+  height: 26px;
+}
+/* «Salas públicas» no se estira hasta la altura de «Cómo se juega» */
+.home-rooms {
+  align-items: start;
+}
+
+/* lobby en el celular vertical: sillas algo más anchas para que se lea el nombre */
+@media (max-aspect-ratio: 4/5) and (max-width: 600px) {
+  .table.stage.lobby .lobby-seat {
+    --w: clamp(64px, min(24cqw, 15cqh), 110px);
+  }
+}
+/* lobby en el celular acostado: sillas apaisadas (ícono a la izquierda, nombre a la derecha) */
+@media (orientation: landscape) and (max-height: 520px) {
+  .table.stage.lobby .lobby-seat,
+  .table.stage.lobby .lobby-seat:not(.free) {
+    --w: clamp(84px, 12cqw, 110px);
+    --sh: 50px;
+    top: calc(50% + var(--y) * (100cqh - var(--sh) - 8px) / 100);
+    height: var(--sh);
+    aspect-ratio: auto;
+    flex-direction: row;
+    justify-content: center;
+    gap: 4px;
+    padding: 4px 6px;
+  }
+  .table.stage.lobby .lobby-seat .avatar {
+    --size: 30px !important;
+    margin: 0;
+    flex: none;
+  }
+  .table.stage.lobby .lobby-seat .seat-name {
+    min-width: 0;
+    font-size: 0.72rem;
+  }
+  .table.stage.lobby .lobby-seat.free .seat-sub {
+    display: block;
+    font-size: 0.66rem;
+  }
+  .table.stage.lobby .lobby-seat.free .ico {
+    width: 20px;
+    height: 20px;
+  }
+}
+/* el botón ••• de la silla va arriba a la izquierda: abajo tapaba el nombre
+   (arriba a la derecha está la marca de «listo») */
+.table.stage.lobby .seat-menu {
+  right: auto;
+  bottom: auto;
+  left: -10px;
+  top: -10px;
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .table.stage.lobby .lobby-seat,
+  .table.stage.lobby .lobby-seat:not(.free) {
+    --w: clamp(100px, 15cqw, 130px);
+  }
+  .table.stage.lobby .seat-menu > .pop-btn {
+    width: 26px;
+    height: 26px;
+  }
+}
+/* nombre de la silla en hasta dos líneas (los bots se llaman «Bot Don Talón»…) */
+.table.stage.lobby .lobby-seat .seat-name {
+  align-items: flex-start;
+  justify-content: center;
+}
+.table.stage.lobby .lobby-seat .seat-name .txt {
+  min-width: 0;
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  text-align: center;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .table.stage.lobby .lobby-seat,
+  .table.stage.lobby .lobby-seat:not(.free) {
+    --w: clamp(110px, 19cqw, 150px);
+  }
+  .table.stage.lobby .lobby-seat .seat-name {
+    align-items: center;
+  }
+  .table.stage.lobby .lobby-seat .seat-name .txt {
+    text-align: left;
+  }
+}
+
+/* tienda en el celular: las categorías en rejilla (4 + 3) y los filtros en dos columnas,
+   en lugar de tiras que se deslizan */
+@media (max-width: 600px) {
+  .shop-tabs {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+    overflow: visible;
+    margin-left: 0;
+    margin-right: 0;
+    padding: 0;
+  }
+  .shop-tab {
+    min-width: 0;
+    flex-direction: column;
+    gap: 2px;
+    padding: 6px 4px 5px;
+    text-align: center;
+  }
+  .shop-tab .lbl {
+    font-size: 0.72rem;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .shop-tab .cnt {
+    font-size: 0.64rem;
+  }
+  .shop-toolbar .selects {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    overflow: visible;
+  }
+  .shop-toolbar .selects select:first-child:nth-last-child(3) {
+    grid-column: 1 / -1;
+  }
+}
+
+/* resultados: el dibujo y el título se encogen con la altura de la pantalla,
+   para que la tabla y los botones quepan sin tener que desplazarse */
+.results-art {
+  width: clamp(54px, 11dvh, 120px);
+}
+.results-art .results-fly {
+  width: clamp(30px, 5.5dvh, 62px);
+  right: calc(-0.38 * clamp(54px, 11dvh, 120px));
+}
+.modal.results h2 {
+  font-size: clamp(1.15rem, 3.4dvh, 1.8rem) !important;
+  margin: 4px 0 8px;
+}
+@media (max-height: 560px) {
+  .modal.results .podium-row {
+    padding-top: 3px;
+    padding-bottom: 3px;
+  }
+  .modal.results .podium-row .avatar {
+    --size: 28px !important;
+  }
+}
