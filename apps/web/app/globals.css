@@ -11502,3 +11502,84 @@ body:has(.table.stage) .toasts {
     display: none;
   }
 }
+
+/* ---------- celular en vertical sin radio: el botón de reacciones va directo, sin el menú ---------- */
+.social-ico {
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+.table.stage .social-fab .social-ico .ico {
+  width: 28px;
+  height: 28px;
+}
+.table.stage .social-fab .social-ico .emote-img {
+  position: absolute;
+  right: -9px;
+  bottom: -8px;
+  width: 20px;
+  height: 20px;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.3));
+}
+@media (max-aspect-ratio: 3/4) {
+  .table.stage.no-radio .social-fab {
+    display: none;
+  }
+  .table.stage.no-radio .react-dock,
+  .table.stage.no-radio.social-open .react-dock {
+    display: block;
+    --fab: 50px;
+    right: 10px;
+    bottom: calc(68px + env(safe-area-inset-bottom));
+  }
+  .table.stage.no-radio .react-dock.solo,
+  .table.stage.no-radio.social-open .react-dock.solo {
+    bottom: calc(10px + env(safe-area-inset-bottom));
+  }
+}
+@media (max-aspect-ratio: 3/4) and (min-width: 761px) {
+  .table.stage.no-radio .react-dock,
+  .table.stage.no-radio.social-open .react-dock {
+    --fab: 56px;
+    right: 16px;
+    bottom: calc(82px + env(safe-area-inset-bottom));
+  }
+  .table.stage.no-radio .react-dock.solo,
+  .table.stage.no-radio.social-open .react-dock.solo {
+    bottom: calc(16px + env(safe-area-inset-bottom));
+  }
+}
+@media (max-aspect-ratio: 3/4) and (max-width: 600px) {
+  .table.stage.no-radio:not(.lobby) .react-dock,
+  .table.stage.no-radio:not(.lobby).social-open .react-dock {
+    right: 68px;
+    bottom: calc(10px + env(safe-area-inset-bottom));
+  }
+  .table.stage.no-radio:not(.lobby) .react-dock.solo,
+  .table.stage.no-radio:not(.lobby).social-open .react-dock.solo {
+    right: 10px;
+  }
+}
+
+/* el título del botón grande del inicio cabe en una línea en todos los idiomas (francés: «Jouer maintenant») */
+.menu-btn.play .mb-title {
+  white-space: nowrap;
+  font-size: min(clamp(1.4rem, 4dvh, 2.3rem), 7.2vw);
+}
+/* la pista de cómo robar se lee sobre cualquier fondo de sala (alfombras claras incluidas) */
+.steal-layer > .muted {
+  width: fit-content;
+  max-width: calc(100% - 16px);
+  margin-inline: auto;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--surface) 82%, transparent);
+  color: var(--ink-soft);
+}
+/* «Tu robas a…» sobre la mesa: un halo para que se lea sobre fondos claros y oscuros */
+.table .status-big {
+  text-shadow: 0 1px 2px rgba(255, 255, 255, 0.85), 0 0 10px rgba(255, 255, 255, 0.6);
+}
+[data-theme='night'] .table .status-big {
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85), 0 0 10px rgba(0, 0, 0, 0.6);
+}

@@ -501,7 +501,7 @@ export function RoomClient({ code }: { code: string }) {
     <RoomPrefsCtx.Provider value={prefs}>
     <ServerNowCtx.Provider value={room.serverNow}>
     <div
-      className={`table stage ${inGame ? '' : 'lobby'} ${social ? 'social-open' : ''}`}
+      className={`table stage ${inGame ? '' : 'lobby'} ${social ? 'social-open' : ''} ${view.settings.radio ? '' : 'no-radio'}`}
       {...sceneProps(resolveScene(view.settings.scene, view.code))}
     >
       <div className="toasts" aria-live="polite">
@@ -535,7 +535,15 @@ export function RoomClient({ code }: { code: string }) {
         aria-label={t('Reacciones')}
         onClick={() => setSocial((o) => !o)}
       >
-        {social ? <Icon name="close" /> : <Emote e="😂" />}
+        {social ? (
+          <Icon name="close" />
+        ) : (
+          // reacciones y radio juntas: un micrófono con la carita encima
+          <span className="social-ico">
+            <Icon name="mic" />
+            <Emote e="😂" />
+          </span>
+        )}
       </button>
       <ReactionDock send={send} withChat={settings.chatOn && !(view.pause && inGame)} />
       <RadioDock
