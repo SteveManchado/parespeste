@@ -411,6 +411,8 @@ export class Room extends Server<Env> {
       g.s.settings.isPublic = msg.pub === true;
       // radio: encendida en salas privadas (amigos); apagada en las públicas (desconocidos)
       g.s.settings.radio = msg.pub !== true;
+      // el último fondo que eligió como anfitrión
+      if (typeof msg.scene === 'string' && /^[a-z0-9-]{1,24}$/.test(msg.scene)) g.s.settings.scene = msg.scene;
     }
     const p = g.join({ id: pid, name, avatar, cosmetics: cleanCosmetics(msg.cosmetics), layout, watch: isNew && msg.watch === true });
     // enlazada a su cuenta (para ver su perfil y agregarlo)

@@ -36,7 +36,7 @@ import { useAuth } from '@/lib/auth';
 import { backKey, backStyle } from '@/lib/art';
 import { setSettings, useSettings } from '@/lib/settings';
 import { buzz, sfx } from '@/lib/sound';
-import { DEFAULT_SCENE, availableScenes, resolveScene, sceneProps } from '@/lib/scenes';
+import { availableScenes, resolveScene, saveScene, sceneProps } from '@/lib/scenes';
 import { hush, say } from '@/lib/voice';
 import { hushRadio, radioSupported, setRadioFilter, useOnAir, useRadioRecorder } from '@/lib/radio';
 import { Rich, trServer, useT, type T } from '@/lib/i18n';
@@ -398,7 +398,7 @@ export function RoomClient({ code }: { code: string }) {
 
   if (!view && room.kicked) {
     return (
-      <div className="table" {...sceneProps(DEFAULT_SCENE)}>
+      <div className="table no-scene">
         <div className="panel modal center" style={{ margin: 'auto', maxWidth: 420 }}>
           <div style={{ fontSize: '2.6rem' }}><Icon name="leave" /></div>
           <h2>{t('El anfitrión te sacó de la sala')}</h2>
@@ -415,7 +415,7 @@ export function RoomClient({ code }: { code: string }) {
 
   if (!view && room.replaced) {
     return (
-      <div className="table" {...sceneProps(DEFAULT_SCENE)}>
+      <div className="table no-scene">
         <div className="panel modal center" style={{ margin: 'auto', maxWidth: 420 }}>
           <div style={{ fontSize: '2.6rem' }}><Icon name="rotate" /></div>
           <h2>{t('Entraste desde otro dispositivo')}</h2>
@@ -445,7 +445,7 @@ export function RoomClient({ code }: { code: string }) {
           ? t('{n}/{max} jugadores · entre rondas', { n: pk.players, max: pk.max })
           : t('Partida en curso: entrarás mirando y juegas la siguiente ronda');
     return (
-      <div className="table" {...sceneProps(DEFAULT_SCENE)}>
+      <div className="table no-scene">
         <JoinModal
           code={code}
           taken={pk.taken}
@@ -465,7 +465,7 @@ export function RoomClient({ code }: { code: string }) {
 
   if (!view) {
     return (
-      <div className="table" {...sceneProps(DEFAULT_SCENE)}>
+      <div className="table no-scene">
         <div style={{ margin: 'auto', textAlign: 'center' }}>
           <span className="loader-sock" aria-hidden />
           <h2>{t('Entrando a la lavandería {code}…', { code })}</h2>
@@ -502,7 +502,7 @@ export function RoomClient({ code }: { code: string }) {
     <ServerNowCtx.Provider value={room.serverNow}>
     <div
       className={`table stage ${inGame ? '' : 'lobby'} ${social ? 'social-open' : ''}`}
-      {...sceneProps(resolveScene(view.settings.scene, view.code, view.round))}
+      {...sceneProps(resolveScene(view.settings.scene, view.code))}
     >
       <div className="toasts" aria-live="polite">
         {toasts.map((t) => (
@@ -879,7 +879,10 @@ function LobbyView({
                 {t('Fondo de la sala')}
                 <small>{t('Todos ven el mismo, de día o de noche según su tema')}</small>
               </label>
-              <ScenePicker value={s.scene ?? SCENE_RANDOM} disabled={!isHost} onChange={(v) => send({ t: 'settings', patch: { scene: v } })} />
+              <ScenePicker value={s.scene ?? SCENE_RANDOM} disabled={!isHost} onChange={(v) => {
+                  saveScene(v);
+                  send({ t: 'settings', patch: { scene: v } });
+                }} />
             </div>
             <div className="setting-row">
               <label>

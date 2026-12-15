@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ClientMsg, PublicView } from '@pp/engine';
 import { useProfile } from '@/lib/profile';
-import { DEFAULT_SCENE, resolveScene, sceneProps } from '@/lib/scenes';
+import { resolveScene, sceneProps } from '@/lib/scenes';
 import { useSettings } from '@/lib/settings';
 import { useT } from '@/lib/i18n';
 import { channelName, type HostMsg, type PopupMsg } from '@/lib/streamHand';
@@ -63,7 +63,7 @@ export function StreamHand({ code }: { code: string }) {
   const inGame = view?.phase === 'prep' || view?.phase === 'turn';
 
   return (
-    <div className="table stream-pop" {...sceneProps(view ? resolveScene(view.settings.scene, view.code, view.round) : DEFAULT_SCENE)}>
+    <div className={`table stream-pop ${view ? '' : 'no-scene'}`} {...(view ? sceneProps(resolveScene(view.settings.scene, view.code)) : {})}>
       <div className="toasts" aria-live="polite">
         {toasts.map((x) => (
           <div key={x.id} className={`toast ${x.kind ?? ''}`}>

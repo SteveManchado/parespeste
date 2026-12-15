@@ -164,6 +164,30 @@ export function Home() {
                 </button>
               </span>
             </form>
+            {/* acceso rápido: las salas públicas con más gente esperando */}
+            {(() => {
+              const top = (rooms ?? [])
+                .filter((r) => !r.watch && r.phase === 'lobby' && r.players < r.max)
+                .sort((a, b) => b.players - a.players)
+                .slice(0, 3);
+              if (!top.length) return null;
+              return (
+                <div className="quick-rooms">
+                  <small>{t('Salas con más gente')}</small>
+                  <div className="qr-list">
+                    {top.map((r) => (
+                      <Link key={r.code} className="qr-card" href={`/sala/${r.code}`}>
+                        <b>{r.code}</b>
+                        <span className="qr-host">{r.host || t('alguien')}</span>
+                        <span className="qr-count">
+                          {r.players}/{r.max} <Icon name="sock" />
+                        </span>
+                      </Link>
+                    ))}
+                  </div>
+                </div>
+              );
+            })()}
             <Link className="menu-tuto" href="/tutorial">
               {ico(t('🎓 ¿Primera vez?'))} <small>{t('Aprende en 2 minutos')}</small>
             </Link>

@@ -1236,4 +1236,5 @@ export const FR: Record<string, string> = {
   "Bóveda de slime": "Coffre de slime",
   "Picnic": "Pique-nique",
   "Playa": "Plage",
+  "Salas con más gente": "Salles les plus animées",
 };

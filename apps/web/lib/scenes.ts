@@ -30,13 +30,30 @@ export function availableScenes(): SceneInfo[] {
   return list.length ? list : [SCENE_INFO[0]];
 }
 
-/** El fondo que toca ver: el elegido o, «Al azar», uno por ronda (igual en todos los dispositivos). */
-export function resolveScene(setting: string | undefined, code: string, round: number): string {
+/** El fondo que toca ver: el elegido o, «Al azar», uno para toda la sala (igual en todos los dispositivos). */
+export function resolveScene(setting: string | undefined, code: string): string {
   const list = availableScenes();
   if (setting && setting !== SCENE_RANDOM && list.some((s) => s.key === setting)) return setting;
   let h = 7;
-  for (const ch of `${code}:${round}`) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  for (const ch of code) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
   return list[h % list.length].key;
+}
+
+const SCENE_KEY = 'pp-scene';
+
+/** El último fondo que elegiste como anfitrión: con él empiezan las salas que creas. */
+export function savedScene(): string | undefined {
+  try {
+    return localStorage.getItem(SCENE_KEY) || undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+export function saveScene(key: string) {
+  try {
+    localStorage.setItem(SCENE_KEY, key);
+  } catch {}
 }
 
 const url = (key: string, variant: 'dia' | 'noche', sm: boolean) => `url('/art/fondos-sala/${key}-${variant}${sm ? '-sm' : ''}.webp')`;

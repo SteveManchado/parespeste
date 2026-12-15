@@ -2821,6 +2821,12 @@ a,
 [data-theme='night'] .table:not([style])::before {
   filter: brightness(0.32) saturate(0.9) hue-rotate(-10deg);
 }
+/* pantallas de carga y de entrada: todavía sin fondo (se pone al llegar la sala) */
+.table.no-scene::before,
+[data-theme='night'] .table.no-scene::before {
+  background: var(--table-bg);
+  filter: none;
+}
 /* el paño central deja ver el fondo */
 .table .center-zone {
   backdrop-filter: blur(3px);
@@ -11375,15 +11381,16 @@ body:has(.table.stage) .toasts {
   font-size: 1.5rem;
 }
 
-/* ---------- ESCENARIO (perfil, armario, probador): sin mesa, un foco y una alfombra ---------- */
-.stage {
+/* ---------- ESCENARIO (perfil, armario, probador): sin mesa, un foco y una alfombra ----------
+   La sala también lleva la clase stage (.table.stage): estas reglas no son para ella */
+.stage:not(.table) {
   background:
     radial-gradient(ellipse 60% 85% at 50% -10%, color-mix(in srgb, #fff 55%, transparent), transparent 70%),
     radial-gradient(ellipse 46% 22% at 50% 88%, color-mix(in srgb, var(--lav) 30%, transparent), transparent 75%),
     linear-gradient(180deg, var(--tint-lav), var(--surface-2));
   box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--ink) 8%, transparent);
 }
-.stage::after {
+.stage:not(.table)::after {
   /* la alfombra donde se paran el ícono y las cartas */
   content: '';
   position: absolute;
@@ -11396,16 +11403,16 @@ body:has(.table.stage) .toasts {
   filter: blur(6px);
   pointer-events: none;
 }
-.stage > * {
+.stage:not(.table) > * {
   position: relative;
   z-index: 1;
 }
-[data-theme='night'] .stage {
+[data-theme='night'] .stage:not(.table) {
   background:
     radial-gradient(ellipse 60% 85% at 50% -10%, color-mix(in srgb, #b9a3ff 28%, transparent), transparent 70%),
     linear-gradient(180deg, color-mix(in srgb, var(--surface) 70%, #2a2350), var(--surface-2));
 }
-[data-theme='night'] .stage::after {
+[data-theme='night'] .stage:not(.table)::after {
   background: rgba(0, 0, 0, 0.35);
 }
 /* en la ficha de perfil se ve el fondo de su tarjeta: el escenario es solo el foco y la alfombra */
@@ -11413,4 +11420,85 @@ body:has(.table.stage) .toasts {
 [data-theme='night'] .pf-stage {
   background: radial-gradient(ellipse 60% 85% at 50% -10%, rgba(255, 255, 255, 0.35), transparent 70%);
   box-shadow: none;
+}
+
+/* ---------- INICIO: acceso rápido a las salas con más gente ---------- */
+.quick-rooms {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.quick-rooms > small {
+  font-weight: 800;
+  color: var(--ink-soft);
+}
+.qr-list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  width: 100%;
+}
+.qr-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  min-width: 0;
+  padding: 6px 8px;
+  border-radius: 16px;
+  background: var(--paper);
+  border: 2px solid var(--line);
+  color: var(--ink);
+  text-decoration: none;
+  transition: transform 0.12s, border-color 0.12s;
+}
+.qr-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--mint);
+}
+.qr-card b {
+  letter-spacing: 2px;
+  font-size: 0.95rem;
+}
+.qr-host {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.75rem;
+  color: var(--ink-soft);
+}
+.qr-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: var(--mint-deep, var(--ink));
+}
+.qr-count .ico {
+  width: 14px;
+  height: 14px;
+}
+@media (max-width: 760px) {
+  /* en el celular: una sola línea por sala (código y gente) para no apretar el menú */
+  .quick-rooms {
+    gap: 4px;
+  }
+  .qr-card {
+    flex-direction: row;
+    justify-content: center;
+    gap: 6px;
+    padding: 4px 6px;
+    border-radius: 12px;
+  }
+  .qr-card b {
+    font-size: 0.85rem;
+    letter-spacing: 1px;
+  }
+  .qr-host {
+    display: none;
+  }
 }
