@@ -11303,3 +11303,22 @@ body:has(.table.stage) .toasts {
     visibility: hidden;
   }
 }
+
+/* dorsos: en la fila de arriba el letrero («Toca otra vez», «Ofrecido»…) va debajo del calcetín */
+.backs .card.tag-below .card-tag {
+  bottom: auto;
+  top: calc(100% + 6px);
+}
+.backs .card.tag-below .card-tag::after {
+  top: auto;
+  bottom: 100%;
+  translate: -50% 1px;
+  border-top-color: transparent;
+  border-bottom-color: currentColor;
+}
+.backs .card.tag-below .aim-tag::after {
+  border-bottom-color: var(--coral);
+}
+.backs .card.tag-below .offer-tag::after {
+  border-bottom-color: var(--butter-d);
+}

@@ -34,7 +34,8 @@ export function computeLayout(layout: Layout, n: number, seed: number, free?: (F
   const pos: Pos[] = [];
   let cw = 11;
   let height = 30;
-  const lift = 4;
+  // margen arriba: el calcetín elegido se levanta un poco
+  const lift = 6;
   if (n === 0) return { cw, ch: cw * 1.4, height: 10, pos };
 
   switch (layout) {
@@ -174,7 +175,8 @@ export function BacksLayout({ count, back, layout, seed, offer, aim, free, picka
           <CardBack
             key={i}
             back={back}
-            className={`${pickable ? 'pickable' : ''} ${aim === i ? 'targeted' : ''} ${offer === i ? 'offered' : ''}`}
+            // en la fila de arriba el letrero va debajo del calcetín: encima se cortaría
+            className={`${pickable ? 'pickable' : ''} ${aim === i ? 'targeted' : ''} ${offer === i ? 'offered' : ''} ${p.y - ch / 2 < 12 ? 'tag-below' : ''}`}
             style={{
               position: 'absolute',
               left: `${p.x - cw / 2}cqw`,
