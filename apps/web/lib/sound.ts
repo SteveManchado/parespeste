@@ -59,6 +59,12 @@ export const sfx = {
     tone(440, 0.12, 'square', 0.18, 0.08);
   },
   tick: () => tone(1200, 0.03, 'square', 0, 0.05),
+  /** últimos segundos de tu turno: un pitido por segundo, más agudo cuanto menos queda */
+  hurry: (left: number) => {
+    const f = 880 + (5 - left) * 110;
+    tone(f, 0.09, 'square', 0, 0.09);
+    if (left <= 2) tone(f, 0.07, 'square', 0.12, 0.08);
+  },
   /** mensaje nuevo en el chat */
   chat: () => {
     tone(988, 0.07, 'sine', 0, 0.16);

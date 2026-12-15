@@ -1221,4 +1221,7 @@ export const EN: Record<string, string> = {
   "**👁️ Cómo me ven:** mira tu cesto como lo ve quien te roba y elige su forma": "**👁️ How they see me:** see your basket the way your robber does and pick how to show it",
   "**🧺 Auto:** guarda tus pares en cuanto puedes juntar": "**🧺 Auto:** puts your pairs away as soon as you're allowed to",
   "**🙈 Esconder:** tus calcetines solo se ven al mantenerlos pulsados": "**🙈 Hide:** your socks only show while you hold them down",
+  "Puedes robar en {n}": "You can steal in {n}",
+  "Espera a que termine la cuenta para robar": "Wait for the countdown to finish before stealing",
+  "Cada turno empieza con una cuenta de **3 segundos**: hasta que termina no se puede robar. En los últimos **5 segundos** de tu turno el celular pita y vibra para que te apures": "Each turn starts with a **3-second** countdown: you can't steal until it ends. In the last **5 seconds** of your turn your phone beeps and vibrates to hurry you up",
 };

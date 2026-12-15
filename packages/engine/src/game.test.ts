@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Game, DECK_TABLE, DICE_MS, MAX_PAUSES, PAIR_OPTIONS, PESTE_ID, START_COUNTDOWN_MS, dealPlan, findPair } from './index';
+import { Game, DECK_TABLE, DICE_MS, MAX_PAUSES, PAIR_OPTIONS, PESTE_ID, START_COUNTDOWN_MS, STEAL_WAIT_MS, dealPlan, findPair } from './index';
 
 function rng(seed: number) {
   let s = seed >>> 0;
@@ -59,7 +59,7 @@ describe('partidas completas con jugadores automáticos', () => {
       const total = totalCards(g);
       let guard = 0;
       while (g.s.phase !== 'over' && guard++ < 20000) {
-        if (g.holding()) advance(DICE_MS * 8);
+        if (g.holding() || g.waitingSteal()) advance(DICE_MS * 8);
         const ids = g.pendingAuto();
         expect(ids.length).toBeGreaterThan(0);
         g.autoStep(ids[0]);
@@ -79,7 +79,7 @@ describe('partidas completas con jugadores automáticos', () => {
 
 describe('reglas de turno', () => {
   it('el que robó es robado por su otro vecino (cadena)', () => {
-    const { g } = setup(5, 7);
+    const { g, advance } = setup(5, 7);
     g.start('p0');
     g.s.players.forEach((p) => {
       while (findPair(p.hand)) {
@@ -91,6 +91,7 @@ describe('reglas de turno', () => {
     expect(g.s.phase).toBe('turn');
     const robber = g.s.robberId!;
     const victim = g.s.victimId!;
+    advance(DICE_MS * 8);
     g.steal(robber, 0);
     const pr = findPair(g.player(robber)!.hand);
     if (pr) g.pair(robber, pr[0].id, pr[1].id);
@@ -216,6 +217,49 @@ describe('forma libre', () => {
   });
 });
 
+describe('cuenta atrás para robar', () => {
+  it('al empezar cada turno hay que esperar 3 s para robar, también los bots', () => {
+    const { g, advance } = setup(3, 5);
+    g.start('p0');
+    readyAll(g);
+    advance(DICE_MS * 8);
+    // turno nuevo: el siguiente ladrón espera desde cero
+    const r = g.player(g.s.robberId)!;
+    r.auto = true;
+    g.steal(r.id, 0);
+    for (let pr = findPair(r.hand); pr; pr = findPair(r.hand)) g.pair(r.id, pr[0].id, pr[1].id);
+    if (g.mustDraw()) g.draw(r.id);
+    for (let pr = findPair(r.hand); pr; pr = findPair(r.hand)) g.pair(r.id, pr[0].id, pr[1].id);
+    expect(g.endTurn(r.id).ok).toBe(true);
+    const next = g.s.robberId!;
+    g.player(next)!.auto = true;
+    expect(g.waitingSteal()).toBe(true);
+    expect(g.viewFor(next).stealAt).toBe(g.s.stealAt);
+    expect(g.s.deadline! - g.s.stealAt!).toBe(g.s.settings.turnSeconds * 1000);
+    expect(g.steal(next, 0).ok).toBe(false);
+    expect(g.pendingAuto()).toEqual([]);
+    expect(g.nextWakeup(60_000)).toBe(g.s.stealAt);
+    advance(STEAL_WAIT_MS - 1);
+    expect(g.steal(next, 0).ok).toBe(false);
+    advance(1);
+    expect(g.pendingAuto()).toEqual([next]);
+    expect(g.steal(next, 0).ok).toBe(true);
+    expect(g.s.stealAt).toBeNull();
+    expect(g.viewFor(next).stealAt).toBeNull();
+  });
+
+  it('la pausa también detiene la cuenta atrás', () => {
+    const { g, advance } = setup(3, 5);
+    g.start('p0');
+    readyAll(g);
+    const at = g.s.stealAt!;
+    expect(g.requestPause('p0').ok).toBe(true);
+    advance(10_000);
+    expect(g.resume('p0').ok).toBe(true);
+    expect(g.s.stealAt).toBe(at + 10_000);
+  });
+});
+
 describe('pausa de los dados', () => {
   it('nadie juega mientras se ven los dados, y el turno no pierde ese tiempo', () => {
     // buscar una semilla donde haya empate y se tiren dados
@@ -230,9 +274,13 @@ describe('pausa de los dados', () => {
       expect(g.holding()).toBe(true);
       expect(g.pendingAuto()).toEqual([]);
       expect(g.steal(g.s.robberId!, 0).ok).toBe(false);
-      expect(g.s.deadline! - g.s.holdUntil!).toBe(g.s.settings.turnSeconds * 1000);
+      // tras los dados, la cuenta atrás para robar; luego el tiempo del turno entero
+      expect(g.s.stealAt! - g.s.holdUntil!).toBe(STEAL_WAIT_MS);
+      expect(g.s.deadline! - g.s.stealAt!).toBe(g.s.settings.turnSeconds * 1000);
       advance(rolls * DICE_MS);
       expect(g.holding()).toBe(false);
+      expect(g.pendingAuto()).toEqual([]);
+      advance(STEAL_WAIT_MS);
       expect(g.pendingAuto()).toEqual([g.s.robberId]);
       return;
     }
@@ -260,7 +308,7 @@ describe('cantidad de pares', () => {
         g.s.players.forEach((p) => (p.auto = true));
         let guard = 0;
         while (g.s.phase !== 'over' && guard++ < 20000) {
-          if (g.holding()) advance(DICE_MS * 8);
+          if (g.holding() || g.waitingSteal()) advance(DICE_MS * 8);
           g.autoStep(g.pendingAuto()[0]);
           expect(totalCards(g)).toBe(total);
         }
@@ -396,7 +444,7 @@ describe('estadísticas de la sala', () => {
     g.start('p0');
     for (const p of g.s.players) p.auto = true;
     for (let i = 0; i < 20000 && g.s.phase !== 'over'; i++) {
-      if (g.holding()) advance(DICE_MS * 8);
+      if (g.holding() || g.waitingSteal()) advance(DICE_MS * 8);
       g.autoStep(g.pendingAuto()[0]);
     }
     expect(g.s.phase).toBe('over');

@@ -61,6 +61,9 @@ export function Rules() {
         <p className="muted">
           <B k="Con un par en tu cesto no puedes seguir: ni **¡Listo!**, ni la lavadora, ni **Terminar turno**. Si se acaba el tiempo, se guardan solos" />
         </p>
+        <p className="muted">
+          <B k="Cada turno empieza con una cuenta de **3 segundos**: hasta que termina no se puede robar. En los últimos **5 segundos** de tu turno el celular pita y vibra para que te apures" />
+        </p>
 
         <h2>{t('4. Fin de la ronda')}</h2>
         <ul>

@@ -497,6 +497,7 @@ export function RoomClient({ code }: { code: string }) {
 
   return (
     <RoomPrefsCtx.Provider value={prefs}>
+    <ServerNowCtx.Provider value={room.serverNow}>
     <div className={`table stage ${inGame ? '' : 'lobby'} ${social ? 'social-open' : ''}`} data-table={equippedKey(profile, 'table')}>
       <div className="toasts" aria-live="polite">
         {toasts.map((t) => (
@@ -567,6 +568,7 @@ export function RoomClient({ code }: { code: string }) {
         <Results view={view} reward={reward} send={send} onClose={() => setShowResults(false)} />
       )}
     </div>
+    </ServerNowCtx.Provider>
     </RoomPrefsCtx.Provider>
   );
 }
@@ -634,7 +636,13 @@ function TopBar({
         </span>
       )}
       {inGame && (
-        <Timer deadline={view.deadline} frozenAt={view.pause?.since ?? null} serverNow={serverNow} mine={view.robberId === view.you || view.phase === 'prep'} />
+        <Timer
+          deadline={view.deadline}
+          frozenAt={view.pause?.since ?? null}
+          serverNow={serverNow}
+          mine={view.robberId === view.you || view.phase === 'prep'}
+          myTurn={view.phase === 'turn' && view.robberId === view.you}
+        />
       )}
       {/* la pausa detiene el reloj de todos: va junto a él, no entre los botones de tu cesto */}
       {me && inGame && view.settings.pauseSeconds > 0 && !view.pause && <PauseButton me={me} send={send} />}
@@ -723,12 +731,26 @@ function GameClock({ clock, pause, serverNow }: { clock: Clock; pause: Pause | n
   const time = fmtClock(playedMs(clock, pause, serverNow()));
   return (
     <span className="tag game-clock" title={t('Tiempo de partida')} aria-label={`${t('Tiempo de partida')}: ${time}`}>
-      <Icon name="waiting" /> {time}
+      {/* cronómetro: tiempo de partida (el reloj de arena es lo que queda del turno) */}
+      <Icon name="timer" /> {time}
     </span>
   );
 }
 
-function Timer({ deadline, frozenAt, serverNow, mine }: { deadline: number | null; frozenAt: number | null; serverNow: () => number; mine: boolean }) {
+function Timer({
+  deadline,
+  frozenAt,
+  serverNow,
+  mine,
+  myTurn,
+}: {
+  deadline: number | null;
+  frozenAt: number | null;
+  serverNow: () => number;
+  mine: boolean;
+  /** Es tu turno: en los últimos 5 s pita y vibra cada segundo para que te apures. */
+  myTurn: boolean;
+}) {
   const [, setT] = useState(0);
   const lastSec = useRef(-1);
   useEffect(() => {
@@ -740,9 +762,18 @@ function Timer({ deadline, frozenAt, serverNow, mine }: { deadline: number | nul
   if (frozenAt !== null) return <span className="timer paused"><Icon name="pause" /> {left}s</span>;
   if (mine && left <= 5 && left > 0 && left !== lastSec.current) {
     lastSec.current = left;
-    sfx.tick();
+    if (myTurn) {
+      sfx.hurry(left);
+      buzz(left <= 2 ? [90, 60, 90] : 120);
+    } else sfx.tick();
   }
-  return <span className={`timer ${left <= 5 ? 'low' : ''}`}><Icon name="timer" /> {left}s</span>;
+  if (left > 5) lastSec.current = -1;
+  // reloj de arena: lo que queda del turno (el cronómetro es el tiempo de partida)
+  return (
+    <span className={`timer ${left <= 5 ? 'low' : ''} ${myTurn && left <= 5 ? 'hurry' : ''}`}>
+      <Icon name="waiting" /> {left}s
+    </span>
+  );
 }
 
 // ======================================================================
@@ -1055,7 +1086,7 @@ function LobbyView({
                 <span className="ls-txt">
                   <b>{ico(t('⚙️ Ajustes de la sala'))}</b>
                   <small>
-                    {s.maxPlayers} <Icon name="seat" /> · {s.turnSeconds}s <Icon name="timer" /> · {s.pairs ? s.pairs : t('Auto')} <Icon name="sock" />
+                    {s.maxPlayers} <Icon name="seat" /> · {s.turnSeconds}s <Icon name="waiting" /> · {s.pairs ? s.pairs : t('Auto')} <Icon name="sock" />
                   </small>
                 </span>
               </span>
@@ -1112,6 +1143,38 @@ interface RoomPrefs {
   giveHost: (id: string) => void;
 }
 const RoomPrefsCtx = createContext<RoomPrefs | null>(null);
+/** Hora del servidor (corrige el desfase del reloj del dispositivo). */
+const ServerNowCtx = createContext<() => number>(() => Date.now());
+
+/** Segundos que faltan para poder robar (cuenta atrás al empezar cada turno); 0 = ya se puede. */
+function useStealWait(view: PublicView) {
+  const serverNow = useContext(ServerNowCtx);
+  const [, setT] = useState(0);
+  const at = view.phase === 'turn' && view.step === 'steal' ? view.stealAt : null;
+  const left = at ? Math.max(0, Math.ceil((at - (view.pause?.since ?? serverNow())) / 1000)) : 0;
+  const waiting = left > 0 && !view.pause;
+  useEffect(() => {
+    if (!waiting) return;
+    const i = setInterval(() => setT((x) => x + 1), 100);
+    return () => clearInterval(i);
+  }, [waiting, at]);
+  return left;
+}
+
+/** El «3, 2, 1» sobre los calcetines del robado. */
+function StealCountdown({ left, mine }: { left: number; mine: boolean }) {
+  const t = useT();
+  useEffect(() => {
+    if (!mine) return;
+    sfx.tick();
+    buzz(20);
+  }, [left, mine]);
+  return (
+    <div className="steal-count" role="status" aria-label={t('Puedes robar en {n}', { n: left })}>
+      <span key={left}>{left}</span>
+    </div>
+  );
+}
 
 /** Abre la ficha de un jugador de la sala, con «Silenciar» y (si eres anfitrión) «Sacar de la sala». */
 function useShowProfile(view: PublicView) {
@@ -1185,6 +1248,7 @@ function GameView({
   const isVictim = view.victimId === view.you;
   const prep = view.phase === 'prep';
   const mustDraw = isRobber && view.step === 'act' && !!view.stolen && !view.stolen.matched && !view.drew && view.pileCount > 0 && !hasPair(view.hand);
+  const stealLeft = useStealWait(view);
   // abierta: te toca sacar o alguien acaba de sacar (hasta que termina su turno)
   const washerOpen = view.phase === 'turn' && view.step === 'act' && (mustDraw || view.drew);
   const washerState = washerOpen ? 'open' : view.pileCount > 0 ? 'spin' : undefined;
@@ -1236,6 +1300,8 @@ function GameView({
           {view.phase === 'turn' && view.step === 'steal' && victim && (
             <div className="steal-layer">
               <div className="backs-slot">
+                {/* durante los dados también se espera, pero la cuenta solo se ve en los últimos 3 s */}
+                {stealLeft > 0 && stealLeft <= 3 && <StealCountdown left={stealLeft} mine={isRobber} />}
               <BacksLayout
                 count={victim.count}
                 back={victim.cosmetics.back}
@@ -1246,9 +1312,10 @@ function GameView({
                 aimLabel={isRobber ? (window.matchMedia('(hover: hover)').matches ? t('🎯 Clic para robar') : t('🎯 Toca otra vez')) : t('🎯 {name} apunta', { name: robber?.name })}
                 offerLabel={isRobber ? t('🎣 {name} te lo ofrece', { name: victim.name }) : t('🎣 Ofrecido')}
                 free={victim.free}
-                pickable={isRobber}
-                onAim={(i) => isRobber && send({ t: 'aim', index: i })}
+                pickable={isRobber && !stealLeft}
+                onAim={(i) => isRobber && !stealLeft && send({ t: 'aim', index: i })}
                 onPick={(i) => {
+                  if (stealLeft) return;
                   if (view.aim === i || window.matchMedia('(hover: hover)').matches) send({ t: 'steal', index: i });
                   else send({ t: 'aim', index: i });
                 }}
@@ -2261,7 +2328,7 @@ function Results({ view, reward, send, onClose }: { view: PublicView; reward: Re
           <h2 style={{ fontSize: '1.8rem' }}>{iLost ? t('¡Te quedaste con La Peste! 🤢') : loser ? t('{name} se quedó con La Peste', { name: loser.name }) : t('¡Fin de la ronda!')}</h2>
           {view.clock?.end && (
             <p className="muted results-time">
-              <Icon name="waiting" /> {t('La ronda duró {time}', { time: fmtClock(playedMs(view.clock, null, view.clock.end)) })}
+              <Icon name="timer" /> {t('La ronda duró {time}', { time: fmtClock(playedMs(view.clock, null, view.clock.end)) })}
             </p>
           )}
         </div>

@@ -74,6 +74,8 @@ export const MIN_PLAYERS = 2;
 export const MAX_PLAYERS = 8;
 /** Cuánto dura en pantalla cada tirada de dados (ms). */
 export const DICE_MS = 4200;
+/** Cuenta atrás al empezar cada turno: hasta que termina no se puede robar. */
+export const STEAL_WAIT_MS = 3000;
 
 /** Cartas por jugador (siempre impar) y cuántos calcetines distintos se usan.
  *  Siempre sobra 1 carta por jugador en la lavadora (mazo de restantes). */
@@ -189,6 +191,8 @@ export interface GameState {
   drawnId: string | null;
   aim: number | null;
   deadline: number | null;
+  /** Desde cuándo se puede robar en este turno (antes hay una cuenta atrás). */
+  stealAt: number | null;
   /** Pausa mientras todos ven la tirada de dados: nadie juega hasta entonces. */
   holdUntil: number | null;
   events: GameEvent[];
@@ -267,6 +271,8 @@ export interface PublicView {
   drawnId: string | null;
   aim: number | null;
   deadline: number | null;
+  /** Desde cuándo se puede robar (hora del servidor); null fuera del paso de robar. */
+  stealAt: number | null;
   events: GameEvent[];
   loserId: string | null;
   round: number;
@@ -331,6 +337,7 @@ export class Game {
       aim: null,
       deadline: null,
       holdUntil: null,
+      stealAt: null,
       events: [],
       seq: 0,
       loserId: null,
@@ -756,6 +763,11 @@ export class Game {
   /** Tiradas de dados emitidas al empezar los turnos (para la pausa). */
   private diceShown = 0;
 
+  /** Turno recién empezado: todavía corre la cuenta atrás para robar. */
+  waitingSteal(): boolean {
+    return this.s.phase === 'turn' && this.s.step === 'steal' && this.s.stealAt !== null && this.now() < this.s.stealAt;
+  }
+
   /** Está en pausa mostrando los dados. */
   holding(): boolean {
     return this.s.holdUntil !== null && this.now() < this.s.holdUntil;
@@ -786,6 +798,7 @@ export class Game {
     this.s.holdUntil = this.diceShown ? this.now() + this.diceShown * DICE_MS : null;
     this.beginTurn(starter);
     if (this.s.holdUntil && this.s.deadline) this.s.deadline += this.diceShown * DICE_MS;
+    if (this.s.holdUntil && this.s.stealAt) this.s.stealAt += this.diceShown * DICE_MS;
   }
 
   private beginTurn(robberId: string) {
@@ -798,7 +811,9 @@ export class Game {
     this.s.drew = false;
     this.s.drawnId = null;
     this.s.aim = null;
-    this.s.deadline = this.now() + this.s.settings.turnSeconds * 1000;
+    // primero la cuenta atrás para robar; el tiempo del turno empieza a correr después
+    this.s.stealAt = this.now() + STEAL_WAIT_MS;
+    this.s.deadline = this.s.stealAt + this.s.settings.turnSeconds * 1000;
     this.emit({ type: 'turn', robber: robberId, victim: victim.id });
     // Quedan dos y el vecino solo tiene La Peste: robarla es obligatorio y quien la roba pierde.
     // No se espera a que lo «acepte»: se roba sola y termina la ronda.
@@ -898,6 +913,7 @@ export class Game {
     if (this.holding()) return fail('Espera a que terminen los dados');
     if (this.s.phase !== 'turn' || this.s.step !== 'steal') return fail('Ahora no se puede robar');
     if (this.s.robberId !== id) return fail('No es tu turno de robar');
+    if (this.waitingSteal()) return fail('Espera a que termine la cuenta para robar');
     const victim = this.player(this.s.victimId)!;
     if (!victim || victim.hand.length === 0) return fail('No hay cartas que robar');
     this.take(id, index);
@@ -915,6 +931,7 @@ export class Game {
     victim.layoutSeed += 1;
     this.s.stolen = { cardId: card.id, matched: false };
     this.s.step = 'act';
+    this.s.stealAt = null;
     this.s.aim = null;
     this.s.deadline = this.now() + this.s.settings.turnSeconds * 1000;
     this.emit({ type: 'steal', robber: id, victim: victim.id, cardId: card.id, kind: card.kind, index: i });
@@ -1023,6 +1040,7 @@ export class Game {
     if (this.s.clock) this.s.clock.end = this.now();
     this.s.pause = null;
     this.s.deadline = null;
+    this.s.stealAt = null;
     this.s.robberId = null;
     this.s.victimId = null;
     this.s.stolen = null;
@@ -1099,6 +1117,7 @@ export class Game {
     if (p) p.pauseMsLeft = Math.max(0, p.pauseMsLeft - used);
     if (this.s.deadline !== null) this.s.deadline += used;
     if (this.s.holdUntil !== null) this.s.holdUntil += used;
+    if (this.s.stealAt !== null) this.s.stealAt += used;
     if (this.s.clock) this.s.clock.paused += Math.max(0, now - pz.since);
     this.s.pause = null;
     this.emit({ type: 'resume', by: pz.by, auto: auto || undefined });
@@ -1158,7 +1177,7 @@ export class Game {
     if (this.s.phase === 'prep') return this.s.players.filter((p) => p.auto && !p.ready && !p.left).map((p) => p.id);
     if (this.s.phase === 'turn') {
       const r = this.player(this.s.robberId);
-      if (r?.auto) return [r.id];
+      if (r?.auto && !this.waitingSteal()) return [r.id];
     }
     return [];
   }
@@ -1203,6 +1222,7 @@ export class Game {
     else if (this.s.deadline !== null) times.push(this.s.deadline);
     if (this.s.startAt !== null) times.push(this.s.startAt);
     if (this.holding()) times.push(this.s.holdUntil!);
+    if (this.waitingSteal()) times.push(this.s.stealAt!);
     for (const p of [...this.s.players, ...this.s.spectators]) {
       if (!p.bot && !p.connected && !p.left && p.disconnectedAt !== null) times.push(p.disconnectedAt + graceMs);
     }
@@ -1270,6 +1290,7 @@ export class Game {
       drawnId: s.robberId === id ? s.drawnId : null,
       aim: s.aim,
       deadline: s.deadline,
+      stealAt: s.step === 'steal' ? s.stealAt : null,
       events,
       loserId: s.loserId,
       round: s.round,

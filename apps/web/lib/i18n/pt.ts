@@ -1221,4 +1221,7 @@ export const PT: Record<string, string> = {
   "**👁️ Cómo me ven:** mira tu cesto como lo ve quien te roba y elige su forma": "**👁️ Como me veem:** veja seu cesto como quem te rouba vê e escolha como mostrá-lo",
   "**🧺 Auto:** guarda tus pares en cuanto puedes juntar": "**🧺 Auto:** guarda seus pares assim que você puder juntar",
   "**🙈 Esconder:** tus calcetines solo se ven al mantenerlos pulsados": "**🙈 Esconder:** suas meias só aparecem enquanto você as segura",
+  "Puedes robar en {n}": "Você pode roubar em {n}",
+  "Espera a que termine la cuenta para robar": "Espere a contagem terminar para roubar",
+  "Cada turno empieza con una cuenta de **3 segundos**: hasta que termina no se puede robar. En los últimos **5 segundos** de tu turno el celular pita y vibra para que te apures": "Cada turno começa com uma contagem de **3 segundos**: até terminar não dá para roubar. Nos últimos **5 segundos** do seu turno o celular apita e vibra para você se apressar",
 };
