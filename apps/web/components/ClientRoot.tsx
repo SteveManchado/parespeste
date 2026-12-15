@@ -22,6 +22,7 @@ export function ClientRoot({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     const root = document.documentElement;
     root.classList.toggle('reduced', s.reducedMotion);
+    root.classList.toggle('big-cards', s.bigCards);
     if (s.bigCards) root.style.setProperty('--card-w', 'clamp(70px, 20vw, 88px)');
     else root.style.removeProperty('--card-w');
   }, [s.reducedMotion, s.bigCards]);

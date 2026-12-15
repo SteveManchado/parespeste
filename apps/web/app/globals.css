@@ -6032,7 +6032,7 @@ body:has(.react-pop) .chat-pops {
   }
 }
 
-@media not ((orientation: landscape) and (max-height: 520px)) {
+@media (min-width: 601px) and (min-height: 521px) {
   .table-body.solo .table-main {
     display: flex;
     flex-direction: column;
@@ -9272,5 +9272,389 @@ button.menu-btn:active {
   .table.stage.social-open .radio-dock {
     right: 16px;
     bottom: calc(214px + env(safe-area-inset-bottom));
+  }
+}
+
+
+/* =====================================================================
+   FASE C · TAMAÑOS FIJOS
+   Los calcetines de tu cesto, las placas de jugador y los pares del tendedero tienen
+   una medida fija por pantalla: no crecen ni encogen con la partida.
+   ===================================================================== */
+
+/* ---------- calcetines del cesto: 4 tamaños ----------
+   M 72 px (celular vertical) · S 52 px (celular acostado) · L 96 px (tablet y portátil)
+   · XL 116 px (pantallas grandes). «Cartas grandes» sube un tamaño. Si no caben, el cesto
+   se desliza hacia abajo; nunca se achican */
+.table.stage {
+  --cw: 96px;
+}
+.big-cards .table.stage {
+  --cw: 116px;
+}
+.table.stage .my-area > .hand,
+.table.stage .my-area > .hand.many,
+.table.stage .my-area > .hand.lots {
+  --card-w: var(--cw);
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  align-content: safe center;
+}
+.table.stage .my-area > .hand.free {
+  overflow: visible;
+}
+
+/* ---------- placas de jugador ----------
+   tarjeta vertical de 120 × 112 (tablet y escritorio): avatar con su marco, nombre en
+   hasta dos líneas y contadores */
+.table.stage {
+  --seats-h: 134px;
+}
+.table.stage .seats {
+  gap: 8px;
+  padding: 18px 4px 0;
+  overflow: visible;
+}
+.table.stage .seat {
+  flex: 0 0 120px;
+  width: 120px;
+  min-width: 0;
+  height: 112px;
+  justify-content: center;
+  padding: 2px 4px;
+}
+.table.stage .seat .avatar {
+  --size: 44px !important;
+}
+.table.stage .seat .name {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: center;
+  font-size: 0.8rem;
+  line-height: 1.15;
+}
+.table.stage .seat .count {
+  font-size: 0.75rem;
+}
+.table.stage .seat .role {
+  white-space: nowrap;
+}
+
+/* ---------- el tendedero: pinzas en sitios fijos ----------
+   se ven los últimos 8 pares (5 en vertical), cada uno en su pinza; el tamaño de los
+   calcetines va con el del tendedero */
+.table.stage .clothesline {
+  --pegs: 8;
+  container-type: size;
+}
+.table.stage .clothesline .line-pairs {
+  display: grid;
+  grid-template-columns: repeat(var(--pegs), minmax(0, 1fr));
+  justify-items: center;
+  gap: 0;
+}
+.table.stage .clothesline .line-pairs .empty {
+  grid-column: 1 / -1;
+}
+.table.stage .clothesline .hung:nth-last-child(n + 9) {
+  display: none;
+}
+.table.stage .clothesline .hung .sock {
+  width: auto;
+  height: 30cqh;
+  max-width: 6.2cqw;
+}
+
+/* celular y tablet en vertical */
+@media (max-aspect-ratio: 3/4) {
+  .table.stage .clothesline {
+    --pegs: 5;
+  }
+  .table.stage .clothesline .hung:nth-last-child(n + 6) {
+    display: none;
+  }
+  .table.stage .clothesline .hung .sock {
+    max-width: 9cqw;
+  }
+  /* tablet en vertical: tarjetas más estrechas para que quepan 8 */
+  .table.stage .seat {
+    flex-basis: 92px;
+    width: 92px;
+    height: 108px;
+  }
+}
+
+/* celular en vertical: fichas en cuadrícula de 3 × 2 (4 × 2 con 7 u 8 jugadores), sin deslizar */
+@media (max-aspect-ratio: 3/4) and (max-width: 600px) {
+  .table.stage {
+    --cw: 72px;
+    --seats-h: 106px;
+  }
+  .big-cards .table.stage {
+    --cw: 96px;
+  }
+  .table.stage .seats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-auto-rows: 44px;
+    align-content: start;
+    gap: 4px;
+    padding: 14px 0 0;
+  }
+  .table.stage .seats:has(> .seat:nth-child(7)) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .table.stage .seat {
+    width: auto;
+    height: 44px;
+    display: grid;
+    grid-template-columns: 30px minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    grid-template-areas: 'av name' 'av count';
+    align-content: center;
+    align-items: center;
+    column-gap: 5px;
+    row-gap: 0;
+    padding: 0 2px;
+    border-width: 7px;
+    text-align: left;
+  }
+  .table.stage .seat.robber {
+    transform: none;
+  }
+  .table.stage .seat .avatar {
+    grid-area: av;
+    --size: 30px !important;
+  }
+  /* en la ficha, el avatar sin marco cosmético: no cabe y tapa el nombre */
+  .table.stage .seat .avatar .frame-img,
+  .table.stage .seat .avatar.has-frame::after {
+    display: none;
+  }
+  .table.stage .seat .name {
+    grid-area: name;
+    display: block;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    overflow: hidden;
+    text-align: left;
+    font-size: 0.75rem;
+  }
+  .table.stage .seat .count,
+  .table.stage .seat > .tag {
+    grid-area: count;
+    justify-self: start;
+    font-size: 0.7rem;
+  }
+  .table.stage .seat > .tag + .tag {
+    display: none;
+  }
+  .table.stage .seat .role {
+    position: absolute;
+    top: -15px;
+    left: 2px;
+    font-size: 0.62rem;
+    padding: 1px 6px;
+  }
+  /* el cesto a lo ancho: 4 calcetines por fila */
+  .table.stage .my-area > .hand {
+    border-width: 18px 20px 20px;
+  }
+  /* los botones flotantes van en la fila del estante, a la derecha: el cesto queda libre */
+  .table.stage:not(.lobby) .my-area {
+    padding-right: 0;
+  }
+  .table.stage:not(.lobby) .my-area > .actions {
+    padding-right: 118px;
+    justify-content: flex-start;
+  }
+  .table.stage:not(.lobby) .social-fab {
+    right: 68px;
+    bottom: calc(10px + env(safe-area-inset-bottom));
+  }
+  .table.stage:not(.lobby) .social-fab.solo {
+    right: 10px;
+  }
+  .table.stage:not(.lobby).social-open .react-dock,
+  .table.stage:not(.lobby).social-open .react-dock.solo {
+    right: 68px;
+    bottom: calc(68px + env(safe-area-inset-bottom));
+  }
+  .table.stage:not(.lobby).social-open .radio-dock,
+  .table.stage:not(.lobby).social-open .radio-dock.solo {
+    right: 68px;
+    bottom: calc(126px + env(safe-area-inset-bottom));
+  }
+}
+
+/* celular acostado: fichas de 38 px en la columna izquierda (caben 8 sin deslizar) */
+@media (orientation: landscape) and (max-height: 520px) {
+  .table.stage {
+    --cw: 52px;
+  }
+  .big-cards .table.stage {
+    --cw: 66px;
+  }
+  .table.stage .seats {
+    overflow: visible;
+    gap: 3px;
+    padding: 4px 2px;
+  }
+  .table.stage .seat {
+    width: 100%;
+    height: 38px;
+    flex: none;
+    display: grid;
+    grid-template-columns: 26px minmax(0, 1fr);
+    grid-template-areas: 'av name' 'av count';
+    align-content: center;
+    align-items: center;
+    column-gap: 5px;
+    row-gap: 0;
+    padding: 0 2px;
+    border-width: 6px 8px;
+  }
+  .table.stage .seat .avatar {
+    grid-area: av;
+    --size: 26px !important;
+  }
+  .table.stage .seat .avatar .frame-img,
+  .table.stage .seat .avatar.has-frame::after {
+    display: none;
+  }
+  .table.stage .seat .name {
+    grid-area: name;
+    display: block;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    overflow: hidden;
+    text-align: left;
+    font-size: 0.72rem;
+  }
+  .table.stage .seat .count,
+  .table.stage .seat > .tag {
+    grid-area: count;
+    justify-self: start;
+    font-size: 0.66rem;
+  }
+  .table.stage .seat > .tag + .tag {
+    display: none;
+  }
+  .table.stage .seat .role {
+    position: absolute;
+    top: 50%;
+    right: 2px;
+    transform: translateY(-50%);
+    font-size: 0.58rem;
+    padding: 1px 5px;
+  }
+}
+
+/* pantallas grandes: calcetines XL */
+@media (min-width: 1600px) and (min-height: 900px) {
+  .table.stage {
+    --cw: 116px;
+  }
+  .big-cards .table.stage {
+    --cw: 132px;
+  }
+}
+/* los pares cuelgan de la cuerda: el dibujo va a lo ancho, así que la cuerda está a una
+   altura proporcional al ancho (≈ 5 % del ancho en el arte del tendedero) */
+.table.stage .clothesline .line-pairs {
+  inset: calc(4.6cqw) 9% 14px;
+}
+.table.stage .clothesline .hung .sock {
+  height: min(30cqh, 12cqw);
+  margin-top: 0;
+}
+
+/* celular acostado: el estante pasa a una columna a la derecha del cesto, así caben dos filas
+   de calcetines sin deslizar */
+@media (orientation: landscape) and (max-height: 520px) {
+  .table.stage {
+    --cw: 48px;
+    --me-h: clamp(160px, 54dvh, 250px);
+  }
+  .big-cards .table.stage {
+    --cw: 60px;
+  }
+  .table.stage .my-area {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: var(--hint-h) minmax(0, 1fr);
+    column-gap: 6px;
+  }
+  .table.stage .my-area > .hint {
+    grid-column: 1 / -1;
+  }
+  .table.stage .my-area > .hand {
+    grid-column: 1;
+    grid-row: 2;
+    height: 100%;
+    border-width: 10px 24px 12px;
+    padding: 8px 2px 4px;
+  }
+  .table.stage .my-area > .actions {
+    grid-column: 2;
+    grid-row: 2;
+    height: auto;
+    width: 118px;
+    flex-direction: column;
+    justify-content: center;
+    align-items: stretch;
+    gap: 8px;
+    padding: 0;
+    border: 0;
+    border-image: none;
+  }
+  .table.stage .my-area > .actions > .btn,
+  .table.stage .my-area > .actions .pop-btn {
+    width: 100%;
+    justify-content: center;
+    white-space: normal;
+    line-height: 1.1;
+  }
+  .table.stage .my-area > .actions .wait-pairs {
+    white-space: normal;
+    text-align: center;
+    font-size: 0.7rem;
+  }
+}
+/* tarjeta vertical: el marco del avatar sobresale un 20 %, le dejamos sitio para que no tape el nombre */
+@media (min-width: 601px) and (min-height: 521px) {
+  .table.stage {
+    --seats-h: 144px;
+  }
+  .table.stage .seat {
+    height: 122px;
+  }
+  .table.stage .seat .avatar {
+    --size: 40px !important;
+    margin: 6px 0 8px;
+  }
+}
+@media (max-aspect-ratio: 3/4) and (min-width: 601px) {
+  .table.stage .seat {
+    height: 118px;
+  }
+}
+/* celular en vertical: «Opciones» solo con su dibujo, para que quepa junto a la acción principal */
+@media (max-aspect-ratio: 3/4) and (max-width: 600px) {
+  .table.stage .hand-menu .pop-btn-lbl {
+    display: none;
+  }
+}
+@media (min-width: 601px) and (min-height: 521px) {
+  .table.stage .seat > * {
+    flex-shrink: 0;
+  }
+  .table.stage .seat .avatar {
+    margin: 2px 0 8px;
   }
 }

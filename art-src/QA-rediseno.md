@@ -157,7 +157,7 @@ Además, los iconos actuales tienen lienzos de distinto ancho (de 130×160 a 196
    - **Marco:** esquinas con adornos, bordes lisos o repetibles, centro liso. Se puede alargar sin que se note.
    - **Ilustración:** lavadora, tendedero, asas del cesto, mesa del lobby. Solo se escala entero, manteniendo su proporción.
 2. **Las esquinas siempre se reducen igual a lo ancho que a lo alto**, con un tamaño fijo por formato: 16 px en celular, 20 px en tablet, 24 px en escritorio.
-3. **Las cartas tienen 4 tamaños fijos** y nunca se encogen. Si no caben, el cesto pasa de página (puntos abajo) en lugar de reducirlas:
+3. **Las cartas tienen 4 tamaños fijos** y nunca se encogen. Si no caben, el cesto se desliza hacia abajo en lugar de reducirlas (en el celular acostado, el estante pasa a una columna para que quepan dos filas):
 
    | Tamaño | Medida (px) | Dónde |
    |---|---|---|
@@ -264,7 +264,7 @@ Hoja con el mismo estilo que `iconos-1…4`, cada icono en **lienzo cuadrado de 
 |---|---|---|
 | A | Iconos que ya existen en lugar de los emojis de la tabla (✓ ✕ 👀 🤢 ☕ …) y fallo de `ico()` (hecho) | No |
 | B | Estante con acción principal y menú Opciones; selector de colocación dentro del menú; barra superior con huecos fijos y menú ⋯; botón social único en vertical | No (usa los iconos actuales y luego los nuevos) |
-| C | Cartas de tamaño fijo con páginas; placas de jugador en ficha o tarjeta; tendedero con posiciones fijas | No para la estructura; el tendedero nuevo lo mejora |
+| C | Cartas de tamaño fijo; placas de jugador en ficha o tarjeta; tendedero con posiciones fijas | No para la estructura; el tendedero nuevo lo mejora |
 | D | Esquinas con escala uniforme y bordes en `round`. Con el arte actual las esquinas dejan de aplastarse ya; el centro solo se arregla del todo con el arte nuevo | Mejor con el arte nuevo |
 | E | Montar las piezas nuevas (marcos, cesto, lavadora, tendedero, mesa) de día y de noche | **Sí** |
 | F | Lobby (herramientas de silla, hoja de ajustes) y, después, tienda, ajustes, amigos y perfil con los mismos marcos | Usa los marcos de E |

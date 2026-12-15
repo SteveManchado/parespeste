@@ -220,7 +220,9 @@ export function Hand({ cards, skin, back, selected, fresh, shaking, targetIndex,
   useLayoutEffect(() => {
     const el = board.current;
     if (!el) return;
-    if (free) {
+    // en la mesa nueva (.table.stage) los calcetines tienen un tamaño fijo por pantalla y el cesto
+    // se desliza hacia abajo si no caben: así no cambian de tamaño al juntar pares o al robarte
+    if (free || el.closest('.table.stage')) {
       el.style.removeProperty('--card-w');
       return;
     }

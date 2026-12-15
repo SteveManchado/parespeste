@@ -202,7 +202,7 @@ export function PopMenu({
         className={`pop-btn ${showLabel ? 'btn small' : 'icon-btn'} ${hot ? 'hot' : ''}`}
         aria-expanded={open}
         aria-haspopup="menu"
-        aria-label={showLabel ? undefined : label}
+        aria-label={label}
         title={showLabel ? undefined : label}
         onClick={() => setOpen((o) => !o)}
       >
