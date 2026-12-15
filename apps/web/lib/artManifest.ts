@@ -5,5 +5,5 @@ export const AVATARS = new Set<string>(['alien', 'astro', 'axolotl', 'bear', 'bu
 export const BACKS = new Set<string>(['arcade', 'arcoiris', 'aurora', 'caramelo', 'cesto', 'corazones', 'cuadros', 'diamante', 'dinos', 'dorado', 'edredon', 'galaxia', 'halloween', 'jabon', 'luna', 'lunares', 'marinero', 'navidad', 'pascua', 'pijama', 'pixel', 'plumas', 'safari', 'slime', 'tesoro', 'vaporwave', 'vitral']);
 export const FRAMES = new Set<string>(['almohadas', 'arcoiris', 'baston', 'burbujas', 'cactus', 'calcetines', 'corazones', 'corona', 'donut', 'dragon', 'estrellas', 'flores', 'fuego', 'galaxia', 'gemas', 'hielo', 'luces', 'madera', 'moscas', 'neon', 'nubes', 'ovejas', 'pixel', 'rayo', 'slime']);
 export const PESTES = new Set<string>(['arcoiris', 'calabaza', 'chicle', 'clasica', 'cristal', 'disco', 'dorada', 'dormida', 'fantasma', 'fuego', 'galaxia', 'hielo', 'momia', 'navidad', 'pantano', 'pijama', 'pirata', 'pixel', 'radiactiva', 'robot', 'slime', 'vampiro', 'zombi']);
-export const SCENES_DAY = new Set<string>(['lavanderia', 'picnic', 'pijamada', 'playa', 'slime']);
-export const SCENES_NIGHT = new Set<string>(['lavanderia', 'picnic', 'pijamada', 'playa', 'slime']);
+export const SCENES_DAY = new Set<string>(['azotea', 'cabana', 'lavanderia', 'picnic', 'pijamada', 'playa', 'slime']);
+export const SCENES_NIGHT = new Set<string>(['azotea', 'cabana', 'lavanderia', 'picnic', 'pijamada', 'playa', 'slime']);
