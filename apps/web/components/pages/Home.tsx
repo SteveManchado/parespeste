@@ -1,12 +1,12 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { SOCKS, type RoomSummary } from '@pp/engine';
 import { PESTES } from '@/lib/artManifest';
 import { AdSlot, Footer, TopNav } from '@/components/bits';
-import { Art } from '@/components/Sock';
+import { Art, Sock } from '@/components/Sock';
 import { Ranking } from '@/components/Ranking';
 import { HeroDemo } from '@/components/HeroDemo';
 import { apiUrl, newRoomCode, normalizeCode } from '@/lib/config';
@@ -38,7 +38,22 @@ export function Home() {
   // mientras, las medias quedan ocultas para que no se vea el cambio
   const [hero, setHero] = useState<{ socks: string[]; peste: string } | null>(null);
   useEffect(() => setHero(pickHero()), []);
-  const [friends, setFriends] = useState(false);
+  // alto del menú: la pantalla menos las barras de navegación (arriba y, en el celular, abajo)
+  const stage = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    const el = stage.current;
+    if (!el) return;
+    const fit = () => {
+      const top = document.querySelector('.topnav') as HTMLElement | null;
+      const bottom = document.querySelector('.bottomnav') as HTMLElement | null;
+      const visible = (n: HTMLElement | null) => (n && getComputedStyle(n).display !== 'none' ? n.offsetHeight : 0);
+      el.style.setProperty('--nav-top', `${visible(top)}px`);
+      el.style.setProperty('--nav-bottom', `${visible(bottom)}px`);
+    };
+    fit();
+    window.addEventListener('resize', fit);
+    return () => window.removeEventListener('resize', fit);
+  }, []);
   // cuántas personas tienen cuenta (solo el número)
   const [registered, setRegistered] = useState<number | null>(null);
   useEffect(() => {
@@ -82,8 +97,9 @@ export function Home() {
     <>
       <TopNav />
       <main className="shell">
-        <section className="hero">
-          <div className="hero-main">
+        {/* el menú: ocupa justo la pantalla (entre las barras de navegación); lo demás queda debajo */}
+        <section className="menu-stage" ref={stage}>
+          <div className="menu-brand">
             <div className="hero-tags">
               <span className="tag peste">{t('🪰 Juego de cartas multijugador · gratis')}</span>
               {registered !== null && registered > 0 && (
@@ -96,64 +112,64 @@ export function Home() {
             <p className="lead">
               <Rich text={t('Junta pares de calcetines y que al final no te quede **La Peste**. De 2 a 8 jugadores, en el celular o en el computador')} />
             </p>
-
-            {/* una sola acción principal; lo demás, a un lado */}
-            <div className="hero-cta">
-              <button className="btn big pulse shine hero-play" onClick={quick} disabled={busy}>
-                <span>{ico(t('🎮 Jugar ahora'))}</span>
-                <small>{t('Entras a una sala pública al instante')}</small>
-              </button>
-              <div className="hero-paths">
-                <button type="button" className={`btn ghost ${friends ? 'on' : ''}`} aria-expanded={friends} onClick={() => setFriends((v) => !v)}>
-                  {ico(t('👥 Jugar con amigos'))}
-                </button>
-                <Link className="btn ghost" href="/tutorial">
-                  {ico(t('🎓 ¿Primera vez?'))}
-                  <small>{t('Aprende en 2 minutos')}</small>
-                </Link>
-              </div>
-              {friends && (
-                <div className="hero-friends">
-                  <button className="btn lav" onClick={() => router.push(`/sala/${newRoomCode()}`)}>
-                    {ico(t('🧺 Crear sala privada'))}
-                  </button>
-                  <span className="muted hero-or">{t('o entra con un código')}</span>
-                  <form
-                    className="join-row"
-                    onSubmit={(e) => {
-                      e.preventDefault();
-                      const c = normalizeCode(code);
-                      if (c.length === 5) router.push(`/sala/${c}`);
-                    }}
-                  >
-                    <input
-                      placeholder={t('CÓDIGO')}
-                      value={code}
-                      onChange={(e) => setCode(normalizeCode(e.target.value))}
-                      aria-label={t('Código de sala')}
-                    />
-                    <button className="btn butter" disabled={code.length !== 5}>
-                      {t('Entrar')}
-                    </button>
-                  </form>
-                </div>
-              )}
-              {/* sin sesión: que se vea que existe la cuenta, sin competir con «Jugar» */}
-              {authEnabled && auth.ready && !auth.user && (
-                <p className="hero-account">
-                  {ico(t('☁️ Guarda tu progreso y sal en el ranking:'))} <Link href="/cuenta?modo=entrar">{t('Iniciar sesión')}</Link>
-                  {' · '}
-                  <Link href="/cuenta?modo=crear">{t('Crear cuenta')}</Link>
-                </p>
-              )}
+            {/* la lavadora girando con calcetines volando alrededor */}
+            <div className={`menu-washer ${hero ? 'ready' : ''}`} aria-hidden>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img className="mw-machine" src="/art/partida/washer-spin.webp" alt="" draggable={false} />
+              {(hero ?? HERO_DEFAULT).socks.map((k, i) => (
+                <span key={k} className={`mw-sock s${i}`}>
+                  <Sock kind={k} />
+                </span>
+              ))}
             </div>
           </div>
-          <HeroDemo socks={hero ?? HERO_DEFAULT} />
+
+          <div className="menu-buttons">
+            <button className="menu-btn play" onClick={quick} disabled={busy}>
+              <span className="mb-title">{ico(t('🎮 Jugar ahora'))}</span>
+              <small>{t('Entras a una sala pública al instante')}</small>
+            </button>
+            <button className="menu-btn friends" onClick={() => router.push(`/sala/${newRoomCode()}`)}>
+              <span className="mb-title">{ico(t('🧺 Crear sala privada'))}</span>
+              <Icon name="friends" className="mb-side" />
+            </button>
+            <form
+              className="menu-btn code"
+              onSubmit={(e) => {
+                e.preventDefault();
+                const c = normalizeCode(code);
+                if (c.length === 5) router.push(`/sala/${c}`);
+              }}
+            >
+              <small>{t('o entra con un código')}</small>
+              <span className="join-row">
+                <input placeholder={t('CÓDIGO')} value={code} onChange={(e) => setCode(normalizeCode(e.target.value))} aria-label={t('Código de sala')} />
+                <button className="btn butter" disabled={code.length !== 5}>
+                  {t('Entrar')}
+                </button>
+              </span>
+            </form>
+            <Link className="menu-tuto" href="/tutorial">
+              {ico(t('🎓 ¿Primera vez?'))} <small>{t('Aprende en 2 minutos')}</small>
+            </Link>
+            {/* sin sesión: que se vea que existe la cuenta, sin competir con «Jugar» */}
+            {authEnabled && auth.ready && !auth.user && (
+              <p className="hero-account">
+                {ico(t('☁️ Guarda tu progreso y sal en el ranking:'))} <Link href="/cuenta?modo=entrar">{t('Iniciar sesión')}</Link>
+                {' · '}
+                <Link href="/cuenta?modo=crear">{t('Crear cuenta')}</Link>
+              </p>
+            )}
+          </div>
+
+          <a className="menu-more" href="#salas" aria-label={t('🧺 Salas públicas')}>
+            ▾
+          </a>
         </section>
 
         <AdSlot slot={process.env.NEXT_PUBLIC_AD_SLOT_HOME} />
 
-        <section className="grid-2" style={{ marginTop: 16 }}>
+        <section className="grid-2" id="salas" style={{ marginTop: 16 }}>
           <div className="panel">
             <div className="row between">
               <h2>{ico(t('🧺 Salas públicas'))}</h2>
@@ -202,6 +218,7 @@ export function Home() {
           </div>
           <div className="panel">
             <h2>{ico(t('📖 ¿Cómo se juega?'))}</h2>
+            <HeroDemo socks={hero ?? HERO_DEFAULT} />
             <ol className="how-list">
               {[
                 'Quédate sin calcetines. Quien termine con **La Peste** 🪰 pierde',

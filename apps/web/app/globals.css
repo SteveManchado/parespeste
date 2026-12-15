@@ -8610,3 +8610,299 @@ body:has(.react-pop) .chat-pops {
     padding: 2px 6px;
   }
 }
+
+/* =====================================================================
+   MENÚ PRINCIPAL (rediseño · fase 4b)
+   La portada empieza con un menú que ocupa justo la pantalla entre las barras
+   (--nav-top/--nav-bottom los mide Home). Salas, reglas y ranking quedan debajo.
+   ===================================================================== */
+.menu-stage {
+  position: relative;
+  height: calc(100svh - var(--nav-top, 64px) - var(--nav-bottom, 0px) - 14px); /* 14px: el margen de arriba de .shell */
+  min-height: 420px;
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  grid-template-areas: 'brand buttons';
+  align-items: center;
+  gap: clamp(16px, 4vw, 64px);
+  padding: 8px 0 28px;
+}
+.menu-brand {
+  grid-area: brand;
+  min-height: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+}
+.menu-brand .hero-title {
+  margin: 0;
+  font-size: clamp(1.7rem, min(4.2vw, 6.4dvh), 3.6rem);
+  line-height: 1.05;
+}
+.menu-brand .lead {
+  margin: 0;
+  font-size: clamp(0.9rem, 2dvh, 1.1rem);
+}
+/* la lavadora con los calcetines dando vueltas: se encoge con el hueco que quede */
+.menu-washer {
+  /* las órbitas y los calcetines se miden con este hueco */
+  container-type: size;
+  --orbit: min(44cqw, 44cqh);
+  position: relative;
+  flex: 1 1 0;
+  width: 100%;
+  min-height: 90px;
+  max-height: 320px;
+  display: grid;
+  place-items: center;
+}
+.menu-washer .mw-machine {
+  height: 78%;
+  max-height: min(260px, 100%);
+  min-height: 0;
+  width: auto;
+  filter: drop-shadow(0 8px 0 rgba(59, 47, 74, 0.12));
+  animation: washer-wobble 0.9s ease-in-out infinite alternate;
+}
+.menu-washer .mw-sock {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: clamp(24px, 20cqh, 70px);
+  opacity: 0;
+  transition: opacity 0.4s;
+  animation: mw-orbit 9s linear infinite;
+}
+.menu-washer.ready .mw-sock {
+  opacity: 1;
+}
+.menu-washer .mw-sock .sock {
+  width: 100%;
+  height: auto;
+  animation: mw-spin 3s ease-in-out infinite alternate;
+}
+.menu-washer .mw-sock.s0 { --a: 200deg; }
+.menu-washer .mw-sock.s1 { --a: 290deg; animation-delay: -2.25s; }
+.menu-washer .mw-sock.s2 { --a: 20deg; animation-delay: -4.5s; }
+.menu-washer .mw-sock.s3 { --a: 110deg; animation-delay: -6.75s; }
+@keyframes mw-orbit {
+  from { transform: translate(-50%, -50%) rotate(0deg) translateX(var(--orbit)) rotate(0deg); }
+  to { transform: translate(-50%, -50%) rotate(360deg) translateX(var(--orbit)) rotate(-360deg); }
+}
+@keyframes mw-spin {
+  from { transform: rotate(-18deg); }
+  to { transform: rotate(18deg); }
+}
+/* sin animaciones: los calcetines quedan quietos alrededor de la lavadora */
+@media (prefers-reduced-motion: reduce) {
+  .menu-washer .mw-machine,
+  .menu-washer .mw-sock .sock {
+    animation: none;
+  }
+  .menu-washer .mw-sock {
+    animation: none;
+    transform: translate(-50%, -50%) rotate(var(--a)) translateX(var(--orbit)) rotate(calc(-1 * var(--a)));
+  }
+}
+.reduced .menu-washer .mw-machine,
+.reduced .menu-washer .mw-sock .sock {
+  animation: none;
+}
+.reduced .menu-washer .mw-sock {
+  animation: none;
+  transform: translate(-50%, -50%) rotate(var(--a)) translateX(var(--orbit)) rotate(calc(-1 * var(--a)));
+}
+
+/* los tres botones grandes */
+.menu-buttons {
+  grid-area: buttons;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(8px, 1.8dvh, 16px);
+  min-width: 0;
+}
+.menu-btn {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  width: 100%;
+  min-height: clamp(64px, 11dvh, 104px);
+  padding: 10px 18px;
+  border-radius: 26px;
+  border: 3px solid var(--ink);
+  color: var(--ink);
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+  box-shadow: 0 6px 0 var(--ink);
+  transition: transform 0.1s, box-shadow 0.1s;
+}
+.menu-btn::before {
+  /* brillo de botón de juego */
+  content: '';
+  position: absolute;
+  left: 14px;
+  top: 9px;
+  width: 26px;
+  height: 9px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.55);
+  transform: rotate(-12deg);
+  pointer-events: none;
+}
+button.menu-btn:active {
+  transform: translateY(4px);
+  box-shadow: 0 2px 0 var(--ink);
+}
+.menu-btn .mb-title {
+  font-family: var(--font-title);
+  font-weight: 800;
+  font-size: clamp(1.2rem, 3dvh, 1.75rem);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.menu-btn small {
+  font-weight: 700;
+  opacity: 0.8;
+}
+.menu-btn.play {
+  min-height: clamp(84px, 16dvh, 150px);
+  background: linear-gradient(180deg, #ff9d8f, var(--coral));
+  outline: 4px solid var(--butter);
+  outline-offset: -8px;
+}
+.menu-btn.play .mb-title {
+  font-size: clamp(1.4rem, 4dvh, 2.3rem);
+}
+.menu-btn.friends {
+  flex-direction: row;
+  background: linear-gradient(180deg, #7fd8bf, var(--mint));
+}
+.menu-btn.friends {
+  gap: 10px;
+}
+.menu-btn.friends .mb-side {
+  width: clamp(28px, 5dvh, 44px);
+  height: auto;
+  vertical-align: 0;
+}
+@media (max-width: 420px) {
+  .menu-btn.friends .mb-side {
+    display: none;
+  }
+}
+.menu-btn.code {
+  background: linear-gradient(180deg, #cfc2fb, var(--lav));
+  cursor: default;
+}
+.menu-btn.code .join-row {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+  max-width: 360px;
+}
+.menu-btn.code input {
+  flex: 1;
+  min-width: 0;
+  text-align: center;
+  letter-spacing: 4px;
+  font-weight: 800;
+  border: 2px dashed rgba(59, 47, 74, 0.45);
+  background: rgba(255, 255, 255, 0.6);
+  border-radius: 14px;
+  padding: 8px 10px;
+  color: #3b2f4a;
+}
+.menu-tuto {
+  align-self: center;
+  font-weight: 800;
+  color: var(--ink);
+  text-decoration: none;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: var(--paper);
+  border: 2px solid var(--line);
+}
+.menu-buttons .hero-account {
+  margin: 0;
+  text-align: center;
+  font-size: 0.85rem;
+}
+/* los botones del menú son de colores claros: el texto siempre oscuro, también de noche */
+[data-theme='night'] .menu-btn {
+  color: #3b2f4a;
+  border-color: #0e0b16;
+  box-shadow: 0 6px 0 #0e0b16;
+}
+.menu-more {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  transform: translateX(-50%);
+  font-size: 1.4rem;
+  line-height: 1;
+  color: var(--ink);
+  opacity: 0.5;
+  text-decoration: none;
+  animation: menu-bob 1.6s ease-in-out infinite alternate;
+}
+@keyframes menu-bob {
+  to { transform: translate(-50%, 4px); }
+}
+
+/* vertical: título arriba, lavadora en medio (se encoge), botones abajo */
+@media (max-aspect-ratio: 4/5) {
+  .menu-stage {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+    grid-template-areas: 'brand' 'buttons';
+    gap: 10px;
+    padding-bottom: 24px;
+  }
+  .menu-brand {
+    text-align: center;
+    align-items: center;
+  }
+  .menu-brand .hero-tags {
+    justify-content: center;
+  }
+}
+/* teléfonos: menos texto, que quepan los botones */
+@media (max-aspect-ratio: 4/5) and (max-height: 760px), (max-width: 480px) {
+  .menu-brand .lead,
+  .menu-brand .hero-tags {
+    display: none;
+  }
+}
+/* celular en horizontal: título y lavadora a la izquierda, botones compactos */
+@media (orientation: landscape) and (max-height: 520px) {
+  .menu-stage {
+    min-height: 300px;
+    padding: 4px 0 18px;
+  }
+  .menu-brand .lead,
+  .menu-brand .hero-tags,
+  .menu-buttons .hero-account {
+    display: none;
+  }
+  .menu-btn {
+    min-height: 52px;
+    padding: 6px 14px;
+  }
+  .menu-btn.play {
+    min-height: 72px;
+  }
+  .menu-btn.code small {
+    display: none;
+  }
+}
+/* al bajar desde la flecha del menú, que la barra pegada arriba no tape el título */
+#salas {
+  scroll-margin-top: 90px;
+}
