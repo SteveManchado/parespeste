@@ -14,10 +14,12 @@ export interface SceneInfo {
 /** Todos los fondos previstos, en el orden del selector. Solo se ofrecen los que ya tienen dibujo. */
 export const SCENE_INFO: SceneInfo[] = [
   { key: 'lavanderia', name: 'Lavandería' },
+  { key: 'pijamada', name: 'Fuerte de sábanas' },
+  { key: 'slime', name: 'Bóveda de slime' },
+  { key: 'picnic', name: 'Picnic' },
   { key: 'azotea', name: 'Azotea' },
-  { key: 'pijamada', name: 'Pijamada' },
-  { key: 'campamento', name: 'Campamento' },
-  { key: 'nieve', name: 'Cabaña en la nieve' },
+  { key: 'cabana', name: 'Cabaña' },
+  { key: 'playa', name: 'Playa' },
 ];
 
 export const DEFAULT_SCENE = 'lavanderia';

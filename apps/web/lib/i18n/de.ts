@@ -1233,4 +1233,7 @@ export const DE: Record<string, string> = {
   "Marco neón": "Neon-Rahmen",
   "17 cosméticos: 8 avatares, 3 dorsos, 3 marcos, 2 Pestes y un fondo de perfil animado": "17 Kosmetika: 8 Avatare, 3 Kartenrücken, 3 Rahmen, 2 Pesten und ein animierter Profilhintergrund",
   "Avatares, marcos, dorsos, fondos de perfil y estilos de La Peste. Todo se gana jugando": "Avatare, Rahmen, Kartenrücken, Profilhintergründe und Pest-Stile. Alles wird erspielt",
+  "Bóveda de slime": "Schleim-Schatzkammer",
+  "Picnic": "Picknick",
+  "Playa": "Strand",
 };
