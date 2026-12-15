@@ -32,7 +32,7 @@ Leyenda: ✅ corregido en esta revisión · ⚠️ pendiente (hace falta arte o 
 | H3 | «Salas públicas» se estiraba hasta la altura de «Cómo se juega» | ✅ |
 | H4 | La flecha ▾ para bajar era texto; ahora es un icono | ✅ |
 | H5 | En el celular acostado, la portada necesita desplazarse para ver «¿Primera vez?» | ℹ️ aceptable |
-| H6 | El selector de idioma muestra banderas emoji. **En Windows salen como letras** («ES», «GB») | ⚠️ ver §8 |
+| H6 | El selector de idioma muestra banderas emoji. **En Windows salen como letras** («ES», «GB») | ✅ ver §8 |
 
 ## 2. Lobby
 
@@ -76,7 +76,7 @@ Leyenda: ✅ corregido en esta revisión · ⚠️ pendiente (hace falta arte o 
 |---|-----|--------|
 | T1 | Las categorías y los filtros eran tiras que se deslizaban y cortaban textos. Ahora usan cuadrícula (4 + 3) y 2 columnas | ✅ |
 | T2 | Los iconos de las categorías eran emojis del sistema (🐱 🂠 ⭕ 🖼️ 😂, y 🧺 🪰 sin convertir). Ahora usan arte del juego (avatar gato, dorso cesto, marco, fondo, reacción risa) | ✅ |
-| T3 | Los emblemas de los packs eran emojis (🦨 🕹️ 🎉 ✨ 🌙). Ahora 🦨 usa el avatar zorrillo y 🎉 ✨ 🌙 su icono. **🕹️ (Pack Arcade Neón) no tiene dibujo** | ⚠️ ver §8 |
+| T3 | Los emblemas de los packs eran emojis (🦨 🕹️ 🎉 ✨ 🌙). Ahora 🦨 usa el avatar zorrillo y 🎉 ✨ 🌙 su icono. **🕹️ (Pack Arcade Neón) no tiene dibujo** | ✅ ver §8 |
 
 ## 6. Perfil, ajustes y demás páginas
 
@@ -88,7 +88,7 @@ Leyenda: ✅ corregido en esta revisión · ⚠️ pendiente (hace falta arte o 
 | A4 | `/perfil` da 404. La navegación usa `/cuenta`, así que nadie llega a `/perfil`, pero quien escriba la dirección a mano ve el 404 | ⚠️ ¿redirigir `/perfil` → `/cuenta`? |
 | A5 | «Contacto» todavía dice que pronto habrá un correo | ⚠️ falta el correo antes de publicar |
 | A6 | «Privacidad» dice «Última actualización: 2026», sin día ni mes | ⚠️ poner la fecha |
-| A7 | El botón «Girar pantalla» de la barra (icono `rotate`) se ve como una mancha morada a 24 px | ⚠️ redibujar más simple |
+| A7 | El botón «Girar pantalla» de la barra (icono `rotate`) se ve como una mancha morada a 24 px | ✅ icono nuevo (§8) |
 | A8 | 404, reglas, términos y reembolsos: bien en los 4 formatos | ℹ️ |
 
 ## 7. Tutorial
@@ -98,33 +98,24 @@ Leyenda: ✅ corregido en esta revisión · ⚠️ pendiente (hace falta arte o 
 | U1 | **Celular acostado:** el botón «¡Empezar!» queda por debajo del borde (hay que desplazarse). Al avanzar, el texto de la instrucción queda detrás de la barra de navegación | ⚠️ |
 | U2 | El tutorial usa la mesa antigua (cajón de madera y cartas sin marco) y no el tendedero, el cesto ni las placas nuevas | ⚠️ decidir si se rediseña |
 | U3 | Las cartas pequeñas cortan el nombre («Fresi…», «La P…») | ℹ️ menor |
-| U4 | El botón para detener la voz es el emoji ⏹️ | ⚠️ ver §8 |
+| U4 | El botón para detener la voz era el emoji ⏹️; ahora es un icono | ✅ |
 
 ---
 
-## 8. Emojis del sistema que todavía se ven (faltan por generar)
+## 8. Emojis del sistema (generados el 15/12/2026)
 
-Después de esta revisión, estos son los únicos emojis que se pintan con la fuente del dispositivo y cambian según sea Windows, Android o iPhone:
+Ya están hechos con `art-src/iconos_faltan.py` a partir de `art-src/fase-e/iconos-faltan.jpg` (el prompt está en `PROMPTS-iconos.md`):
 
-| Emoji | Dónde | Propuesta |
-|-------|-------|-----------|
-| 🇪🇸 🇬🇧 🇧🇷 🇫🇷 🇮🇹 🇩🇪 | Selector de idioma (barra superior) y «Ajustes → Idioma». **En Windows no hay banderas: salen letras** | 6 banderas redondas de 160 px, o quitar las banderas y dejar solo «ES / EN…» |
-| 🕹️ | Emblema del «Pack Arcade Neón» (tienda) | 1 icono «mando arcade» |
-| ⏹️ | Botón «Detener la voz» del tutorial | 1 icono «stop» |
-| 👉 | Demo «Cómo se juega» (portada) | Usa `arrow-right` de momento; mejor un icono «mano que señala» |
-| ⭕ 🖼️ 🂠 | Categorías Marcos, Fondos de perfil y Dorsos de la tienda | Usan un ejemplo de su categoría; opcional, 3 iconos propios |
+| Icono | Dónde se usa |
+|-------|--------------|
+| 6 banderas (`flag-es/en/pt/fr/it/de`) | En el selector de idioma de la barra van como fondo, porque un `<option>` no admite imágenes. En «Ajustes → Idioma» se ven junto a cada idioma |
+| `arcade` | Emblema del «Pack Arcade Neón» |
+| `stop` | Botón «Detener la voz» del tutorial |
+| `point` | Demo «Cómo se juega» de la portada (👉) |
+| `rotate` | Botón «Girar pantalla» (sustituye al anterior, que no se entendía) |
+| `frame` / `picture` | Categorías «Marcos» y «Fondos de perfil» de la tienda |
 
-**Bien:**
-- Los avatares, las reacciones, los calcetines, La Peste, los marcos, los dorsos y las mesas tienen arte propio.
-- El texto de los menús, el chat, las jugadas, los avisos y los resultados ya usa iconos.
-- ✕ y ✓ son caracteres de la fuente del juego, no emojis de color.
-
-**Total que falta generar:**
-- 3 iconos imprescindibles: arcade, stop y señalar.
-- 6 banderas, o quitarlas.
-- 3 iconos opcionales para las categorías de la tienda.
-
-Todos pueden pedirse en una sola imagen de Gemini con el mismo formato que la fase E: una cuadrícula sobre fondo verde.
+Ya no queda ningún emoji del sistema a la vista. En la lista desplegable del idioma solo se ve el código («ES», «EN»…); la bandera se ve en el botón.
 
 ## 9. Fuera de la vista (no son errores)
 

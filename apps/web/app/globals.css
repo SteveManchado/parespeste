@@ -10317,16 +10317,11 @@ body:has(.table.stage) .toasts {
   height: 1.5em;
   object-fit: contain;
 }
-.shop-tab .cat-back,
-.shop-tab .cat-fondo {
+.shop-tab .cat-back {
   border-radius: 4px;
   width: 1.2em;
   height: 1.5em;
   object-fit: cover;
-}
-.shop-tab .cat-fondo {
-  width: 1.5em;
-  height: 1.15em;
 }
 .bundle-emblem {
   width: 3rem;
@@ -10349,5 +10344,21 @@ body:has(.table.stage) .toasts {
     bottom: 0;
     width: min(330px, calc(100vw - 120px));
     max-height: calc(100dvh - 80px);
+  }
+}
+
+/* ===== Iconos que faltaban: la bandera del idioma va de fondo del selector ===== */
+.lang-pick {
+  background-repeat: no-repeat;
+  background-position: 7px center;
+  background-size: 20px 20px;
+  padding-left: 32px;
+}
+@media (max-width: 600px) {
+  .lang-pick {
+    background-position: 5px center;
+    background-size: 18px 18px;
+    padding-left: 26px;
+    max-width: 70px;
   }
 }

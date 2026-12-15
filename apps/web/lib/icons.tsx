@@ -14,6 +14,7 @@ export type IconName =
   | 'target' | 'fairplay' | 'rotate' | 'stink' | 'sock' | 'basket'
   | 'fly' | 'popcorn' | 'victim' | 'party' | 'bubbles' | 'hide' | 'react' | 'wave' | 'heart'
   | 'arrow-left' | 'arrow-right' | 'chevron-down' | 'back' | 'more'
+  | 'flag-es' | 'flag-en' | 'flag-pt' | 'flag-fr' | 'flag-it' | 'flag-de' | 'arcade' | 'stop' | 'point' | 'frame' | 'picture'
   | 'lay-fila' | 'lay-abanico' | 'lay-escalera' | 'lay-circulo' | 'lay-monton' | 'lay-desorden' | 'lay-libre';
 
 /** Emoji (sin el selector de variación U+FE0F) → icono. Los que no están aquí se quedan como emoji. */
@@ -33,7 +34,9 @@ export const EMOJI_ICON: Record<string, IconName> = {
   '✓': 'check', '✔': 'check', '✅': 'check', '✕': 'close', '✖': 'close', '❌': 'close', '👀': 'spectate',
   '🤢': 'stink', '☕': 'waiting', '🗣': 'mic', '🤐': 'muted', '🛠': 'settings', '↺': 'rematch', '💫': 'sparkles',
   '🪰': 'fly', '🍿': 'popcorn', '😬': 'victim', '😱': 'victim', '🎉': 'party', '🥳': 'party', '🫧': 'bubbles',
-  '🙈': 'hide', '👋': 'wave', '❤': 'heart', '💖': 'heart', '💚': 'heart', '↩': 'back', '👉': 'arrow-right',
+  '🙈': 'hide', '👋': 'wave', '❤': 'heart', '💖': 'heart', '💚': 'heart', '↩': 'back', '👉': 'point',
+  '🇪🇸': 'flag-es', '🇬🇧': 'flag-en', '🇧🇷': 'flag-pt', '🇫🇷': 'flag-fr', '🇮🇹': 'flag-it', '🇩🇪': 'flag-de',
+  '🕹': 'arcade', '⏹': 'stop', '🖼': 'picture', '⭕': 'frame',
 };
 
 const EMOJI_RE = new RegExp(`(${Object.keys(EMOJI_ICON).join('|')})\uFE0F?`, 'gu');

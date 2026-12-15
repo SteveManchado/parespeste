@@ -601,15 +601,15 @@ export function Tienda() {
   );
 }
 
-/** Icono de cada categoría con el arte del juego (no el emoji del sistema). Marco y fondo de
- *  perfil aún no tienen dibujo propio: se muestra un ejemplo de la categoría. */
+/** Icono de cada categoría con el arte del juego (no el emoji del sistema). Avatares, dorsos y
+ *  reacciones usan un ejemplo de su categoría. */
 function CategoryIcon({ c }: { c: Category }) {
   const src: Partial<Record<Category, string>> = {
     avatar: '/art/avatars/cat.webp',
     back: '/art/backs/cesto.webp',
-    frame: '/art/frames/arcoiris.webp',
+    frame: '/art/icons/frame.webp',
     emotes: '/art/reactions/laugh.webp',
-    fondo: '/art/mesas/cabana-sm.webp',
+    fondo: '/art/icons/picture.webp',
   };
   // eslint-disable-next-line @next/next/no-img-element
   return src[c] ? <img className={`ico cat-ico cat-${c}`} src={src[c]} alt="" aria-hidden draggable={false} /> : <>{ico(CATEGORY_ICON[c])}</>;

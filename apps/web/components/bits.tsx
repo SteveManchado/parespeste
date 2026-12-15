@@ -274,10 +274,17 @@ export function LangPicker() {
   const t = useT();
   const cur = useLang();
   return (
-    <select className="lang-pick" aria-label={t('Idioma')} value={cur} onChange={(e) => setSettings({ lang: e.target.value as Lang })}>
+    // la bandera va de fondo: las banderas emoji no existen en Windows (salen letras) y un <option> no admite imágenes
+    <select
+      className="lang-pick"
+      aria-label={t('Idioma')}
+      value={cur}
+      style={{ backgroundImage: `url(/art/icons/flag-${cur}.webp)` }}
+      onChange={(e) => setSettings({ lang: e.target.value as Lang })}
+    >
       {LANGS.map((l) => (
         <option key={l.id} value={l.id}>
-          {l.flag} {l.id.toUpperCase()}
+          {l.id.toUpperCase()}
         </option>
       ))}
     </select>

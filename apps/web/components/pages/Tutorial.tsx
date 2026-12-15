@@ -251,7 +251,7 @@ export function Tutorial() {
           <h2 style={{ margin: 0, flex: 1 }}>{t(s.title)}</h2>
           {speaking ? (
             <button className="icon-btn on" title={t('Detener la voz')} aria-label={t('Detener la voz')} onClick={hush}>
-              ⏹️
+              <Icon name="stop" />
             </button>
           ) : (
             <button className="icon-btn" title={t('Escuchar')} aria-label={t('Escuchar')} onClick={() => say(t(s.text), { urgent: true, force: true })}>
