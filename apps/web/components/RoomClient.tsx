@@ -1170,6 +1170,19 @@ const RoomPrefsCtx = createContext<RoomPrefs | null>(null);
 const ServerNowCtx = createContext<() => number>(() => Date.now());
 
 /** Segundos que faltan para poder robar (cuenta atrás al empezar cada turno); 0 = ya se puede. */
+/** Celular en vertical: sobra alto y falta ancho (los calcetines para robar se agrandan). */
+function useTallPhone() {
+  const [tall, setTall] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia('(max-aspect-ratio: 3/4) and (max-width: 600px)');
+    const on = () => setTall(mq.matches);
+    on();
+    mq.addEventListener('change', on);
+    return () => mq.removeEventListener('change', on);
+  }, []);
+  return tall;
+}
+
 function useStealWait(view: PublicView) {
   const serverNow = useContext(ServerNowCtx);
   const [, setT] = useState(0);
@@ -1304,6 +1317,7 @@ function GameView({
   const prep = view.phase === 'prep';
   const mustDraw = isRobber && view.step === 'act' && !!view.stolen && !view.stolen.matched && !view.drew && view.pileCount > 0 && !hasPair(view.hand);
   const stealLeft = useStealWait(view);
+  const tallPhone = useTallPhone();
   // abierta: te toca sacar o alguien acaba de sacar (hasta que termina su turno)
   const washerOpen = view.phase === 'turn' && view.step === 'act' && (mustDraw || view.drew);
   const washerState = washerOpen ? 'open' : view.pileCount > 0 ? 'spin' : undefined;
@@ -1367,6 +1381,7 @@ function GameView({
                 aimLabel={isRobber ? (window.matchMedia('(hover: hover)').matches ? t('🎯 Clic para robar') : t('🎯 Toca otra vez')) : t('🎯 {name} apunta', { name: robber?.name })}
                 offerLabel={isRobber ? t('🎣 {name} te lo ofrece', { name: victim.name }) : t('🎣 Ofrecido')}
                 free={victim.free}
+                zoom={tallPhone ? 1.6 : 1}
                 pickable={isRobber && !stealLeft}
                 onAim={(i) => isRobber && !stealLeft && send({ t: 'aim', index: i })}
                 onPick={(i) => {

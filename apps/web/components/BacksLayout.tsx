@@ -29,8 +29,10 @@ function rng(seed: number) {
   };
 }
 
-/** Calcula dónde va cada calcetín según la forma elegida. Todo en unidades del ancho del contenedor. */
-export function computeLayout(layout: Layout, n: number, seed: number, free?: (FreePos | null)[] | null) {
+/** Calcula dónde va cada calcetín según la forma elegida. Todo en unidades del ancho del contenedor.
+ *  `k` agranda los calcetines (y lo alto de la forma) sin ensancharla: en el celular en vertical
+ *  sobra alto y falta ancho, así que la forma crece hacia abajo y los calcetines se pisan un poco más. */
+export function computeLayout(layout: Layout, n: number, seed: number, free?: (FreePos | null)[] | null, k = 1) {
   const pos: Pos[] = [];
   let cw = 11;
   let height = 30;
@@ -40,8 +42,8 @@ export function computeLayout(layout: Layout, n: number, seed: number, free?: (F
 
   switch (layout) {
     case 'fila': {
-      const perRow = Math.min(n, 8);
-      cw = Math.min(11.5, 94 / perRow - 1.4);
+      const perRow = Math.min(n, k > 1 ? 5 : 8);
+      cw = Math.min(11.5 * k, 94 / perRow - 1.4);
       const ch = cw * 1.4;
       const rows = Math.ceil(n / perRow);
       for (let i = 0; i < n; i++) {
@@ -54,7 +56,7 @@ export function computeLayout(layout: Layout, n: number, seed: number, free?: (F
       break;
     }
     case 'abanico': {
-      cw = n > 10 ? 9.5 : 11;
+      cw = (n > 10 ? 9.5 : 11) * k;
       const ch = cw * 1.4;
       const spread = Math.min(84, n * 9);
       const R = 62;
@@ -71,9 +73,9 @@ export function computeLayout(layout: Layout, n: number, seed: number, free?: (F
       break;
     }
     case 'escalera': {
-      cw = 10;
+      cw = 10 * k;
       const ch = cw * 1.4;
-      const step = Math.min(3.2, 26 / Math.max(1, n - 1));
+      const step = Math.min(3.2 * k, (26 * k) / Math.max(1, n - 1));
       const span = 100 - cw - 8;
       for (let i = 0; i < n; i++) {
         const x = cw / 2 + 4 + (n === 1 ? span / 2 : (span * i) / (n - 1));
@@ -83,10 +85,10 @@ export function computeLayout(layout: Layout, n: number, seed: number, free?: (F
       break;
     }
     case 'circulo': {
-      cw = n > 10 ? 8.5 : 9.5;
+      cw = (n > 10 ? 8.5 : 9.5) * k;
       const ch = cw * 1.4;
       const rx = 38;
-      const ry = Math.max(13, Math.min(20, n * 1.6));
+      const ry = Math.max(13, Math.min(20, n * 1.6)) * k;
       const cy = lift + ch / 2 + ry;
       for (let i = 0; i < n; i++) {
         const t = (-90 + (360 * i) / n) * (Math.PI / 180);
@@ -96,9 +98,9 @@ export function computeLayout(layout: Layout, n: number, seed: number, free?: (F
       break;
     }
     case 'monton': {
-      cw = 13;
+      cw = 13 * k;
       const ch = cw * 1.4;
-      const step = Math.min(4.2, 56 / n);
+      const step = Math.min(4.2 * k, 56 / n);
       const rand = rng(seed + n);
       for (let i = 0; i < n; i++) {
         pos.push({ x: 50 + (i - (n - 1) / 2) * step, y: lift + ch / 2 + 2 + (rand() - 0.5) * 3, r: (rand() - 0.5) * 12 });
@@ -110,9 +112,9 @@ export function computeLayout(layout: Layout, n: number, seed: number, free?: (F
       // como los colocó su dueño (x, y entre 0 y 1). Su cesto tiene otra forma que este dibujo:
       // se busca el calcetín más grande y el alto justo para que ninguno tape a otro
       const fs = Array.from({ length: n }, (_, i) => free?.[i] ?? ([n === 1 ? 0.5 : i / (n - 1), 0.5] as FreePos));
-      const MAX_H = 60;
+      const MAX_H = 60 * k;
       let h = 0;
-      for (cw = 11; cw >= 5; cw -= 0.5) {
+      for (cw = 11 * k; cw >= 5; cw -= 0.5) {
         const ch = cw * 1.4;
         const spanX = 100 - cw - 4;
         h = 0;
@@ -134,10 +136,10 @@ export function computeLayout(layout: Layout, n: number, seed: number, free?: (F
       break;
     }
     case 'desorden': {
-      cw = 10;
+      cw = 10 * k;
       const ch = cw * 1.4;
       const rand = rng(seed * 31 + n);
-      const h = 24;
+      const h = 24 * k;
       for (let i = 0; i < n; i++) {
         pos.push({ x: cw / 2 + 3 + rand() * (100 - cw - 6), y: lift + ch / 2 + rand() * h, r: (rand() - 0.5) * 50 });
       }
@@ -163,11 +165,13 @@ interface Props {
   onAim?: (i: number | null) => void;
   onPick?: (i: number) => void;
   maxWidth?: number;
+  /** Calcetines más grandes (ver `k` en computeLayout). */
+  zoom?: number;
 }
 
 /** Los calcetines de alguien boca abajo, colocados según la forma que eligió. */
-export function BacksLayout({ count, back, layout, seed, offer, aim, free, pickable, aimLabel, offerLabel, onAim, onPick, maxWidth = 620 }: Props) {
-  const { cw, ch, height, pos } = computeLayout(layout, count, seed, free);
+export function BacksLayout({ count, back, layout, seed, offer, aim, free, pickable, aimLabel, offerLabel, onAim, onPick, maxWidth = 620, zoom = 1 }: Props) {
+  const { cw, ch, height, pos } = computeLayout(layout, count, seed, free, zoom);
   return (
     <div className="backs-wrap" style={{ maxWidth, ['--bh' as string]: height }} onMouseLeave={() => onAim?.(null)}>
       <div className="backs" style={{ height: `${height}cqw` }}>
