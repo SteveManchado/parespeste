@@ -200,7 +200,7 @@ Además, los iconos actuales tienen lienzos de distinto ancho (de 130×160 a 196
 
 ## 4 · Arte para generar o regenerar
 
-Todo de día y de noche (la noche con los mismos nombres en su carpeta del set), en `.png` con fondo transparente. Yo los recorto a `.webp`. Usa el bloque de estilo de `PROMPTS-interfaz.md` y añade la frase de cada pieza.
+Todo de día y de noche (la noche con los mismos nombres en su carpeta del set), en `.png` con fondo transparente. Yo los recorto a `.webp`. Los prompts listos para pegar están en `PROMPTS-fase-E.md`.
 
 ### 4.1 Marcos (bordes lisos, adornos solo en las esquinas)
 
