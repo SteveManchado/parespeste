@@ -9915,3 +9915,183 @@ button.menu-btn:active {
     --w: clamp(44px, min(13cqw, 26cqh), 80px);
   }
 }
+
+
+/* =====================================================================
+   FASE E · ARTE NUEVO (art-src/fase-e, cortado con art-src/fase_e.py)
+   Todas las piezas son marcos cuadrados de 480 px con los adornos en las esquinas
+   (recorte 100; las placas 90; el panel 150 arriba por las pinzas). Los bordes se
+   repiten («round»), así nada se estira. --k sigue siendo la escala de cada pieza;
+   el ancho del borde (lo que empuja el contenido) va aparte y es más fino que el dibujo.
+   ===================================================================== */
+
+/* barra de arriba: marco acolchado + tela acolchada en el centro */
+.table.stage > .table-top {
+  --k: 0.2;
+  border-width: 10px 14px;
+  border-image: var(--art-barra) 100 / calc(100px * var(--k)) / 0 round;
+  background: var(--art-tela) center / 72px repeat;
+  background-clip: padding-box;
+  border-radius: calc(60px * var(--k));
+}
+
+/* placas de jugador */
+.table.stage .seat {
+  --k: 0.2;
+  border-width: 12px;
+  border-image: var(--art-plate) 90 fill / calc(90px * var(--k)) / 0 round;
+}
+
+/* cesto: borde de mimbre + forro liso detrás (el borde no lleva centro) */
+.table.stage .my-area > .hand {
+  --k: 0.36;
+  border-width: 22px;
+  border-image: var(--art-cesto) 100 / calc(100px * var(--k)) / 0 round;
+  background: var(--art-forro) 0 0 / 128px repeat;
+  background-clip: border-box;
+  border-radius: calc(70px * var(--k));
+}
+
+/* estante (partida y sala de espera): madera sin repetir (las vetas se estiran bien) */
+.table.stage .my-area > .actions,
+.table.stage.lobby .lobby-buttons {
+  --k: 0.2;
+  border-width: 8px 18px;
+  border-image: var(--art-dock) 100 fill / calc(100px * var(--k)) / 0 stretch;
+}
+
+/* lavadora: lienzo nuevo, igual en los tres estados */
+.art-washer {
+  aspect-ratio: 577 / 480;
+}
+
+/* ajustes de la sala (tablet y escritorio): la nota con pinzas */
+.table.stage.lobby .lobby-settings {
+  --k: 0.3;
+  border-style: solid;
+  border-color: transparent;
+  border-width: calc(150px * var(--k)) 16px 16px;
+  border-image: var(--art-panel) 150 100 100 fill / calc(150px * var(--k)) calc(100px * var(--k)) calc(100px * var(--k)) / 0 round;
+  background: none;
+  box-shadow: none;
+  border-radius: 0;
+}
+
+/* tendedero: 8 pinzas (5 en vertical) medidas sobre el dibujo; cada par cuelga de la suya.
+   La cuerda se comba: los del centro bajan un poco (--sag, en % del ancho) */
+.table.stage .clothesline {
+  background: var(--art-tendedero) center top / 100% auto no-repeat;
+}
+.table.stage .clothesline .line-pairs {
+  inset: 9.8cqw 9.9% 0;
+}
+.table.stage .clothesline .hung {
+  margin-top: calc(var(--sag, 0) * 1cqw);
+}
+/* aún sin llenar: el par n va en la pinza n */
+.table.stage .clothesline .hung:nth-child(2),
+.table.stage .clothesline .hung:nth-child(7) { --sag: 1.25; }
+.table.stage .clothesline .hung:nth-child(3),
+.table.stage .clothesline .hung:nth-child(6) { --sag: 2.15; }
+.table.stage .clothesline .hung:nth-child(4),
+.table.stage .clothesline .hung:nth-child(5) { --sag: 2.57; }
+.table.stage .clothesline .hung:nth-child(1),
+.table.stage .clothesline .hung:nth-child(8) { --sag: 0; }
+/* lleno: se ven los 8 últimos, así que se cuentan desde el final */
+.table.stage .clothesline .line-pairs:has(> .hung:nth-child(8)) .hung { --sag: 0; }
+.table.stage .clothesline .line-pairs:has(> .hung:nth-child(8)) .hung:nth-last-child(2),
+.table.stage .clothesline .line-pairs:has(> .hung:nth-child(8)) .hung:nth-last-child(7) { --sag: 1.25; }
+.table.stage .clothesline .line-pairs:has(> .hung:nth-child(8)) .hung:nth-last-child(3),
+.table.stage .clothesline .line-pairs:has(> .hung:nth-child(8)) .hung:nth-last-child(6) { --sag: 2.15; }
+.table.stage .clothesline .line-pairs:has(> .hung:nth-child(8)) .hung:nth-last-child(4),
+.table.stage .clothesline .line-pairs:has(> .hung:nth-child(8)) .hung:nth-last-child(5) { --sag: 2.57; }
+
+@media (max-aspect-ratio: 3/4) {
+  .table.stage .clothesline {
+    background-image: var(--art-tendedero-corto);
+  }
+  .table.stage .clothesline .line-pairs {
+    inset: 15cqw 14.1% 0;
+  }
+  .table.stage .clothesline .hung { --sag: 0 !important; }
+  .table.stage .clothesline .hung:nth-child(2),
+  .table.stage .clothesline .hung:nth-child(4) { --sag: 1.67 !important; }
+  .table.stage .clothesline .hung:nth-child(3) { --sag: 2.08 !important; }
+  .table.stage .clothesline .line-pairs:has(> .hung:nth-child(5)) .hung { --sag: 0 !important; }
+  .table.stage .clothesline .line-pairs:has(> .hung:nth-child(5)) .hung:nth-last-child(2),
+  .table.stage .clothesline .line-pairs:has(> .hung:nth-child(5)) .hung:nth-last-child(4) { --sag: 1.67 !important; }
+  .table.stage .clothesline .line-pairs:has(> .hung:nth-child(5)) .hung:nth-last-child(3) { --sag: 2.08 !important; }
+}
+
+/* celular en vertical */
+@media (max-aspect-ratio: 3/4) and (max-width: 600px) {
+  .table.stage > .table-top {
+    --k: 0.16;
+    border-width: 8px 10px;
+  }
+  .table.stage .seat {
+    --k: 0.1;
+    border-width: 6px;
+  }
+  .table.stage .my-area > .hand {
+    --k: 0.22;
+    border-width: 14px;
+  }
+  .table.stage .my-area > .actions,
+  .table.stage.lobby .lobby-buttons {
+    --k: 0.16;
+    border-width: 6px 12px;
+  }
+}
+/* celular acostado */
+@media (orientation: landscape) and (max-height: 520px) {
+  .table.stage > .table-top {
+    --k: 0.14;
+    border-width: 7px 10px;
+  }
+  .table.stage .seat {
+    --k: 0.09;
+    border-width: 5px;
+  }
+  .table.stage .my-area > .hand {
+    --k: 0.2;
+    border-width: 12px;
+  }
+  .table.stage.lobby .lobby-buttons {
+    --k: 0.14;
+    border-width: 4px 10px;
+  }
+  .table.stage .my-area > .actions {
+    border: 0;
+    border-image: none;
+  }
+}
+
+/* de noche las piezas son oscuras: los botones de la barra pasan a translúcidos */
+[data-theme='night'] .table.stage > .table-top .icon-btn {
+  background: color-mix(in srgb, #fff 14%, transparent);
+}
+:is(.pop-panel, .hand-preview) .lay-grid .lay-ico .ico {
+  width: 34px;
+  height: 34px;
+}
+/* cada par ocupa como mucho el hueco entre dos pinzas: los dos calcetines se solapan un poco */
+.table.stage .clothesline .hung .sock {
+  height: min(30cqh, 8.5cqw);
+}
+.table.stage .clothesline .hung .sock + .sock {
+  margin-left: -2.2cqw;
+}
+@media (max-aspect-ratio: 3/4) {
+  .table.stage .clothesline .hung .sock {
+    height: min(30cqh, 12cqw);
+    max-width: none;
+  }
+  .table.stage .clothesline .hung .sock + .sock {
+    margin-left: -3cqw;
+  }
+}
+/* la caja de la lavadora toma la forma del dibujo nuevo (más ancho: deja sitio a la puerta abierta) */
+.table.stage .washer {
+  aspect-ratio: 577 / 480;
+}

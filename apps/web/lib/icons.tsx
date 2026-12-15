@@ -11,7 +11,10 @@ export type IconName =
   | 'leave' | 'seat' | 'bot' | 'spectate' | 'chat' | 'invite' | 'bell' | 'muted' | 'sound' | 'mic' | 'narrator'
   | 'stream' | 'signal' | 'bug' | 'warning' | 'edit'
   | 'steal' | 'take' | 'discard' | 'dice' | 'shuffle' | 'rematch' | 'waiting' | 'timer' | 'pause' | 'hurry'
-  | 'target' | 'fairplay' | 'rotate' | 'stink' | 'sock' | 'basket';
+  | 'target' | 'fairplay' | 'rotate' | 'stink' | 'sock' | 'basket'
+  | 'fly' | 'popcorn' | 'victim' | 'party' | 'bubbles' | 'hide' | 'react' | 'wave' | 'heart'
+  | 'arrow-left' | 'arrow-right' | 'chevron-down' | 'back' | 'more'
+  | 'lay-fila' | 'lay-abanico' | 'lay-escalera' | 'lay-circulo' | 'lay-monton' | 'lay-desorden' | 'lay-libre';
 
 /** Emoji (sin el selector de variación U+FE0F) → icono. Los que no están aquí se quedan como emoji. */
 export const EMOJI_ICON: Record<string, IconName> = {
@@ -29,6 +32,8 @@ export const EMOJI_ICON: Record<string, IconName> = {
   '💨': 'stink', '🧦': 'sock', '🧺': 'basket',
   '✓': 'check', '✔': 'check', '✅': 'check', '✕': 'close', '✖': 'close', '❌': 'close', '👀': 'spectate',
   '🤢': 'stink', '☕': 'waiting', '🗣': 'mic', '🤐': 'muted', '🛠': 'settings', '↺': 'rematch', '💫': 'sparkles',
+  '🪰': 'fly', '🍿': 'popcorn', '😬': 'victim', '😱': 'victim', '🎉': 'party', '🥳': 'party', '🫧': 'bubbles',
+  '🙈': 'hide', '👋': 'wave', '❤': 'heart', '💖': 'heart', '↩': 'back',
 };
 
 const EMOJI_RE = new RegExp(`(${Object.keys(EMOJI_ICON).join('|')})\uFE0F?`, 'gu');

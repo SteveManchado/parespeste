@@ -616,7 +616,7 @@ function TopBar({
       )}
       {/* la pausa detiene el reloj de todos: va junto a él, no entre los botones de tu cesto */}
       {me && inGame && view.settings.pauseSeconds > 0 && !view.pause && <PauseButton me={me} send={send} />}
-      <PopMenu label={t('Más')} icon={<span className="dots" aria-hidden>•••</span>} className="room-menu">
+      <PopMenu label={t('Más')} icon={<Icon name="more" />} className="room-menu">
         {(close) => (
           <>
             {inGame && (
@@ -881,7 +881,7 @@ function LobbyView({
                 </span>
                 {(mine || isHost) && (
                   // herramientas de la silla en un menú: botones de 48 px en lugar de flechas diminutas
-                  <PopMenu label={t('Opciones')} icon={<span className="dots" aria-hidden>•••</span>} sheet className="seat-menu">
+                  <PopMenu label={t('Opciones')} icon={<Icon name="more" />} sheet className="seat-menu">
                     {(close) => (
                       <>
                         {mine && (
@@ -1637,7 +1637,7 @@ function Seat({
       onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), showProfile(p))}
     >
       {view.phase === 'turn' && isR && <span className="role">{ico(t('🫳 Roba'))}</span>}
-      {view.phase === 'turn' && isV && <span className="role">{t('😬 Le roban')}</span>}
+      {view.phase === 'turn' && isV && <span className="role">{ico(t('😬 Le roban'))}</span>}
       {view.phase === 'prep' && p.ready && <span className="role">{ico(t('✓ Listo'))}</span>}
       <Avatar emoji={p.avatar} frame={p.cosmetics.frame} size={44} />
       <span className="name">
@@ -1736,7 +1736,7 @@ function LayoutPicker({ me, hot, send }: { me: PublicPlayer; hot: boolean; send:
             }}
             title={l === 'desorden' ? t('Tócalo otra vez para revolver') : l === 'libre' ? t('Colócalos tú mismo arrastrándolos en tu zona') : undefined}
           >
-            <span className="lay-ico">{ico(LAYOUT_INFO[l].icon)}</span>
+            <span className="lay-ico"><Icon name={`lay-${l}`} /></span>
             <span>{t(LAYOUT_INFO[l].label)}</span>
           </button>
         ))}

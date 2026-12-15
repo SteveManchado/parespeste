@@ -1,0 +1,76 @@
+{
+ "barra": [
+  480,
+  481
+ ],
+ "dock": [
+  480,
+  479
+ ],
+ "plate": [
+  480,
+  480
+ ],
+ "plate-turn": [
+  480,
+  480
+ ],
+ "plate-off": [
+  480,
+  480
+ ],
+ "panel": [
+  480,
+  515
+ ],
+ "cesto": [
+  480,
+  480
+ ],
+ "night/barra": [
+  480,
+  481
+ ],
+ "night/dock": [
+  480,
+  478
+ ],
+ "night/plate": [
+  480,
+  481
+ ],
+ "night/plate-turn": [
+  480,
+  481
+ ],
+ "night/plate-off": [
+  480,
+  481
+ ],
+ "night/panel": [
+  480,
+  515
+ ],
+ "night/cesto": [
+  480,
+  481
+ ],
+ "washer": [
+  577,
+  480
+ ],
+ "tendedero": {
+  "size": [
+   1600,
+   347
+  ],
+  "pins": []
+ },
+ "tendedero-corto": {
+  "size": [
+   1200,
+   371
+  ],
+  "pins": []
+ }
+}

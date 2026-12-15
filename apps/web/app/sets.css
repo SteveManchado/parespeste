@@ -18,8 +18,7 @@
    Lo que un set no define se queda como en Standard.
    ===================================================================== */
 
-/* Standard: el de siempre. No tiene piezas nocturnas todavía, así que de noche usa las
-   de día (claras) y el texto encima sigue oscuro */
+/* Standard: el de siempre, con piezas de día y de noche (fase E del rediseño) */
 :root {
   --art-barra: url('/art/partida/barra.webp');
   --art-plate: url('/art/partida/plate.webp');
@@ -32,15 +31,39 @@
   --art-washer: url('/art/partida/washer.webp');
   --art-washer-spin: url('/art/partida/washer-spin.webp');
   --art-washer-open: url('/art/partida/washer-open.webp');
+  --art-tendedero-corto: url('/art/partida/tendedero-corto.webp');
+  --art-cesto: url('/art/partida/cesto.webp');
+  --art-forro: url('/art/partida/forro.webp');
+  --art-tela: url('/art/partida/tela.webp');
+  --art-panel: url('/art/partida/panel.webp');
   /* tinta para el texto que va encima de esas piezas */
   --on-art-ink: #3b2f4a;
   --on-art-soft: #6e6280;
 }
 
+[data-set='standard'][data-theme='night'] {
+  --art-barra: url('/art/partida/night/barra.webp');
+  --art-plate: url('/art/partida/night/plate.webp');
+  --art-plate-turn: url('/art/partida/night/plate-turn.webp');
+  --art-plate-off: url('/art/partida/night/plate-off.webp');
+  --art-tendedero: url('/art/partida/night/tendedero.webp');
+  --art-tendedero-corto: url('/art/partida/night/tendedero-corto.webp');
+  --art-dock: url('/art/partida/night/dock.webp');
+  --art-cesto: url('/art/partida/night/cesto.webp');
+  --art-forro: url('/art/partida/night/forro.webp');
+  --art-tela: url('/art/partida/night/tela.webp');
+  --art-panel: url('/art/partida/night/panel.webp');
+  --art-washer: url('/art/partida/night/washer.webp');
+  --art-washer-spin: url('/art/partida/night/washer-spin.webp');
+  --art-washer-open: url('/art/partida/night/washer-open.webp');
+  --on-art-ink: #f3eeff;
+  --on-art-soft: #b4aacb;
+}
+
 /* la lavadora como dibujo del set (en vez de <img>, para que cada set ponga la suya) */
 .art-washer {
   display: block;
-  aspect-ratio: 186 / 240;
+  aspect-ratio: 577 / 480;
   background: var(--art-washer) center / contain no-repeat;
 }
 .art-washer[data-state='spin'] {

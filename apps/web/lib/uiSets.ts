@@ -4,8 +4,10 @@
  *
  * Cómo se añade uno (ver art-src/PROMPTS-sets.md):
  *  1. Las piezas van en public/art/sets/<id>/day/ y, si tiene versión nocturna, en …/night/
- *     con los mismos nombres que public/art/partida (barra, plate, plate-turn, plate-off, badge,
- *     tendedero, mano, dock, washer, washer-spin, washer-open).
+ *     con los mismos nombres que public/art/partida (barra, tela, plate, plate-turn, plate-off,
+ *     badge, tendedero, tendedero-corto, cesto, forro, dock, panel, washer, washer-spin,
+ *     washer-open). Los marcos son cuadrados con los adornos en las esquinas (ver
+ *     art-src/PROMPTS-fase-E.md) y se cortan con art-src/fase_e.py.
  *  2. En app/sets.css, un bloque [data-set='<id>'] que apunte las variables --art-* a esas
  *     piezas y cambie la paleta (y otro [data-set='<id>'][data-theme='night'] para la noche).
  *  3. Una entrada aquí con su ventana de fechas.
