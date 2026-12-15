@@ -53,9 +53,31 @@ async function verifySession(env: Env, token: string): Promise<{ id: string; fri
 
 const GRACE_MS = 60_000;
 const HEARTBEAT_MS = 60_000;
-/** Avisos de Discord: como mucho uno por minuto de «sala abierta» por sala y 20 por minuto en total. */
-const DISCORD_OPEN_EVERY_MS = 30 * 60_000;
+/** Avisos de Discord: como mucho 20 por minuto en total (entre todas las salas). */
 const DISCORD_MAX_PER_MIN = 20;
+
+/** El hilo de Discord de una sala (id vacío: el webhook es de un canal sin hilos). */
+interface DiscordThread {
+  id: string;
+  code: string;
+  host: string;
+  rounds: number;
+  wins: Record<string, number>;
+}
+interface DiscordReq {
+  content: string;
+  /** crear un hilo nuevo (canal Foro) con este título */
+  thread_name?: string;
+  /** escribir dentro de este hilo */
+  thread_id?: string;
+  /** editar este mensaje (del webhook) en vez de escribir uno nuevo */
+  edit?: string;
+}
+interface DiscordRes {
+  ok: boolean;
+  /** id del hilo creado ('' si el canal no admite hilos) */
+  thread?: string;
+}
 
 /** Un nombre de jugador dentro de un aviso de Discord: sin formato ni menciones. */
 function dname(name: string): string {
@@ -99,7 +121,6 @@ export class Room extends Server<Env> {
   private timer: ReturnType<typeof setTimeout> | null = null;
   private lastReport = 0;
   private lastReportKey = '';
-  private lastOpenNotice = 0;
   /** A quién sacó el anfitrión (conexión, id y cuenta): no puede volver a esta sala. */
   private banned = new Set<string>();
   private lastBug = new Map<string, number>();
@@ -215,17 +236,63 @@ export class Room extends Server<Env> {
     return (this.env.SITE_URL || 'https://parespeste.v3d1.com').replace(/\/$/, '');
   }
 
-  private discord(content: string) {
-    if (!this.env.DISCORD_WEBHOOK || !this.game.s.settings.isPublic) return;
-    void (async () => {
-      try {
-        // pasa por la lista de salas (una sola instancia): así se limita el total de avisos
-        const stub = await getServerByName(this.env.RoomList, 'main');
-        await stub.fetch('https://rooms/discord', { method: 'POST', body: JSON.stringify({ content }) });
-      } catch {
-        /* los avisos son opcionales */
-      }
-    })();
+  // Cada sala pública tiene su propio hilo (una publicación del canal Foro de Discord):
+  // ahí van su apertura, sus rondas y su cierre. El hilo se guarda con la sala, así que
+  // sigue sirviendo aunque Cloudflare reinicie la sala.
+  private thread: DiscordThread | null = null;
+  private threadLoaded = false;
+  private dq: Promise<void> = Promise.resolve();
+
+  /** Los avisos van en orden, uno tras otro (crear el hilo antes de escribir en él). */
+  private queueDiscord(job: () => Promise<void>) {
+    if (!this.env.DISCORD_WEBHOOK) return;
+    this.dq = this.dq.then(job).catch(() => {
+      /* los avisos son opcionales */
+    });
+  }
+
+  private async hook(body: DiscordReq): Promise<DiscordRes> {
+    // pasa por la lista de salas (una sola instancia): así se limita el total de avisos
+    const stub = await getServerByName(this.env.RoomList, 'main');
+    const res = await stub.fetch('https://rooms/discord', { method: 'POST', body: JSON.stringify(body) });
+    return ((await res.json().catch(() => null)) as DiscordRes | null) ?? { ok: false };
+  }
+
+  private async loadThread() {
+    if (this.threadLoaded) return;
+    this.threadLoaded = true;
+    this.thread = (await this.ctx.storage.get<DiscordThread>('discord')) ?? null;
+  }
+
+  private async saveThread() {
+    if (this.thread) await this.ctx.storage.put('discord', this.thread);
+    else await this.ctx.storage.delete('discord');
+  }
+
+  /** El hilo de esta sala (lo crea con el mensaje de apertura si aún no existe). */
+  private async ensureThread(): Promise<DiscordThread | null> {
+    await this.loadThread();
+    if (this.thread) return this.thread;
+    const g = this.game;
+    const host = dname(g.player(g.s.hostId)?.name ?? '');
+    // enlace sin <…>: Discord muestra la tarjeta de la sala («¡Ven a jugar conmigo!» con el código)
+    const opener = `🧺 **${host}** abrió una sala pública: **${g.s.code}**\n🧦 Entra a jugar: ${this.site}/sala/${g.s.code}`;
+    const r = await this.hook({ content: opener, thread_name: `🧺 ${g.s.code} · ${host}`.slice(0, 95) });
+    if (!r.ok) return null;
+    // r.thread vacío: el webhook es de un canal normal (sin hilos); los avisos van sueltos
+    this.thread = { id: r.thread ?? '', code: g.s.code, host, rounds: 0, wins: {} };
+    await this.saveThread();
+    return this.thread;
+  }
+
+  /** Escribe en el hilo de la sala (o en el canal, si el webhook no es de un Foro). */
+  private post(content: string) {
+    if (!this.game.s.settings.isPublic) return;
+    this.queueDiscord(async () => {
+      const th = await this.ensureThread();
+      if (!th) return;
+      await this.hook(th.id ? { content, thread_id: th.id } : { content: `${content} · **${th.code}**` });
+    });
   }
 
   /** Partida entre personas (al menos 2): las de una persona contra bots no se anuncian. */
@@ -234,13 +301,10 @@ export class Room extends Server<Env> {
   }
 
   private noticeOpen() {
-    const now = Date.now();
-    if (now - this.lastOpenNotice < DISCORD_OPEN_EVERY_MS) return;
-    this.lastOpenNotice = now;
-    const g = this.game;
-    const host = dname(g.player(g.s.hostId)?.name ?? '');
-    // enlace sin <…>: Discord muestra la tarjeta de la sala («¡Ven a jugar conmigo!» con el código)
-    this.discord(`🧺 **${host}** abrió una sala pública: **${g.s.code}**\n🧦 Entra a jugar: ${this.site}/sala/${g.s.code}`);
+    if (!this.game.s.settings.isPublic) return;
+    this.queueDiscord(async () => {
+      await this.ensureThread();
+    });
   }
 
   private noticeStart() {
@@ -248,7 +312,7 @@ export class Room extends Server<Env> {
     if (!this.peopleGame()) return;
     const names = g.s.players.filter((p) => !p.left).map((p) => (p.bot ? `🤖 ${dname(p.name)}` : dname(p.name)));
     const watch = g.s.settings.spectate !== false ? `\n👀 Mírala en directo: <${this.site}/sala/${g.s.code}?ver=1>` : '';
-    this.discord(`🎲 Empieza una partida en **${g.s.code}**: ${names.join(', ')}${watch}`);
+    this.post(`🎲 Empieza la ronda ${g.s.round}: ${names.join(', ')}${watch}`);
   }
 
   private noticeEnd() {
@@ -256,9 +320,46 @@ export class Room extends Server<Env> {
     if (!this.peopleGame()) return;
     const first = g.s.players.find((p) => p.place === 1);
     const loser = g.player(g.s.loserId);
-    const parts = [first ? `🏆 **${dname(first.name)}** ganó en **${g.s.code}**` : `🏁 Terminó la partida en **${g.s.code}**`];
+    const parts = [first ? `🏆 **${dname(first.name)}** ganó la ronda ${g.s.round}` : `🏁 Terminó la ronda ${g.s.round}`];
     if (loser) parts.push(`🪰 ${dname(loser.name)} se quedó con La Peste`);
-    this.discord(parts.join(' · '));
+    this.post(parts.join(' · '));
+    const winner = first ? dname(first.name) : null;
+    this.queueDiscord(async () => {
+      await this.loadThread();
+      if (!this.thread) return;
+      this.thread.rounds += 1;
+      if (winner) this.thread.wins[winner] = (this.thread.wins[winner] ?? 0) + 1;
+      await this.saveThread();
+    });
+  }
+
+  /** Ya no queda ninguna persona en la sala: se cierra su hilo. */
+  private checkClosed() {
+    const g = this.game;
+    const people = [...g.s.players, ...g.s.spectators].some((p) => !p.bot && !p.left);
+    if (people) return;
+    this.queueDiscord(async () => {
+      await this.loadThread();
+      const th = this.thread;
+      if (!th) return;
+      this.thread = null;
+      await this.saveThread();
+      const best = Object.entries(th.wins).sort((a, b) => b[1] - a[1])[0];
+      // solo rondas terminadas (una que se abandonó a medias no cuenta)
+      const rounds = th.rounds === 0 ? '' : th.rounds === 1 ? ' · 1 ronda jugada' : ` · ${th.rounds} rondas jugadas`;
+      const summary = `🔒 La sala cerró${rounds}${best ? ` · 👑 Más victorias: **${best[0]}** (${best[1]})` : ''}`;
+      if (!th.id) {
+        await this.hook({ content: `${summary} · **${th.code}**` });
+        return;
+      }
+      await this.hook({ content: summary, thread_id: th.id });
+      // el primer mensaje (el que se ve en la lista del Foro) pasa a decir que está cerrada
+      await this.hook({
+        edit: th.id,
+        thread_id: th.id,
+        content: `🔒 **Sala cerrada** · **${th.code}** de **${th.host}**${rounds}`,
+      });
+    });
   }
 
   /**
@@ -522,6 +623,7 @@ export class Room extends Server<Env> {
     this.broadcastState();
     this.schedule();
     void this.report();
+    this.checkClosed();
   }
 
   private schedule() {
@@ -554,7 +656,10 @@ export class Room extends Server<Env> {
     if (paused && !g.s.pause) this.system('▶️ Se acabó la pausa: ¡a jugar!');
     const changedState = g.s.round !== round || (paused && !g.s.pause) || (counting && g.s.startAt === null);
     const expired = g.expireDisconnected(GRACE_MS);
-    if (expired) this.system('Alguien no volvió: sus calcetines se repartieron');
+    if (expired) {
+      this.system('Alguien no volvió: sus calcetines se repartieron');
+      this.checkClosed();
+    }
     for (const id of g.pendingAuto()) g.autoStep(id);
     this.watchPhase();
     if (g.s.seq !== before || expired || changedState) this.broadcastState();
@@ -649,24 +754,55 @@ export class RoomList extends Server<Env> {
   private sent: number[] = [];
   private async discord(req: Request): Promise<Response> {
     const hook = this.env.DISCORD_WEBHOOK;
-    const body = (await req.json().catch(() => null)) as { content?: string } | null;
+    const body = (await req.json().catch(() => null)) as DiscordReq | null;
     const content = typeof body?.content === 'string' ? body.content.slice(0, 1900) : '';
-    if (!hook || !content) return new Response('off');
+    const no = (why: string) => Response.json({ ok: false, why } satisfies DiscordRes & { why: string });
+    if (!hook || !content || !body) return no('off');
     const now = Date.now();
     this.sent = this.sent.filter((t) => now - t < 60_000);
-    if (this.sent.length >= DISCORD_MAX_PER_MIN) return new Response('limit');
+    if (this.sent.length >= DISCORD_MAX_PER_MIN) return no('limit');
     this.sent.push(now);
+    const idOk = (v: unknown): v is string => typeof v === 'string' && /^\d{5,25}$/.test(v);
+    // sin menciones: un nombre como «@everyone» no avisa a nadie
+    const payload = { content, allowed_mentions: { parse: [] as string[] } };
     try {
-      // sin menciones: un nombre como «@everyone» no avisa a nadie
-      await fetch(hook, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ content, allowed_mentions: { parse: [] } }),
-      });
+      if (body.edit) {
+        if (!idOk(body.edit) || !idOk(body.thread_id)) return no('bad');
+        const r = await fetch(`${hook}/messages/${body.edit}?thread_id=${body.thread_id}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        return Response.json({ ok: r.ok } satisfies DiscordRes);
+      }
+      if (body.thread_id) {
+        if (!idOk(body.thread_id)) return no('bad');
+        const r = await fetch(`${hook}?thread_id=${body.thread_id}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        return Response.json({ ok: r.ok } satisfies DiscordRes);
+      }
+      if (body.thread_name) {
+        // canal Foro: el mensaje abre una publicación nueva; ?wait=true devuelve su id
+        const r = await fetch(`${hook}?wait=true`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ...payload, thread_name: String(body.thread_name).slice(0, 100) }),
+        });
+        if (r.ok) {
+          const m = (await r.json().catch(() => null)) as { channel_id?: string } | null;
+          if (m?.channel_id) return Response.json({ ok: true, thread: m.channel_id } satisfies DiscordRes);
+        }
+        // canal normal (no Foro): no se pueden abrir hilos; el aviso va suelto
+        if (r.status !== 400) return no(`http ${r.status}`);
+      }
+      const r = await fetch(hook, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+      return Response.json({ ok: r.ok, thread: '' } satisfies DiscordRes);
     } catch {
-      /* nada */
+      return no('net');
     }
-    return new Response('ok');
   }
 }
 
