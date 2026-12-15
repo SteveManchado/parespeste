@@ -2,9 +2,9 @@
 // Precio en "pelusas" (moneda que se gana jugando), por nivel, gratis o premium (dinero real).
 
 import { avatarArt } from './art';
-import { BACKS, FRAMES, MESAS, PESTES } from './artManifest';
+import { BACKS, FRAMES, PESTES } from './artManifest';
 
-export type Category = 'avatar' | 'back' | 'frame' | 'table' | 'peste' | 'fondo' | 'emotes';
+export type Category = 'avatar' | 'back' | 'frame' | 'peste' | 'fondo' | 'emotes';
 
 export type Price =
   | { type: 'free' }
@@ -33,7 +33,6 @@ export const CATEGORY_LABEL: Record<Category, string> = {
   avatar: 'Avatares',
   back: 'Dorsos',
   frame: 'Marcos',
-  table: 'Mesas',
   peste: 'La Peste',
   fondo: 'Fondos de perfil',
   emotes: 'Reacciones',
@@ -43,7 +42,6 @@ export const CATEGORY_ICON: Record<Category, string> = {
   avatar: '🐱',
   back: '🂠',
   frame: '⭕',
-  table: '🧺',
   peste: '🪰',
   fondo: '🖼️',
   emotes: '😂',
@@ -53,7 +51,6 @@ export const CATEGORY_HINT: Record<Category, string> = {
   avatar: 'Tu cara en la mesa',
   back: 'Lo ven los demás cuando te roban',
   frame: 'El borde de tu avatar',
-  table: 'El fondo de tu mesa (solo lo ves tú)',
   peste: 'La primera persona que recibe cada Peste le pone su estilo, y todos la ven así',
   fondo: 'El fondo de tu tarjeta de perfil: lo ve quien abre tu perfil',
   emotes: 'Reacciones para el chat',
@@ -264,13 +261,6 @@ export const ITEMS: Item[] = [
   nf('dragon', 'Dragón', 'Te protege un dragón', pel(2000), 'especiales'),
   nf('slime', 'Slime dorado', 'Tres slimes cuidan tu cara', pel(1300), 'slime'),
 
-  // ---------- Mesas (solo las ves tú) ----------
-  it('table', 'lavanderia', 'Lavandería', 'Crema, cálida y cozy', free, 'clasicos'),
-  it('table', 'noche', 'Noche de pijamas', 'Lavanda y estrellas', pel(500), 'clasicos'),
-  it('table', 'cabana', 'Cabaña', 'Madera y chimenea', pel(700), 'clasicos'),
-  it('table', 'nieve', 'Día de nieve', 'Fresquito', lvl(8), 'clasicos'),
-  it('table', 'neon', 'Arcade neón', 'Luces y cuadrícula', prem('neon'), 'gamer'),
-  it('table', 'slime', 'Bóveda de slime', 'Oro, monedas y slimes', pel(1500), 'slime', { fresh: true }),
 
   // ---------- Estilo de La Peste (lo elige quien la recibe primero; lo ven todos) ----------
   it('peste', 'clasica', 'Peste clásica', 'Verde y con moscas', free, 'clasicos'),
@@ -327,7 +317,6 @@ export const ITEMS: Item[] = [
   nf('ovejas', 'Ovejas saltarinas', 'Una, dos, tres… zzz', prem('pijamada'), 'pijamada'),
   np('pijama', 'Peste en pijama', 'Apesta, pero con gorrito', prem('pijamada'), 'pijamada'),
   np('dormida', 'Peste dormilona', 'Ronca y apesta a la vez', prem('pijamada'), 'pijamada'),
-  it('table', 'pijamada', 'Fuerte de sábanas', 'Mantas, linterna y cuentos', prem('pijamada'), 'pijamada', { fresh: true }),
   it('fondo', 'pijamada', 'Noche de pijamada', 'Zzz que flotan entre estrellas', prem('pijamada'), 'pijamada', { fresh: true }),
 
   // ---------- Reacciones ----------
@@ -350,13 +339,13 @@ export interface Bundle {
 /** Paquetes que se compran con dinero real (solo cosméticos: las pelusas no se venden, se ganan jugando). */
 export const BUNDLES: Bundle[] = [
   { id: 'peste-total', name: 'Pack Peste Total', desc: 'Peste radiactiva + avatar Zorrillo + 6 reacciones', usd: 2.99, emoji: '🦨' },
-  { id: 'neon', name: 'Pack Arcade Neón', desc: 'Mesa neón + marco neón', usd: 2.99, emoji: '🕹️' },
+  { id: 'neon', name: 'Pack Arcade Neón', desc: 'Marco neón', usd: 2.99, emoji: '🕹️' },
   { id: 'fiesta', name: 'Pack Fiesta', desc: 'Dorso arcoíris + Flamenco + Pulpo', usd: 1.99, emoji: '🎉' },
   { id: 'dorado', name: 'Dorso de Oro', desc: 'El dorso más brillante de la lavandería', usd: 1.49, emoji: '✨' },
   {
     id: 'pijamada',
     name: 'Pack Pijamada',
-    desc: '18 cosméticos: 8 avatares, 3 dorsos, 3 marcos, 2 Pestes, una mesa y un fondo de perfil animado',
+    desc: '17 cosméticos: 8 avatares, 3 dorsos, 3 marcos, 2 Pestes y un fondo de perfil animado',
     usd: 4.99,
     emoji: '🌙',
   },
@@ -373,8 +362,6 @@ export function hasArt(i: Item): boolean {
       return i.key === 'none' || FRAMES.has(i.key);
     case 'peste':
       return i.key === 'clasica' || PESTES.has(i.key);
-    case 'table':
-      return MESAS.has(i.key);
     default:
       return true;
   }
@@ -400,20 +387,19 @@ export function bundleReady(bundle: string) {
   return items.length > 0 && items.every(hasArt);
 }
 
-/** Estilos al azar para un bot: dorso, marco, Peste, fondo y mesa entre todo lo que tiene dibujo. */
+/** Estilos al azar para un bot: dorso, marco, Peste y fondo entre todo lo que tiene dibujo. */
 export function randomBotCosmetics() {
   const pick = (c: Category) => {
     const xs = itemsOf(c);
     return xs[Math.floor(Math.random() * xs.length)]?.key;
   };
-  return { back: pick('back') ?? 'cesto', frame: pick('frame') ?? 'none', peste: pick('peste') ?? 'clasica', fondo: pick('fondo') ?? 'crema', table: pick('table') ?? 'lavanderia' };
+  return { back: pick('back') ?? 'cesto', frame: pick('frame') ?? 'none', peste: pick('peste') ?? 'clasica', fondo: pick('fondo') ?? 'crema' };
 }
 
 export const DEFAULT_EQUIPPED = {
   avatar: 'avatar:a0',
   back: 'back:cesto',
   frame: 'frame:none',
-  table: 'table:lavanderia',
   peste: 'peste:clasica',
   fondo: 'fondo:crema',
 };

@@ -1224,4 +1224,13 @@ export const FR: Record<string, string> = {
   "Puedes robar en {n}": "Tu peux voler dans {n}",
   "Espera a que termine la cuenta para robar": "Attends la fin du compte à rebours pour voler",
   "Cada turno empieza con una cuenta de **3 segundos**: hasta que termina no se puede robar. En los últimos **5 segundos** de tu turno el celular pita y vibra para que te apures": "Chaque tour commence par un compte à rebours de **3 secondes** : on ne peut pas voler avant la fin. Dans les **5 dernières secondes** de ton tour, ton téléphone bipe et vibre pour te presser",
+  "Fondo de la sala": "Fond de la salle",
+  "Todos ven el mismo, de día o de noche según su tema": "Tout le monde voit le même, en version jour ou nuit selon son thème",
+  "Al azar": "Au hasard",
+  "Azotea": "Toit-terrasse",
+  "Campamento": "Camping",
+  "Cabaña en la nieve": "Chalet sous la neige",
+  "Marco neón": "Cadre néon",
+  "17 cosméticos: 8 avatares, 3 dorsos, 3 marcos, 2 Pestes y un fondo de perfil animado": "17 cosmétiques : 8 avatars, 3 dos de carte, 3 cadres, 2 Pestes et un fond de profil animé",
+  "Avatares, marcos, dorsos, fondos de perfil y estilos de La Peste. Todo se gana jugando": "Avatars, cadres, dos de cartes, fonds de profil et styles de La Peste. Tout se gagne en jouant",
 };

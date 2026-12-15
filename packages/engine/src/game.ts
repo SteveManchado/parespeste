@@ -25,8 +25,6 @@ export interface Cosmetics {
   peste: string;
   /** fondo de la tarjeta de perfil (opcional: los clientes viejos no lo mandan) */
   fondo?: string;
-  /** mesa elegida (se ve en la ficha de perfil; opcional por los clientes viejos) */
-  table?: string;
 }
 
 export interface Settings {
@@ -44,8 +42,13 @@ export interface Settings {
   spectate?: boolean;
   /** Radio (presiona y habla): mensajes de voz cortos entre los jugadores. */
   radio?: boolean;
+  /** Fondo de la sala: el mismo para todos (cada uno lo ve en su versión de día o de noche).
+   *  «azar» = cada ronda uno distinto, elegido igual en todos los dispositivos. */
+  scene?: string;
 }
 
+/** Fondo de sala al azar (cambia en cada ronda). */
+export const SCENE_RANDOM = 'azar';
 export const DEFAULT_SETTINGS: Settings = {
   maxPlayers: 6,
   turnSeconds: 30,
@@ -56,6 +59,7 @@ export const DEFAULT_SETTINGS: Settings = {
   randomSeats: false,
   spectate: true,
   radio: true,
+  scene: SCENE_RANDOM,
 };
 
 export const TURN_OPTIONS = [15, 20, 30, 45, 60];
@@ -506,6 +510,8 @@ export class Game {
     if (patch.pauseSeconds !== undefined && PAUSE_OPTIONS.includes(patch.pauseSeconds)) st.pauseSeconds = patch.pauseSeconds;
     if (patch.randomSeats !== undefined) st.randomSeats = !!patch.randomSeats;
     if (patch.radio !== undefined) st.radio = !!patch.radio;
+    // la lista de fondos vive en la web (depende de qué dibujos hay): aquí solo se valida la forma
+    if (typeof patch.scene === 'string' && /^[a-z0-9-]{1,24}$/.test(patch.scene)) st.scene = patch.scene;
     if (patch.spectate !== undefined) {
       st.spectate = !!patch.spectate;
       // sin espectadores, los que solo miraban pasan a esperar su lugar como cualquiera

@@ -22,7 +22,7 @@
   --font-title: var(--font-fredoka), 'Fredoka', system-ui, sans-serif;
   --font-body: var(--font-nunito), 'Nunito', system-ui, sans-serif;
 
-  /* tema de mesa (se sobreescribe con data-table) */
+  /* colores de la mesa de juego */
   --table-bg: radial-gradient(circle at 50% 30%, #fff3df 0%, #f6e2c4 70%, #efd5b1 100%);
   --table-felt: #f3e0c3;
   --table-ink: var(--ink);
@@ -770,31 +770,6 @@ select:focus {
   display: flex;
   flex-direction: column;
 }
-.table[data-table='noche'] {
-  --table-bg: radial-gradient(circle at 50% 20%, #4a3f7a 0%, #2a2350 60%, #1c1838 100%);
-  --table-felt: #3a3168;
-  --table-ink: #f4efff;
-  --table-accent: #ffd36e;
-}
-.table[data-table='cabana'] {
-  --table-bg: repeating-linear-gradient(90deg, #b98a5e 0 46px, #a97b50 46px 48px), #b98a5e;
-  --table-felt: #d8b48a;
-  --table-ink: #3a2616;
-  --table-accent: #e2604f;
-}
-.table[data-table='neon'] {
-  --table-bg: linear-gradient(rgba(56, 242, 196, 0.07) 1px, transparent 1px) 0 0 / 28px 28px,
-    linear-gradient(90deg, rgba(56, 242, 196, 0.07) 1px, transparent 1px) 0 0 / 28px 28px, #141126;
-  --table-felt: #1f1a3a;
-  --table-ink: #e9fffa;
-  --table-accent: #38f2c4;
-}
-.table[data-table='nieve'] {
-  --table-bg: radial-gradient(#fff 1.5px, transparent 2px) 0 0 / 26px 26px, linear-gradient(#dff1ff, #f4fbff);
-  --table-felt: #e8f5ff;
-  --table-ink: #2b3a55;
-  --table-accent: #5aa9e6;
-}
 .table-top {
   display: flex;
   align-items: center;
@@ -860,11 +835,6 @@ select:focus {
   border: 2px solid rgba(0, 0, 0, 0.06);
   color: var(--ink);
   transition: transform 0.2s, box-shadow 0.2s;
-}
-.table[data-table='noche'] .seat,
-.table[data-table='neon'] .seat {
-  background: rgba(255, 255, 255, 0.1);
-  color: var(--table-ink);
 }
 .seat .name {
   font-weight: 800;
@@ -2804,11 +2774,14 @@ a,
   overflow: visible;
 }
 
-/* ---------- Mesas ilustradas (public/art/mesas) ---------- */
+/* ---------- Fondo de la sala (public/art/fondos-sala) ----------
+   El mismo escenario para todos; cada uno lo ve de día o de noche según su tema.
+   RoomClient pone las variables --scene-* (ver lib/scenes.ts). */
 .table {
   position: relative;
   isolation: isolate;
-  --table-img: url('/art/mesas/lavanderia.webp');
+  --table-felt: rgba(255, 248, 236, 0.55);
+  --table-img: var(--scene-day, url('/art/fondos-sala/lavanderia-dia.webp'));
 }
 .table::before {
   content: '';
@@ -2820,95 +2793,27 @@ a,
 }
 @media (max-width: 900px) {
   .table {
-    --table-img: url('/art/mesas/lavanderia-sm.webp');
-  }
-  .table[data-table='noche'] {
-    --table-img: url('/art/mesas/noche-sm.webp');
-  }
-  .table[data-table='cabana'] {
-    --table-img: url('/art/mesas/cabana-sm.webp');
-  }
-  .table[data-table='nieve'] {
-    --table-img: url('/art/mesas/nieve-sm.webp');
-  }
-  .table[data-table='neon'] {
-    --table-img: url('/art/mesas/neon-sm.webp');
-  }
-  .table[data-table='slime'] {
-    --table-img: url('/art/mesas/slime-sm.webp');
+    --table-img: var(--scene-day-sm, url('/art/fondos-sala/lavanderia-dia-sm.webp'));
   }
 }
-@media (min-width: 901px) {
-  .table[data-table='noche'] {
-    --table-img: url('/art/mesas/noche.webp');
-  }
-  .table[data-table='cabana'] {
-    --table-img: url('/art/mesas/cabana.webp');
-  }
-  .table[data-table='nieve'] {
-    --table-img: url('/art/mesas/nieve.webp');
-  }
-  .table[data-table='neon'] {
-    --table-img: url('/art/mesas/neon.webp');
-  }
-  .table[data-table='slime'] {
-    --table-img: url('/art/mesas/slime.webp');
+[data-theme='night'] .table {
+  --table-felt: rgba(37, 31, 56, 0.6);
+  --table-img: var(--scene-night, var(--scene-day, url('/art/fondos-sala/lavanderia-dia.webp')));
+}
+@media (max-width: 900px) {
+  [data-theme='night'] .table {
+    --table-img: var(--scene-night-sm, var(--scene-day-sm, url('/art/fondos-sala/lavanderia-dia-sm.webp')));
   }
 }
-/* colores de cada mesa, a juego con su ilustración */
-.table[data-table='noche'] {
-  --table-felt: rgba(236, 226, 250, 0.55);
-  --table-ink: #3b2f4a;
-  --table-accent: #8c77e0;
+/* fondo sin dibujo de noche todavía: se oscurece el de día */
+[data-theme='night'] .table[data-scene-dim]::before,
+[data-theme='night'] .table:not([style])::before {
+  filter: brightness(0.32) saturate(0.9) hue-rotate(-10deg);
 }
-.table[data-table='cabana'] {
-  --table-felt: rgba(250, 226, 214, 0.55);
-  --table-ink: #3a2616;
-  --table-accent: #e2604f;
-}
-.table[data-table='nieve'] {
-  --table-felt: rgba(240, 249, 255, 0.55);
-}
-.table[data-table='neon'] {
-  --table-felt: rgba(24, 20, 52, 0.6);
-}
-.table[data-table='slime'] {
-  --table-bg: radial-gradient(circle at 50% 40%, #f2c95c 0%, #e0a93a 70%, #c98a1a 100%);
-  --table-felt: rgba(255, 240, 200, 0.5);
-  --table-ink: #3b2f4a;
-  --table-accent: #c98a1a;
-}
-.table:not([data-table]),
-.table[data-table='lavanderia'] {
-  --table-felt: rgba(255, 248, 236, 0.55);
-}
-/* el paño central deja ver la mesa */
+/* el paño central deja ver el fondo */
 .table .center-zone {
   backdrop-filter: blur(3px);
   -webkit-backdrop-filter: blur(3px);
-}
-/* en modo noche, la lavandería clara se oscurece */
-[data-theme='night'] .table:not([data-table]),
-[data-theme='night'] .table[data-table='lavanderia'] {
-  --table-felt: rgba(37, 31, 56, 0.6);
-}
-[data-theme='night'] .table:not([data-table])::before,
-[data-theme='night'] .table[data-table='lavanderia']::before {
-  filter: brightness(0.32) saturate(0.9) hue-rotate(-10deg);
-}
-
-.table[data-table='noche'] .seat {
-  background: rgba(255, 255, 255, 0.82);
-}
-
-/* vista previa de mesa en la tienda */
-.table.table-preview {
-  min-height: 80px !important;
-  overflow: hidden;
-}
-.table.table-preview::before {
-  position: absolute;
-  --table-img: inherit;
 }
 
 /* ---------- Avatares, marcos y reacciones ilustrados ---------- */
@@ -3090,9 +2995,7 @@ a,
 }
 
 /* asientos: panel casi opaco del tema, así se leen sobre cualquier mesa */
-.seat,
-.table[data-table='noche'] .seat,
-.table[data-table='neon'] .seat {
+.seat {
   background: color-mix(in srgb, var(--surface) 88%, transparent);
   color: var(--ink);
   border-color: color-mix(in srgb, var(--ink) 10%, transparent);
@@ -6747,23 +6650,6 @@ body:has(.react-pop) .chat-pops {
 }
 
 /* ================= Lanzamiento: Pack Pijamada ================= */
-/* mesa «Fuerte de sábanas» (dibujo en public/art/mesas/pijamada*.webp, prompt en art-src/PROMPTS-tienda.md) */
-.table[data-table='pijamada'] {
-  --table-bg: radial-gradient(circle at 50% 35%, #ffe6c2 0%, #f3c99a 65%, #d9a676 100%);
-  --table-felt: rgba(255, 244, 228, 0.55);
-  --table-ink: #3b2f4a;
-  --table-accent: #c4473a;
-}
-@media (max-width: 900px) {
-  .table[data-table='pijamada'] {
-    --table-img: url('/art/mesas/pijamada-sm.webp');
-  }
-}
-@media (min-width: 901px) {
-  .table[data-table='pijamada'] {
-    --table-img: url('/art/mesas/pijamada.webp');
-  }
-}
 
 /* fondo de perfil «Noche de pijamada»: cielo de franela, estrellas que titilan y zzz que suben */
 .fondo-pijamada,
@@ -7206,8 +7092,7 @@ body:has(.react-pop) .chat-pops {
 
 /* Tu asiento resaltado: de noche, el amarillo va sobre un fondo sólido oscuro (si no, sobre
    mesas de dibujo claro quedaba amarillo claro con la letra clara encima). */
-[data-theme='night'] .seat.me,
-[data-theme='night'] .table[data-table] .seat.me {
+[data-theme='night'] .seat.me {
   background: linear-gradient(rgba(255, 211, 110, 0.22), rgba(255, 211, 110, 0.22)), var(--surface);
 }
 
@@ -11419,4 +11304,102 @@ body:has(.table.stage) .toasts {
   .table:has(.timer.hurry)::after {
     animation: none;
   }
+}
+
+/* ---------- FONDO DE LA SALA: selector en los ajustes ---------- */
+.scene-row {
+  flex-wrap: wrap;
+}
+.scene-pick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.scene-opt {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 3px;
+  border: 2px solid transparent;
+  border-radius: 12px;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+.scene-opt small {
+  font-size: 0.72rem;
+  font-weight: 800;
+  max-width: 76px;
+  text-align: center;
+  line-height: 1.1;
+}
+.scene-opt.on {
+  border-color: var(--mint-d);
+  background: var(--tint-mint);
+}
+.scene-opt:disabled {
+  cursor: default;
+}
+.scene-opt:disabled:not(.on) {
+  opacity: 0.55;
+}
+.scene-thumb {
+  display: grid;
+  place-items: center;
+  width: 72px;
+  aspect-ratio: 16 / 10;
+  border-radius: 9px;
+  background: var(--scene-day-sm) center / cover no-repeat;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 14%, transparent);
+}
+[data-theme='night'] .scene-thumb {
+  background-image: var(--scene-night-sm);
+}
+[data-theme='night'] .scene-thumb[data-scene-dim] {
+  filter: brightness(0.45) saturate(0.9);
+}
+.scene-thumb.random {
+  background: repeating-linear-gradient(135deg, var(--tint-lav) 0 10px, var(--tint-butter) 10px 20px);
+  font-size: 1.5rem;
+}
+
+/* ---------- ESCENARIO (perfil, armario, probador): sin mesa, un foco y una alfombra ---------- */
+.stage {
+  background:
+    radial-gradient(ellipse 60% 85% at 50% -10%, color-mix(in srgb, #fff 55%, transparent), transparent 70%),
+    radial-gradient(ellipse 46% 22% at 50% 88%, color-mix(in srgb, var(--lav) 30%, transparent), transparent 75%),
+    linear-gradient(180deg, var(--tint-lav), var(--surface-2));
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--ink) 8%, transparent);
+}
+.stage::after {
+  /* la alfombra donde se paran el ícono y las cartas */
+  content: '';
+  position: absolute;
+  left: 12%;
+  right: 12%;
+  bottom: 10px;
+  height: 26%;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--ink) 9%, transparent);
+  filter: blur(6px);
+  pointer-events: none;
+}
+.stage > * {
+  position: relative;
+  z-index: 1;
+}
+[data-theme='night'] .stage {
+  background:
+    radial-gradient(ellipse 60% 85% at 50% -10%, color-mix(in srgb, #b9a3ff 28%, transparent), transparent 70%),
+    linear-gradient(180deg, color-mix(in srgb, var(--surface) 70%, #2a2350), var(--surface-2));
+}
+[data-theme='night'] .stage::after {
+  background: rgba(0, 0, 0, 0.35);
+}
+/* en la ficha de perfil se ve el fondo de su tarjeta: el escenario es solo el foco y la alfombra */
+.pf-stage,
+[data-theme='night'] .pf-stage {
+  background: radial-gradient(ellipse 60% 85% at 50% -10%, rgba(255, 255, 255, 0.35), transparent 70%);
+  box-shadow: none;
 }

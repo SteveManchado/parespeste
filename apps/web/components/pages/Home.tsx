@@ -298,7 +298,7 @@ export function Home() {
           <div className="panel shop-tease">
             <div className="st-text">
               <h2>{t('Hazlo tuyo')}</h2>
-              <p className="muted">{t('Avatares, marcos, dorsos, mesas y estilos de La Peste. Todo se gana jugando')}</p>
+              <p className="muted">{t('Avatares, marcos, dorsos, fondos de perfil y estilos de La Peste. Todo se gana jugando')}</p>
               <Link className="btn" href="/tienda">
                 {ico(t('🛍️ Ir a la tienda'))}
               </Link>

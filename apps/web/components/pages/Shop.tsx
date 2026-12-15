@@ -35,12 +35,10 @@ import { Wardrobe } from '@/components/Wardrobe';
 
 import { Icon, ico } from '@/lib/icons';
 import { AVATAR_ART } from '@/lib/art';
-const CATS: Category[] = ['avatar', 'back', 'frame', 'peste', 'fondo', 'table', 'emotes'];
+const CATS: Category[] = ['avatar', 'back', 'frame', 'peste', 'fondo', 'emotes'];
 type Own = 'all' | 'mine' | 'afford' | 'locked';
 type Sort = 'set' | 'cheap' | 'pricey' | 'name' | 'new';
 type Slot = keyof typeof DEFAULT_EQUIPPED;
-// Todas las mesas del catálogo tienen dibujo en /art/mesas (así una mesa nueva sale sola en el probador).
-const TABLES = new Set(ITEMS.filter((i) => i.category === 'table').map((i) => i.key));
 
 /** Valor para ordenar por precio: gratis < pelusas < nivel < premium. */
 function cost(i: Item) {
@@ -69,8 +67,6 @@ function Preview({ item, size = 'md', me = '🐱' }: { item: Item; size?: 'sm' |
       return <CardBack back={item.key} style={{ ['--card-w' as string]: cardW }} />;
     case 'frame':
       return <Avatar emoji={me} frame={item.key} size={big ? 86 : sm ? 40 : 58} />;
-    case 'table':
-      return <span className="table-swatch" style={{ backgroundImage: `url(/art/mesas/${item.key}-sm.webp)` }} />;
     case 'peste':
       return <CardFace kind={PESTE_ID} skin={item.key} style={{ ['--card-w' as string]: cardW }} />;
     case 'fondo':
@@ -210,7 +206,6 @@ export function Tienda() {
     back: tryOn('back').key,
     peste: tryOn('peste').key,
     fondo: tryOn('fondo').key,
-    table: TABLES.has(tryOn('table').key) ? tryOn('table').key : 'lavanderia',
   };
 
   const buy = (item: Item) => {
@@ -509,7 +504,7 @@ export function Tienda() {
                 </button>
               )}
             </div>
-            <div className="stage" style={{ backgroundImage: `url(/art/mesas/${look.table}-sm.webp)` }}>
+            <div className="stage">
               {sel?.category === 'emotes' ? (
                 <Preview item={sel} size="lg" me={look.avatar} />
               ) : sel?.category === 'fondo' ? (

@@ -25,16 +25,15 @@ interface Props {
   /** tu ícono lo tiene otra persona: eliges otro solo para esta sala, sin tocar tu perfil */
   roomOnly?: boolean;
   cancelLabel?: string;
-  /** también deja cambiar marco, dorso, Peste y mesa (dentro de la sala) */
+  /** también deja cambiar marco, dorso y Peste (dentro de la sala) */
   withLook?: boolean;
 }
 
-type LookCat = Extract<Category, 'frame' | 'back' | 'peste' | 'table'>;
+type LookCat = Extract<Category, 'frame' | 'back' | 'peste'>;
 const LOOK_CATS: { cat: LookCat; label: string }[] = [
   { cat: 'frame', label: 'Marco' },
   { cat: 'back', label: 'Dorso' },
   { cat: 'peste', label: 'La Peste' },
-  { cat: 'table', label: 'Mesa' },
 ];
 
 /** Elegir nombre e ícono (único en la sala) antes de entrar. */
@@ -55,7 +54,6 @@ export function JoinModal({ code, taken, info, error, busy, mine, onJoin, onCanc
     frame: profile?.equipped.frame ?? 'frame:none',
     back: profile?.equipped.back ?? 'back:cesto',
     peste: profile?.equipped.peste ?? 'peste:clasica',
-    table: profile?.equipped.table ?? 'table:lavanderia',
   }));
   const lookOwned = useMemo(
     () => Object.fromEntries(LOOK_CATS.map(({ cat }) => [cat, profile ? itemsOf(cat).filter((i) => owns(profile, i)) : []])) as Record<LookCat, Item[]>,
@@ -178,10 +176,8 @@ export function JoinModal({ code, taken, info, error, busy, mine, onJoin, onCanc
                       <Avatar emoji={pick} frame={i.key} size={28} />
                     ) : cat === 'back' ? (
                       <CardBack back={i.key} style={{ ['--card-w' as string]: '26px' }} />
-                    ) : cat === 'peste' ? (
-                      <Sock kind={PESTE_ID} skin={i.key} size={30} />
                     ) : (
-                      <span className="look-table" style={{ backgroundImage: `url(/art/mesas/${i.key}-sm.webp)` }} />
+                      <Sock kind={PESTE_ID} skin={i.key} size={30} />
                     )}
                   </button>
                 ))}

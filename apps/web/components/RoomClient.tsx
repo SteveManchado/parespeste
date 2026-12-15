@@ -7,6 +7,7 @@ import {
   DICE_MS,
   PAIR_OPTIONS,
   PAUSE_OPTIONS,
+  SCENE_RANDOM,
   MAX_PAUSES,
   dealPlan,
   LAYOUTS,
@@ -35,6 +36,7 @@ import { useAuth } from '@/lib/auth';
 import { backKey, backStyle } from '@/lib/art';
 import { setSettings, useSettings } from '@/lib/settings';
 import { buzz, sfx } from '@/lib/sound';
+import { DEFAULT_SCENE, availableScenes, resolveScene, sceneProps } from '@/lib/scenes';
 import { hush, say } from '@/lib/voice';
 import { hushRadio, radioSupported, setRadioFilter, useOnAir, useRadioRecorder } from '@/lib/radio';
 import { Rich, trServer, useT, type T } from '@/lib/i18n';
@@ -396,7 +398,7 @@ export function RoomClient({ code }: { code: string }) {
 
   if (!view && room.kicked) {
     return (
-      <div className="table" data-table={equippedKey(profile, 'table')}>
+      <div className="table" {...sceneProps(DEFAULT_SCENE)}>
         <div className="panel modal center" style={{ margin: 'auto', maxWidth: 420 }}>
           <div style={{ fontSize: '2.6rem' }}><Icon name="leave" /></div>
           <h2>{t('El anfitrión te sacó de la sala')}</h2>
@@ -413,7 +415,7 @@ export function RoomClient({ code }: { code: string }) {
 
   if (!view && room.replaced) {
     return (
-      <div className="table" data-table={equippedKey(profile, 'table')}>
+      <div className="table" {...sceneProps(DEFAULT_SCENE)}>
         <div className="panel modal center" style={{ margin: 'auto', maxWidth: 420 }}>
           <div style={{ fontSize: '2.6rem' }}><Icon name="rotate" /></div>
           <h2>{t('Entraste desde otro dispositivo')}</h2>
@@ -443,7 +445,7 @@ export function RoomClient({ code }: { code: string }) {
           ? t('{n}/{max} jugadores · entre rondas', { n: pk.players, max: pk.max })
           : t('Partida en curso: entrarás mirando y juegas la siguiente ronda');
     return (
-      <div className="table" data-table={equippedKey(profile, 'table')}>
+      <div className="table" {...sceneProps(DEFAULT_SCENE)}>
         <JoinModal
           code={code}
           taken={pk.taken}
@@ -463,7 +465,7 @@ export function RoomClient({ code }: { code: string }) {
 
   if (!view) {
     return (
-      <div className="table" data-table={equippedKey(profile, 'table')}>
+      <div className="table" {...sceneProps(DEFAULT_SCENE)}>
         <div style={{ margin: 'auto', textAlign: 'center' }}>
           <span className="loader-sock" aria-hidden />
           <h2>{t('Entrando a la lavandería {code}…', { code })}</h2>
@@ -498,7 +500,10 @@ export function RoomClient({ code }: { code: string }) {
   return (
     <RoomPrefsCtx.Provider value={prefs}>
     <ServerNowCtx.Provider value={room.serverNow}>
-    <div className={`table stage ${inGame ? '' : 'lobby'} ${social ? 'social-open' : ''}`} data-table={equippedKey(profile, 'table')}>
+    <div
+      className={`table stage ${inGame ? '' : 'lobby'} ${social ? 'social-open' : ''}`}
+      {...sceneProps(resolveScene(view.settings.scene, view.code, view.round))}
+    >
       <div className="toasts" aria-live="polite">
         {toasts.map((t) => (
           <div key={t.id} className={`toast ${t.kind ?? ''}`}>
@@ -869,6 +874,13 @@ function LobbyView({
               </label>
               <Seg options={PAUSE_OPTIONS} value={s.pauseSeconds ?? 0} disabled={!isHost} format={fmtPause} onChange={(v) => send({ t: 'settings', patch: { pauseSeconds: v } })} />
             </div>
+            <div className="setting-row scene-row">
+              <label>
+                {t('Fondo de la sala')}
+                <small>{t('Todos ven el mismo, de día o de noche según su tema')}</small>
+              </label>
+              <ScenePicker value={s.scene ?? SCENE_RANDOM} disabled={!isHost} onChange={(v) => send({ t: 'settings', patch: { scene: v } })} />
+            </div>
             <div className="setting-row">
               <label>
                 {t('Sala pública')}
@@ -1161,6 +1173,39 @@ function useStealWait(view: PublicView) {
   return left;
 }
 
+/** Elegir el fondo de la sala: «Al azar» o uno de los que ya tienen dibujo. */
+function ScenePicker({ value, disabled, onChange }: { value: string; disabled: boolean; onChange: (v: string) => void }) {
+  const t = useT();
+  const opts = [{ key: SCENE_RANDOM, name: 'Al azar' }, ...availableScenes()];
+  return (
+    <div className="scene-pick" role="radiogroup" aria-label={t('Fondo de la sala')}>
+      {opts.map((o) => {
+        const random = o.key === SCENE_RANDOM;
+        return (
+          <button
+            key={o.key}
+            type="button"
+            role="radio"
+            aria-checked={value === o.key}
+            className={`scene-opt ${value === o.key ? 'on' : ''}`}
+            disabled={disabled}
+            onClick={() => onChange(o.key)}
+          >
+            {random ? (
+              <span className="scene-thumb random" aria-hidden>
+                <Icon name="dice" />
+              </span>
+            ) : (
+              <span className="scene-thumb" {...sceneProps(o.key)} aria-hidden />
+            )}
+            <small>{t(o.name)}</small>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 /** El «3, 2, 1» sobre los calcetines del robado. */
 function StealCountdown({ left, mine }: { left: number; mine: boolean }) {
   const t = useT();
@@ -1212,7 +1257,6 @@ function useShowProfile(view: PublicView) {
       back: p.cosmetics.back,
       peste: p.cosmetics.peste,
       fondo: p.cosmetics.fondo,
-      mesa: p.cosmetics.table,
       account: p.account,
       bot: p.bot,
       you: mine,

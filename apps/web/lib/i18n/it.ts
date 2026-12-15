@@ -1224,4 +1224,13 @@ export const IT: Record<string, string> = {
   "Puedes robar en {n}": "Puoi rubare tra {n}",
   "Espera a que termine la cuenta para robar": "Aspetta che finisca il conto alla rovescia per rubare",
   "Cada turno empieza con una cuenta de **3 segundos**: hasta que termina no se puede robar. En los últimos **5 segundos** de tu turno el celular pita y vibra para que te apures": "Ogni turno inizia con un conto alla rovescia di **3 secondi**: finché non finisce non si può rubare. Negli ultimi **5 secondi** del tuo turno il telefono suona e vibra per farti sbrigare",
+  "Fondo de la sala": "Sfondo della stanza",
+  "Todos ven el mismo, de día o de noche según su tema": "Tutti vedono lo stesso, di giorno o di notte secondo il proprio tema",
+  "Al azar": "A caso",
+  "Azotea": "Terrazza",
+  "Campamento": "Campeggio",
+  "Cabaña en la nieve": "Baita nella neve",
+  "Marco neón": "Cornice neon",
+  "17 cosméticos: 8 avatares, 3 dorsos, 3 marcos, 2 Pestes y un fondo de perfil animado": "17 cosmetici: 8 avatar, 3 dorsi, 3 cornici, 2 Peste e uno sfondo profilo animato",
+  "Avatares, marcos, dorsos, fondos de perfil y estilos de La Peste. Todo se gana jugando": "Avatar, cornici, dorsi, sfondi profilo e stili de La Peste. Tutto si vince giocando",
 };

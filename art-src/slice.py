@@ -159,8 +159,12 @@ def listed(folder):
     d = os.path.join(ART, folder)
     return sorted(f[:-5] for f in os.listdir(d) if f.endswith('.webp') and not f.endswith('-sm.webp')) if os.path.isdir(d) else []
 lines = ['// Generado por art-src/slice.py: no editar a mano.', '// Arte disponible en public/art (la tienda esconde lo que aún no tiene dibujo).', '']
-for var, folder in (('AVATARS', 'avatars'), ('BACKS', 'backs'), ('FRAMES', 'frames'), ('PESTES', 'peste'), ('MESAS', 'mesas')):
+for var, folder in (('AVATARS', 'avatars'), ('BACKS', 'backs'), ('FRAMES', 'frames'), ('PESTES', 'peste')):
     names = ', '.join(repr(n) for n in listed(folder))
     lines.append(f'export const {var} = new Set<string>([{names}]);')
+# los fondos de sala los lista art-src/fondos.py: se conservan
+import re as _re
+_old = open('apps/web/lib/artManifest.ts', encoding='utf8').read() if os.path.exists('apps/web/lib/artManifest.ts') else ''
+lines += _re.findall(r'export const SCENES_(?:DAY|NIGHT) = .*', _old)
 open('apps/web/lib/artManifest.ts', 'w', encoding='utf8', newline='\n').write('\n'.join(lines) + '\n')
 print('manifest ok')

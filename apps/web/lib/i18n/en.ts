@@ -1224,4 +1224,13 @@ export const EN: Record<string, string> = {
   "Puedes robar en {n}": "You can steal in {n}",
   "Espera a que termine la cuenta para robar": "Wait for the countdown to finish before stealing",
   "Cada turno empieza con una cuenta de **3 segundos**: hasta que termina no se puede robar. En los últimos **5 segundos** de tu turno el celular pita y vibra para que te apures": "Each turn starts with a **3-second** countdown: you can't steal until it ends. In the last **5 seconds** of your turn your phone beeps and vibrates to hurry you up",
+  "Fondo de la sala": "Room background",
+  "Todos ven el mismo, de día o de noche según su tema": "Everyone sees the same one, in day or night version to match their theme",
+  "Al azar": "Random",
+  "Azotea": "Rooftop",
+  "Campamento": "Campsite",
+  "Cabaña en la nieve": "Snowy cabin",
+  "Marco neón": "Neon frame",
+  "17 cosméticos: 8 avatares, 3 dorsos, 3 marcos, 2 Pestes y un fondo de perfil animado": "17 cosmetics: 8 avatars, 3 card backs, 3 frames, 2 Pestes and an animated profile background",
+  "Avatares, marcos, dorsos, fondos de perfil y estilos de La Peste. Todo se gana jugando": "Avatars, frames, card backs, profile backgrounds and Pest styles. All earned by playing",
 };

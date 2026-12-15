@@ -5,7 +5,6 @@ import { PESTE_ID } from '@pp/engine';
 import { Avatar, CardBack, CardFace, Emote } from '@/components/bits';
 import { Sock } from '@/components/Sock';
 import { DEFAULT_EQUIPPED, getItem, itemsOf, type Category, type Item } from '@/lib/cosmetics';
-import { MESAS } from '@/lib/artManifest';
 import { MAX_FAV_EMOTES, equip, favEmotes, myEmotes, owns, toggleFavEmote, useProfile } from '@/lib/profile';
 import { sfx } from '@/lib/sound';
 import { useT } from '@/lib/i18n';
@@ -18,7 +17,6 @@ const SLOTS: { cat: Slot; label: string }[] = [
   { cat: 'frame', label: 'Marco' },
   { cat: 'back', label: 'Dorso' },
   { cat: 'peste', label: 'La Peste' },
-  { cat: 'table', label: 'Mesa' },
   { cat: 'fondo', label: 'Fondo de perfil' },
 ];
 
@@ -40,7 +38,6 @@ export function Wardrobe({ onClose }: { onClose: () => void }) {
   const worn = (c: Slot): Item => getItem(profile?.equipped[c] ?? DEFAULT_EQUIPPED[c]) ?? getItem(DEFAULT_EQUIPPED[c])!;
   const avatar = worn('avatar').emoji ?? '🧦';
   const frame = worn('frame').key;
-  const table = MESAS.has(worn('table').key) ? worn('table').key : 'lavanderia';
   const mine = (c: Category) => itemsOf(c).filter((i) => (profile ? owns(profile, i) : i.price.type === 'free'));
 
   const put = (i: Item) => {
@@ -70,8 +67,6 @@ export function Wardrobe({ onClose }: { onClose: () => void }) {
         return <CardBack back={i.key} style={{ ['--card-w' as string]: '28px' }} />;
       case 'peste':
         return <Sock kind={PESTE_ID} skin={i.key} size={32} />;
-      case 'table':
-        return <span className="look-table" style={{ backgroundImage: `url(/art/mesas/${i.key}-sm.webp)` }} />;
       case 'fondo':
         return <span className={`fondo-swatch mini fondo-${i.key}`} />;
     }
@@ -86,7 +81,7 @@ export function Wardrobe({ onClose }: { onClose: () => void }) {
         <h2 className="wardrobe-title"><Icon name="tryon" /> {t('Armario')}</h2>
         <p className="muted wardrobe-sub">{t('Cámbiate con lo que ya tienes. Se guarda al instante')}</p>
 
-        <div className="stage wardrobe-stage" style={{ backgroundImage: `url(/art/mesas/${table}-sm.webp)` }}>
+        <div className="stage wardrobe-stage">
           <div className="stage-me">
             <Avatar emoji={avatar} frame={frame} size={72} />
             <span className="stage-name">{profile?.name ?? '…'}</span>
