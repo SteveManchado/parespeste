@@ -162,7 +162,7 @@ function AmigosInner() {
                       <FriendName f={p} />
                       <span className="grow" />
                       {p.state === 'friend' ? (
-                        <span className="tag mint">{t('✓ Amigos')}</span>
+                        <span className="tag mint">{ico(t('✓ Amigos'))}</span>
                       ) : p.state === 'outgoing' ? (
                         <span className="tag">{t('Solicitud enviada')}</span>
                       ) : p.state === 'incoming' ? (
