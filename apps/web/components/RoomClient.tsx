@@ -485,7 +485,7 @@ export function RoomClient({ code }: { code: string }) {
 
   return (
     <RoomPrefsCtx.Provider value={prefs}>
-    <div className="table" data-table={equippedKey(profile, 'table')}>
+    <div className={`table ${inGame ? 'stage' : ''}`} data-table={equippedKey(profile, 'table')}>
       <div className="toasts" aria-live="polite">
         {toasts.map((t) => (
           <div key={t.id} className={`toast ${t.kind ?? ''}`}>
@@ -1091,8 +1091,9 @@ function GameView({
             </div>
           )}
 
+          <div className="play-area">
           {view.phase === 'turn' && view.step === 'steal' && victim && (
-            <>
+            <div className="steal-layer">
               <div className="backs-slot">
               <BacksLayout
                 count={victim.count}
@@ -1119,31 +1120,40 @@ function GameView({
                     ? `${t('Así te ve {name}: {shape}', { name: robber?.name, shape: t(LAYOUT_INFO[victim.layout].label).toLowerCase() })}${victim.offer !== null ? ` ${t('Tienes uno ofrecido 🎣')}` : ''}`
                     : t('{name} los muestra así: {shape}', { name: victim.name, shape: t(LAYOUT_INFO[victim.layout].label).toLowerCase() }))}
               </p>
-            </>
+            </div>
           )}
 
-          <div className="piles" style={{ marginBottom: 22 }}>
+          <div className={`piles ${view.phase === 'turn' && view.step === 'steal' ? 'dim' : ''}`}>
+            {/* tendedero: los últimos pares guardados cuelgan de las pinzas */}
+            <div className="drawer clothesline" title={t('Últimos pares guardados')}>
+              <div className="line-pairs">
+                {view.lastPairs.length === 0 && <span className="muted empty">{t('Aún no hay pares')}</span>}
+                {view.lastPairs.map((k, i) => (
+                  <span key={i} className="hung">
+                    <Sock kind={k} size={22} />
+                    <Sock kind={k} size={22} />
+                  </span>
+                ))}
+              </div>
+              <span className="lbl">{t('Cajón de pares')}</span>
+            </div>
             <button
               type="button"
-              className={`washer ${mustDraw ? 'can-draw' : ''}`}
+              className={`washer ${mustDraw ? 'can-draw' : ''} ${view.pileCount === 0 ? 'empty' : ''}`}
               onClick={() => mustDraw && send({ t: 'draw' })}
               aria-label={t('Lavadora: sacar un calcetín')}
             >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                className="washer-art"
+                src={`/art/partida/${view.pileCount === 0 ? 'washer-open' : mustDraw ? 'washer-spin' : 'washer'}.webp`}
+                alt=""
+                draggable={false}
+              />
               <span className="n">{view.pileCount}</span>
-              <Art name="washer" className="washer-art" />
-              {view.pileCount === 0 && <span className="empty-puff"><Icon name="stink" /></span>}
               <span className="lbl">{t('Lavadora')}</span>
             </button>
-            <div className="drawer" title={t('Últimos pares guardados')}>
-              {view.lastPairs.length === 0 && <span className="muted" style={{ fontSize: '0.8rem' }}>{t('Aún no hay pares')}</span>}
-              {view.lastPairs.map((k, i) => (
-                <span key={i} style={{ display: 'inline-flex' }}>
-                  <Sock kind={k} size={20} />
-                  <Sock kind={k} size={20} />
-                </span>
-              ))}
-              <span className="lbl">{t('Cajón de pares')}</span>
-            </div>
+          </div>
           </div>
         </div>
 

@@ -7720,3 +7720,578 @@ body:has(.react-pop) .chat-pops {
   user-select: none;
   -webkit-user-drag: none;
 }
+
+/* =====================================================================
+   PLANTILLA DE LA PARTIDA (rediseño · fase 3)
+   La mesa ocupa exactamente la pantalla y se divide en contenedores fijos:
+     barra superior · asientos · centro (estado + lavadora/tendedero) · tu zona (pista, cesto, botones)
+   Cada contenedor tiene su alto según la forma de la pantalla; lo de dentro se adapta a él
+   (los calcetines se achican con Hand.fit), así nada empuja ni mueve a lo demás.
+   ===================================================================== */
+.table.stage {
+  --top-h: 58px;
+  --seats-h: clamp(92px, 15dvh, 150px);
+  --me-h: clamp(250px, 42dvh, 430px);
+  --hint-h: 2.9em;
+  --dock-h: 54px;
+  --pick-h: 40px;
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: var(--top-h) minmax(0, 1fr);
+}
+
+/* ---------- barra superior: cojín acolchado ---------- */
+.table.stage > .table-top {
+  grid-row: 1;
+  height: var(--top-h);
+  width: min(100% - 16px, 1500px);
+  margin: 4px auto 0;
+  padding: 0 6px;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  border-style: solid;
+  border-color: transparent;
+  border-width: 10px 34px;
+  border-image: url('/art/partida/barra.webp') 60 250 fill / 10px 34px / 0 stretch;
+  color: var(--ink);
+}
+.table.stage > .table-top::-webkit-scrollbar {
+  display: none;
+}
+.table.stage > .table-top .icon-btn,
+.table.stage > .table-top .btn.small {
+  flex: none;
+}
+
+/* ---------- cuerpo: tres franjas fijas ---------- */
+.table.stage > .table-body {
+  grid-row: 2;
+  display: block;
+  min-height: 0;
+  height: 100%;
+  padding: 4px 10px max(8px, env(safe-area-inset-bottom));
+}
+.table.stage .table-main {
+  height: 100%;
+  min-height: 0;
+  max-width: 1280px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: var(--seats-h) minmax(0, 1fr) var(--me-h);
+  grid-template-areas: 'seats' 'center' 'me';
+  gap: 6px;
+}
+
+/* ---------- asientos: una fila de placas de tela ---------- */
+.table.stage .seats {
+  grid-area: seats;
+  min-height: 0;
+  margin: 0;
+  padding: 18px 4px 0;
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 8px;
+  overflow-x: auto;
+  overflow-y: visible;
+  scrollbar-width: none;
+}
+.table.stage .seat {
+  flex: 0 1 132px;
+  min-width: 78px;
+  transform: none;
+  margin: 0;
+  padding: 6px 8px 5px;
+  gap: 2px;
+  background: none;
+  border-style: solid;
+  border-color: transparent;
+  border-width: 12px 12px;
+  border-radius: 0;
+  box-shadow: none;
+  border-image: url('/art/partida/plate.webp') 44 fill / 12px / 0 stretch;
+}
+.table.stage .seat.robber {
+  border-image-source: url('/art/partida/plate-turn.webp');
+  transform: translateY(-4px);
+}
+.table.stage .seat.out,
+.table.stage .seat:has(.tag.coral) {
+  border-image-source: url('/art/partida/plate-off.webp');
+}
+.table.stage .seat .avatar {
+  --size: clamp(30px, 6dvh, 46px);
+}
+.table.stage .seat .name {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.82rem;
+}
+.table.stage .seat .mini-fan {
+  display: none;
+}
+.table.stage .seat .count-long {
+  display: none;
+}
+.table.stage .seat .count-short {
+  display: inline;
+}
+.table.stage .seat .count {
+  font-size: 0.78rem;
+  white-space: nowrap;
+}
+
+/* ---------- centro: estado + zona de juego en capas ---------- */
+.table.stage .center-zone {
+  grid-area: center;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  /* !important: las reglas viejas de escritorio («robando») reparten el centro en dos columnas */
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) !important;
+  grid-template-rows: auto minmax(0, 1fr) !important;
+  justify-content: stretch !important;
+  justify-items: stretch !important;
+  align-items: stretch !important;
+  column-gap: 0 !important;
+  gap: 4px;
+  background: none;
+  border: 0;
+  box-shadow: none;
+}
+.table.stage .status-big {
+  min-height: 1.5em;
+  margin: 0;
+  font-size: clamp(0.95rem, 2.4dvh, 1.3rem);
+  line-height: 1.25;
+  text-align: center;
+}
+.table.stage .status-big .muted {
+  display: inline;
+  margin-left: 6px;
+}
+.table.stage .play-area {
+  position: relative;
+  min-height: 0;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+}
+.table.stage .piles {
+  min-height: 0;
+  height: 100%;
+  margin: 0 !important;
+  zoom: 1 !important; /* las reglas viejas la encogían según el alto: aquí manda el contenedor */
+  display: flex;
+  flex-direction: row !important;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(10px, 3vw, 40px);
+  transition: opacity 0.25s, filter 0.25s;
+}
+.table.stage .piles.dim {
+  opacity: 0.18;
+  filter: blur(1.5px);
+  pointer-events: none;
+}
+/* la lavadora: el dibujo cambia según el estado (quieta, girando, abierta y vacía) */
+.table.stage .washer {
+  position: relative;
+  flex: none;
+  height: min(100%, max(150px, 24dvh));
+  max-height: none;
+  aspect-ratio: 0.78;
+  width: auto;
+  min-width: 0;
+  zoom: 1;
+  padding: 0;
+  background: none;
+  border: 0;
+  box-shadow: none;
+  display: block;
+}
+.table.stage .washer .washer-art {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 4px 0 rgba(59, 47, 74, 0.15));
+}
+.table.stage .washer.can-draw .washer-art {
+  animation: washer-wobble 0.5s ease-in-out infinite alternate;
+}
+@keyframes washer-wobble {
+  from { transform: rotate(-1.5deg); }
+  to { transform: rotate(1.5deg); }
+}
+.table.stage .washer .n {
+  position: absolute;
+  top: 2%;
+  right: 4%;
+  min-width: 1.9em;
+  height: 1.9em;
+  padding: 0 0.4em;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  font-family: var(--font-title);
+  font-weight: 700;
+  color: var(--ink);
+  background: url('/art/partida/badge.webp') center / 100% 100% no-repeat;
+  color: #fff;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.25);
+}
+.table.stage .washer .lbl,
+.table.stage .clothesline .lbl {
+  position: absolute;
+  left: 50%;
+  bottom: -2px;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font-size: 0.72rem;
+  font-weight: 800;
+  opacity: 0.7;
+}
+/* el tendedero: los pares cuelgan de las pinzas */
+.table.stage .clothesline {
+  position: relative;
+  flex: 0 1 clamp(260px, 40vw, 620px);
+  min-width: 0;
+  max-width: none;
+  width: auto;
+  height: min(100%, max(120px, 20dvh));
+  padding: 0;
+  margin: 0;
+  background: url('/art/partida/tendedero.webp') center top / 100% auto no-repeat;
+  border: 0;
+  box-shadow: none;
+  border-radius: 0;
+  display: block;
+}
+.table.stage .clothesline .line-pairs {
+  position: absolute;
+  inset: 30% 9% 14px;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 3%;
+  overflow: hidden;
+}
+.table.stage .clothesline .hung .sock {
+  width: clamp(16px, 4.2dvh, 34px);
+  height: auto;
+  margin-top: -4px;
+}
+.table.stage .clothesline .hung {
+  display: inline-flex;
+  transform-origin: top center;
+  animation: hang-swing 2.6s ease-in-out infinite alternate;
+}
+.table.stage .clothesline .hung:nth-child(2n) {
+  animation-delay: -1.3s;
+}
+@keyframes hang-swing {
+  from { transform: rotate(-3deg); }
+  to { transform: rotate(3deg); }
+}
+.table.stage .clothesline .empty {
+  margin-top: 22%;
+  font-size: 0.78rem;
+}
+/* robando: el cesto de la víctima aparece encima, sin mover lo de abajo */
+.table.stage .steal-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  overflow: hidden;
+}
+.table.stage .steal-layer {
+  container-type: size;
+}
+.table.stage .steal-layer .backs-slot {
+  width: 100%;
+  min-height: 0;
+  flex: 1 1 0;
+  display: grid;
+  place-items: center;
+}
+/* el dibujo de los dorsos crece con el ancho: se limita para que su alto quepa en la capa */
+.table.stage .steal-layer .backs-wrap {
+  max-width: min(620px, 100%, calc(96cqh * 100 / var(--bh))) !important;
+  width: 100%;
+}
+.table.stage .steal-layer > p {
+  flex: none;
+  max-width: 60ch;
+  font-size: 0.78rem !important;
+  line-height: 1.25;
+}
+
+/* ---------- tu zona: pista, cesto de mimbre y estante de botones ---------- */
+.table.stage .my-area {
+  grid-area: me;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  background: none;
+  border: 0;
+  box-shadow: none;
+}
+.table.stage .my-area > .hint {
+  flex: none;
+  height: var(--hint-h);
+  min-height: 0;
+  margin: 0;
+  padding: 4px 12px;
+  overflow: hidden;
+  font-size: clamp(0.8rem, 1.9dvh, 0.95rem);
+  line-height: 1.25;
+}
+.table.stage .my-area > .hint > span:last-child {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+/* el cesto ocupa todo el hueco que queda; Hand.fit achica los calcetines para que quepan */
+.table.stage .my-area > .hand {
+  flex: 1 1 0;
+  min-height: 0;
+  max-height: none;
+  margin: 0;
+  border-style: solid;
+  border-color: transparent;
+  border-width: 20px 40px 22px;
+  border-image: url('/art/partida/mano.webp') 90 240 95 fill / 20px 40px 22px / 0 stretch;
+  background: none;
+  box-shadow: none;
+  border-radius: 0;
+  align-content: center;
+  overflow: hidden;
+}
+/* calcetines tan grandes como permita el cesto (Hand.fit los achica si no caben) */
+.table.stage .my-area > .hand {
+  --hand-cw: clamp(50px, min(17vw, 15dvh), 132px);
+  --card-w: var(--hand-cw);
+}
+.table.stage .my-area > .hand.many {
+  --card-w: calc(var(--hand-cw) * 0.88);
+}
+.table.stage .my-area > .hand.lots {
+  --card-w: calc(var(--hand-cw) * 0.78);
+}
+.table.stage .my-area > .hand.free {
+  overflow: visible;
+}
+.table.stage .my-area > .actions {
+  flex: none;
+  height: var(--dock-h);
+  margin: 0;
+  padding: 0 8px;
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: safe center;
+  gap: 8px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  border-style: solid;
+  border-color: transparent;
+  border-width: 6px 30px;
+  border-image: url('/art/partida/dock.webp') 60 230 fill / 6px 30px / 0 stretch;
+}
+.table.stage .my-area > .actions::-webkit-scrollbar {
+  display: none;
+}
+.table.stage .my-area > .actions > * {
+  flex: none;
+}
+.table.stage .my-area > .actions .btn {
+  white-space: nowrap;
+}
+.table.stage .my-area > .layout-picker {
+  flex: none;
+  height: var(--pick-h);
+  margin: 0;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  justify-content: safe center;
+}
+.table.stage .my-area > .layout-picker > * {
+  flex: none;
+}
+.table.stage .my-area > .layout-picker .lbl {
+  white-space: nowrap;
+  flex: none;
+  width: auto;
+  flex-basis: auto;
+}
+
+/* ---------- botones flotantes: una columna fija a la derecha de tu zona ----------
+   chat abajo, reacciones encima y la radio arriba; tu zona les deja ese carril libre */
+.table.stage {
+  --rail: 74px;
+}
+.table.stage .my-area {
+  padding-right: var(--rail);
+}
+.table.stage .react-dock {
+  right: var(--edge);
+  bottom: calc(var(--edge) + var(--fab) + var(--gap) + env(safe-area-inset-bottom));
+}
+.table.stage .react-dock.solo {
+  bottom: calc(var(--edge) + env(safe-area-inset-bottom));
+}
+.table.stage .radio-dock {
+  right: var(--edge);
+  bottom: calc(var(--edge) + 2 * (var(--fab) + var(--gap)) + env(safe-area-inset-bottom));
+}
+.table.stage .radio-dock.solo {
+  bottom: calc(var(--edge) + var(--fab) + var(--gap) + env(safe-area-inset-bottom));
+}
+@media (max-width: 760px) {
+  .table.stage {
+    --rail: 62px;
+  }
+  .table.stage .radio-dock {
+    --fab: 50px;
+    --edge: 10px;
+    --gap: 8px;
+  }
+}
+
+/* ---------- formas de pantalla ---------- */
+/* móvil en vertical (9:19.5 … 3:4) */
+@media (max-aspect-ratio: 3/4) {
+  .table.stage {
+    --top-h: 52px;
+    --seats-h: clamp(84px, 13dvh, 128px);
+    --me-h: clamp(300px, 47dvh, 520px);
+  }
+  .table.stage .seats {
+    gap: 4px;
+  }
+  .table.stage .seat {
+    flex-basis: 96px;
+    min-width: 60px;
+    border-width: 8px;
+    padding: 4px 2px 3px;
+  }
+  .table.stage .seat .name {
+    font-size: 0.72rem;
+  }
+  .table.stage .washer {
+    height: min(100%, 160px);
+  }
+  .table.stage .my-area > .layout-picker .lbl {
+    display: none;
+  }
+}
+/* móvil en horizontal: muy poca altura */
+@media (orientation: landscape) and (max-height: 520px) {
+  .table.stage {
+    --top-h: 46px;
+    --me-h: clamp(150px, 46dvh, 220px);
+    --hint-h: 1.6em;
+    --dock-h: 44px;
+    --pick-h: 0px;
+  }
+  /* jugadores en una columna a la izquierda; centro y tu cesto a la derecha */
+  .table.stage .table-main {
+    max-width: none;
+    grid-template-columns: clamp(130px, 21vw, 200px) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) var(--me-h);
+    grid-template-areas: 'seats center' 'seats me';
+    column-gap: 8px;
+  }
+  .table.stage .seats {
+    flex-direction: column;
+    justify-content: safe center;
+    align-items: stretch;
+    overflow-x: visible;
+    overflow-y: auto;
+    padding: 8px 2px;
+    gap: 6px;
+  }
+  .table.stage .seat {
+    flex: none;
+    flex-direction: row;
+    justify-content: flex-start;
+    width: 100%;
+    min-width: 0;
+    border-width: 8px 10px;
+    padding: 0 4px;
+    gap: 6px;
+  }
+  .table.stage .seat.robber {
+    transform: translateX(4px);
+  }
+  .table.stage .seat .name {
+    flex: 1;
+    text-align: left;
+  }
+  .table.stage .steal-layer > p {
+    display: none;
+  }
+  .table.stage .seat .avatar {
+    --size: 30px;
+  }
+  .table.stage .my-area > .hint > span:last-child {
+    -webkit-line-clamp: 1;
+  }
+  .table.stage .my-area > .layout-picker {
+    display: none;
+  }
+  .table.stage {
+    --rail: 56px;
+  }
+  .table.stage .radio-dock {
+    --fab: 44px;
+    --edge: 8px;
+    --gap: 8px;
+  }
+  .table.stage .status-big {
+    font-size: 0.9rem;
+  }
+}
+/* pantallas anchas (portátil 16:10, monitor 16:9, ultrapanorámico): la mesa no se estira sin fin */
+@media (min-aspect-ratio: 16/10) and (min-width: 1200px) {
+  .table.stage .table-main {
+    max-width: min(1280px, 74vw);
+  }
+  /* aquí sobra margen a los lados: los botones flotantes ya no tapan nada */
+  .table.stage {
+    --rail: 0px;
+  }
+}
+
+/* De noche las piezas de tela (placas, barra) siguen siendo claras hasta que haya un set nocturno:
+   su texto va oscuro para que se lea */
+[data-theme='night'] .table.stage .seat,
+[data-theme='night'] .table.stage > .table-top > .code {
+  --ink: #3b2f4a;
+  --muted: #6f6480;
+  color: #3b2f4a;
+}
