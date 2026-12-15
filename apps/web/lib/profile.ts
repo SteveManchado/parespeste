@@ -28,6 +28,9 @@ export interface Profile {
   /** Pase de administrador: todo desbloqueado. No se compra ni se guarda en el perfil:
    *  lo da una fila de `purchases` con bundle = ADMIN_PASS (ver supabase/schema.sql). */
   admin?: boolean;
+  /** La cuenta de la que viene este perfil (solo en este navegador; no se sube). Al salir de esa
+   *  cuenta, el perfil vuelve a ser de invitado para que nada de la cuenta quede a la vista. */
+  account?: string;
 }
 
 /** Nombre de la «compra» que activa el pase de admin. No está en BUNDLES, así que nadie puede pagarla. */
@@ -58,6 +61,24 @@ function fresh(): Profile {
 
 let cache: Profile | null = null;
 const listeners = new Set<() => void>();
+
+// Otra pestaña cambió el perfil (por ejemplo, salió de la cuenta): esta lo toma al momento,
+// así no muestra datos viejos ni los vuelve a guardar encima.
+if (typeof window !== 'undefined') {
+  window.addEventListener('storage', (e) => {
+    if (e.key !== KEY) return;
+    cache = null;
+    if (e.newValue) {
+      try {
+        const p = JSON.parse(e.newValue) as Profile;
+        cache = { ...fresh(), ...p, equipped: { ...DEFAULT_EQUIPPED, ...p.equipped }, stats: { ...fresh().stats, ...p.stats } };
+      } catch {
+        /* se vuelve a leer al pedirlo */
+      }
+    }
+    listeners.forEach((l) => l());
+  });
+}
 
 function load(): Profile {
   if (cache) return cache;

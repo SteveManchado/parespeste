@@ -39,11 +39,11 @@ const set = (patch: Partial<AuthState>) => {
 };
 
 // ---------- sincronización del perfil ----------
-type CloudData = Omit<Profile, 'secret' | 'admin'>;
+type CloudData = Omit<Profile, 'secret' | 'admin' | 'account'>;
 
 // El pase de admin nunca se sube: solo cuenta si está en `purchases`, que los jugadores no pueden escribir.
 const toCloud = (p: Profile): CloudData => {
-  const { secret: _secret, admin: _admin, ...rest } = p;
+  const { secret: _secret, admin: _admin, account: _account, ...rest } = p;
   return rest;
 };
 
@@ -84,13 +84,13 @@ async function pull(user: User) {
       // Los objetos premium solo cuentan si hay una compra registrada por el servidor.
       const owned = Array.from(new Set([...(remote.owned ?? []).filter((id) => !PREMIUM.has(id)), ...paid]));
       syncedUser = user.id;
-      replaceProfile({ ...local, ...remote, owned, admin, secret: local.secret } as Profile);
+      replaceProfile({ ...local, ...remote, owned, admin, secret: local.secret, account: user.id } as Profile);
     } else {
       // Primera vez: el progreso de invitado pasa a la cuenta.
       const fromMeta = (user.user_metadata?.name as string | undefined)?.slice(0, 16);
       syncedUser = user.id;
       const owned = Array.from(new Set([...local.owned.filter((id) => !PREMIUM.has(id)), ...paid]));
-      replaceProfile({ ...local, owned, admin, name: fromMeta || local.name });
+      replaceProfile({ ...local, owned, admin, name: fromMeta || local.name, account: user.id });
       await push(getProfile());
     }
   } catch (e) {
@@ -111,7 +111,11 @@ function start() {
     const changed = user?.id !== state.user?.id;
     set({ user, ready: true });
     if (user && (changed || event === 'SIGNED_IN') && syncedUser !== user.id) void pull(user);
-    if (!user) syncedUser = null;
+    if (!user) {
+      syncedUser = null;
+      // Sin sesión (saliste, aquí o en otra pestaña, o caducó): lo de la cuenta no se queda a la vista
+      forgetAccount();
+    }
   });
 }
 
@@ -175,14 +179,27 @@ export async function refreshPurchases(): Promise<string[]> {
   return bundles;
 }
 
+/** El perfil en pantalla era de una cuenta que ya no está: empieza un invitado nuevo. */
+function forgetAccount() {
+  if (pushTimer) clearTimeout(pushTimer);
+  pushTimer = null;
+  if (getProfile().account) startGuestProfile();
+}
+
 export async function signOut() {
   const sb = supa();
   if (pushTimer) {
     clearTimeout(pushTimer);
+    pushTimer = null;
     await push(getProfile());
   }
   syncedUser = null;
-  await sb?.auth.signOut();
+  const before = getProfile();
+  // 'local': sales solo en este dispositivo (no en tu celular ni en otros), y la sesión se borra
+  // de aquí aunque falle la conexión.
+  await sb?.auth.signOut({ scope: 'local' });
   // Tu perfil queda guardado en la cuenta; aquí empieza un invitado nuevo para que se note que saliste.
-  startGuestProfile();
+  forgetAccount();
+  if (getProfile() === before) startGuestProfile();
+  set({ user: null, error: null });
 }
