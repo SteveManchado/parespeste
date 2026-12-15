@@ -45,7 +45,7 @@ Cuando tengas el dominio, pon en `wrangler.toml` → `ALLOWED_ORIGINS = "https:/
 3. Variables de entorno:
    - `NEXT_PUBLIC_PARTY_HOST` = `salas.tudominio.com` (sin `https://`)
    - `NEXT_PUBLIC_SITE_URL` = `https://tudominio.com`
-   - `NEXT_PUBLIC_CONTACT_EMAIL` = tu correo de contacto
+   - `NEXT_PUBLIC_CONTACT_EMAIL` = tu correo de contacto (opcional: por defecto `info@v3d1.com`)
    - `NEXT_PUBLIC_SHOW_AD_PLACEHOLDERS` = vacío en producción
 
 ### 4. Dominio en Cloudflare

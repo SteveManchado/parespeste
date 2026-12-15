@@ -86,7 +86,7 @@ Leyenda: ✅ corregido en esta revisión · ⚠️ pendiente (hace falta arte o 
 | A2 | En «Ajustes», el tema mostraba ☀️ y 🌙 del sistema. Ahora todos los selectores convierten sus emojis en iconos | ✅ |
 | A3 | Error de hidratación en «Amigos» al cargar | ✅ (revisión anterior) |
 | A4 | `/perfil` da 404. La navegación usa `/cuenta`, así que nadie llega a `/perfil`, pero quien escriba la dirección a mano ve el 404 | ✅ `/perfil` lleva a `/cuenta` |
-| A5 | «Contacto» todavía dice que pronto habrá un correo | ⚠️ falta el correo antes de publicar |
+| A5 | «Contacto» decía que pronto habría un correo. Ahora muestra info@v3d1.com (`CONTACT_EMAIL` en `lib/config.ts`) | ✅ |
 | A6 | «Privacidad» dice «Última actualización: 2026», sin día ni mes | ✅ «15 de diciembre de 2026», con el formato de cada idioma (`LEGAL_UPDATED` en `Legal.tsx`) |
 | A7 | El botón «Girar pantalla» de la barra (icono `rotate`) se ve como una mancha morada a 24 px | ✅ icono nuevo (§8) |
 | A8 | 404, reglas, términos y reembolsos: bien en los 4 formatos | ℹ️ |

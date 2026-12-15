@@ -8,6 +8,8 @@ export const GAME_NAME = 'ParesPeste';
 // Responsable legal (lo exige Paddle en los términos). Debe coincidir con el nombre verificado en Paddle.
 export const STUDIO = 'V3D1';
 export const LEGAL_OWNER = 'Steven Arias';
+/** Correo de la página de Contacto (se puede cambiar sin tocar código con NEXT_PUBLIC_CONTACT_EMAIL). */
+export const CONTACT_EMAIL = process.env.NEXT_PUBLIC_CONTACT_EMAIL || 'info@v3d1.com';
 export const LEGAL_COUNTRY = 'Colombia';
 
 // Supabase (cuentas). La URL y la clave «anon» son públicas por diseño: la seguridad la dan las
