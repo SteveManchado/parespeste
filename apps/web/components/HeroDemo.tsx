@@ -1,7 +1,7 @@
 'use client';
 
 // Portada: una jugada de ejemplo que se repite sola, para entender el juego de un vistazo.
-// Robas un calcetín a tu vecino → hace par con uno tuyo → el par va al cajón → que no te
+// Robas un calcetín a tu vecino → hace par con uno tuyo → el par cuelga del tendedero → que no te
 // quede La Peste. Solo es un dibujo: no se puede tocar.
 
 import { useEffect, useState } from 'react';
@@ -35,9 +35,10 @@ function where(id: string, step: number): Pos {
     case 'stolen':
       if (step === 0) return { x: 65, y: top };
       if (step === 1) return { x: 65, y: low };
-      return { x: 90, y: 34, s: 0.72 };
+      return { x: 88, y: 39, s: 0.5 };
     case 'mine':
-      return step >= 2 ? { x: 85, y: 30, s: 0.72 } : { x: 14, y: low };
+      // el par guardado cuelga de dos pinzas del tendedero
+      return step >= 2 ? { x: 77, y: 39, s: 0.5 } : { x: 14, y: low };
     case 'other':
       return { x: 31, y: low };
     case 'peste':
@@ -67,8 +68,8 @@ export function HeroDemo({ socks }: { socks: { socks: string[]; peste: string } 
       <div className="hd-table">
         <span className="hd-label top">{t('Tu vecino')}</span>
         <span className="hd-label low">{t('Tú')}</span>
-        <div className="hd-drawer">
-          <span>{t('Cajón')}</span>
+        <div className="hd-line">
+          <span>{t('Cajón de pares')}</span>
         </div>
 
         {(['r1', 'r2', 'r3'] as const).map((id) => (

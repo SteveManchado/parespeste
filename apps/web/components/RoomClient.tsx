@@ -19,6 +19,8 @@ import {
   type GameEvent,
   type PublicPlayer,
   type PublicView,
+  type Clock,
+  type Pause,
 } from '@pp/engine';
 import { hasRoomAvatar, useRoom, wasJoined } from '@/lib/useRoom';
 import { useStreamHost, type StreamCtl } from '@/lib/streamHand';
@@ -282,6 +284,21 @@ export function RoomClient({ code }: { code: string }) {
     const r = counts ? base : { ...base, xp: 0 };
     if (claimReward(`${view.code}-${view.round}`, r, me.place === 1, loser, me.pairs, counts)) setReward({ ...r, botsOnly: !counts });
   }, [view?.phase, view?.round]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // quien mira entra con el narrador encendido (le cuenta la partida). Al pasar a jugar o salir de la
+  // sala vuelve a como lo tenía, salvo que lo haya tocado a mano mientras miraba (VoiceToggle)
+  // sin vista (un micro-corte al reconectar) no se toca: solo cuenta mirar o jugar
+  const role = view ? (view.spectator ? 'spec' : 'player') : null;
+  useEffect(() => {
+    if (role === 'spec') {
+      if (!settings.voice && sessionStorage.getItem(SPEC_VOICE) === null) {
+        sessionStorage.setItem(SPEC_VOICE, 'auto');
+        setSettings({ voice: true });
+      }
+    } else if (role === 'player') restoreSpecVoice();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [role]);
+  useEffect(() => () => restoreSpecVoice(), []);
 
   // Cada ronda empieza con «Auto» apagado (no se conserva el ajuste de la anterior)
   useEffect(() => {
@@ -582,6 +599,8 @@ function TopBar({
   const t = useT();
   const me = view.players.find((p) => p.id === view.you);
   const inGame = view.phase === 'prep' || view.phase === 'turn';
+  // los que miran (conectados): en la partida, todos; en la sala de espera, los que no van a jugar
+  const watchers = view.spectators.filter((x) => x.connected !== false && (inGame || x.watching));
   const share = async () => {
     const url = `${window.location.origin}/sala/${view.code}`;
     try {
@@ -609,8 +628,18 @@ function TopBar({
           <span className="hide-sm">{copied ? ` ${t('¡Copiado!')}` : ` ${t('Invitar')}`}</span>
         </button>
       )}
+      {inGame && view.clock && <GameClock clock={view.clock} pause={view.pause} serverNow={serverNow} />}
       {!connected && <span className="tag coral">{t('Reconectando…')}</span>}
       <span className="spacer" />
+      {watchers.length > 0 && (
+        <span
+          className="tag spec-count"
+          title={`${t('Espectadores: {n}', { n: watchers.length })} · ${watchers.map((x) => x.name).join(', ')}`}
+          aria-label={t('Espectadores: {n}', { n: watchers.length })}
+        >
+          <Icon name="spectate" /> {watchers.length}
+        </span>
+      )}
       {inGame && (
         <Timer deadline={view.deadline} frozenAt={view.pause?.since ?? null} serverNow={serverNow} mine={view.robberId === view.you || view.phase === 'prep'} />
       )}
@@ -657,6 +686,8 @@ function VoiceToggle({ row = false }: { row?: boolean }) {
       aria-pressed={voice}
       onClick={() => {
         setSettings({ voice: !voice });
+        // lo eligió a mano: no se vuelve a tocar solo al dejar de mirar
+        if (sessionStorage.getItem(SPEC_VOICE) !== null) sessionStorage.setItem(SPEC_VOICE, 'manual');
         if (voice) hush();
         else say(t('Narrador encendido'), { force: true });
       }}
@@ -664,6 +695,43 @@ function VoiceToggle({ row = false }: { row?: boolean }) {
       {ico(voice ? '🗣️' : '🤐')}
       {row && <span className="pop-lbl">{label}</span>}
     </button>
+  );
+}
+
+const SPEC_VOICE = 'pp_spec_voice';
+/** Al dejar de mirar: el narrador vuelve a apagarse si se encendió solo. */
+function restoreSpecVoice() {
+  if (sessionStorage.getItem(SPEC_VOICE) !== 'auto') return;
+  sessionStorage.removeItem(SPEC_VOICE);
+  setSettings({ voice: false });
+  hush();
+}
+
+/** Tiempo jugado de la ronda: sin las pausas; parado mientras hay una pausa o al terminar. */
+function playedMs(clock: Clock, pause: Pause | null, now: number) {
+  const end = clock.end ?? (pause ? pause.since : now);
+  return Math.max(0, end - clock.start - clock.paused);
+}
+function fmtClock(ms: number) {
+  const s = Math.floor(ms / 1000);
+  const two = (n: number) => String(n).padStart(2, '0');
+  const h = Math.floor(s / 3600);
+  return h ? `${h}:${two(Math.floor(s / 60) % 60)}:${two(s % 60)}` : `${two(Math.floor(s / 60))}:${two(s % 60)}`;
+}
+
+/** Reloj de partida: cuánto se lleva jugando esta ronda. */
+function GameClock({ clock, pause, serverNow }: { clock: Clock; pause: Pause | null; serverNow: () => number }) {
+  const t = useT();
+  const [, setT] = useState(0);
+  useEffect(() => {
+    const i = setInterval(() => setT((x) => x + 1), 1000);
+    return () => clearInterval(i);
+  }, []);
+  const time = fmtClock(playedMs(clock, pause, serverNow()));
+  return (
+    <span className="tag game-clock" title={t('Tiempo de partida')} aria-label={`${t('Tiempo de partida')}: ${time}`}>
+      <Icon name="waiting" /> {time}
+    </span>
   );
 }
 
@@ -1404,6 +1472,12 @@ export function MyZone({
     };
   else if (nextRobber?.id === view.you) hint = { em: '👀', text: R('Prepárate: cuando {name} termine, **te toca robarle a {name}**', { name: robber?.name }) };
   else hint = { em: '☕', text: S(t('{a} le roba a {b}. Espera tu turno', { a: robber?.name, b: victim?.name })) };
+
+  // quien mira no tiene ayuda que leer: el narrador le cuenta la jugada
+  if (view.spectator) {
+    if (view.phase === 'turn' && robber && victim) spoken = t('{a} le roba a {b}', { a: robber.name, b: victim.name });
+    else if (prep) spoken = t('🔎 ¡Todos buscan sus pares!').replace(/^\S+\s/u, '');
+  }
 
   // narrador: lee la ayuda cada vez que cambia (un instante después, por si cambia dos veces seguidas)
   const myTurnNow = isRobber && view.step === 'steal';
@@ -2187,6 +2261,11 @@ function Results({ view, reward, send, onClose }: { view: PublicView; reward: Re
             )}
           </div>
           <h2 style={{ fontSize: '1.8rem' }}>{iLost ? t('¡Te quedaste con La Peste! 🤢') : loser ? t('{name} se quedó con La Peste', { name: loser.name }) : t('¡Fin de la ronda!')}</h2>
+          {view.clock?.end && (
+            <p className="muted results-time">
+              <Icon name="waiting" /> {t('La ronda duró {time}', { time: fmtClock(playedMs(view.clock, null, view.clock.end)) })}
+            </p>
+          )}
         </div>
         <div className="podium">
           {sorted.map((p) => (

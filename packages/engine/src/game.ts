@@ -205,6 +205,15 @@ export interface GameState {
   pause: Pause | null;
   /** Cuenta regresiva para repartir (hora en que empieza la ronda). */
   startAt: number | null;
+  /** Reloj de la ronda: cuándo se repartió, cuánto estuvo en pausa y cuándo terminó. */
+  clock: Clock | null;
+}
+
+/** Reloj de la ronda. Tiempo jugado = (fin, o inicio de la pausa en curso, o ahora) − inicio − pausas. */
+export interface Clock {
+  start: number;
+  paused: number;
+  end: number | null;
 }
 
 export type Result = { ok: true } | { ok: false; error: string; warn?: boolean };
@@ -251,7 +260,7 @@ export interface PublicView {
   hostId: string | null;
   settings: Settings;
   players: PublicPlayer[];
-  spectators: { id: string; name: string; avatar: string; watching: boolean }[];
+  spectators: { id: string; name: string; avatar: string; watching: boolean; connected: boolean }[];
   hand: Card[];
   warningsLeft: number;
   pileCount: number;
@@ -270,6 +279,7 @@ export interface PublicView {
   deckSize: number;
   pause: Pause | null;
   startAt: number | null;
+  clock: Clock | null;
 }
 
 // ---------- Utilidades ----------
@@ -334,6 +344,7 @@ export class Game {
       lastPairs: [],
       pause: null,
       startAt: null,
+      clock: null,
     };
   }
 
@@ -697,6 +708,7 @@ export class Game {
     this.s.lastPairs = [];
     this.s.events = [];
     this.s.deadline = this.now() + this.s.settings.prepSeconds * 1000;
+    this.s.clock = { start: this.now(), paused: 0, end: null };
     this.emit({ type: 'start', hand: cfg.hand, pile: deck.length });
     return ok;
   }
@@ -1025,6 +1037,8 @@ export class Game {
     for (const p of this.s.players) if (!p.left) p.games += 1;
     if (loser) loser.losses += 1;
     this.s.phase = 'over';
+    if (this.s.pause && this.s.clock) this.s.clock.paused += Math.max(0, this.now() - this.s.pause.since);
+    if (this.s.clock) this.s.clock.end = this.now();
     this.s.pause = null;
     this.s.deadline = null;
     this.s.robberId = null;
@@ -1103,6 +1117,7 @@ export class Game {
     if (p) p.pauseMsLeft = Math.max(0, p.pauseMsLeft - used);
     if (this.s.deadline !== null) this.s.deadline += used;
     if (this.s.holdUntil !== null) this.s.holdUntil += used;
+    if (this.s.clock) this.s.clock.paused += Math.max(0, now - pz.since);
     this.s.pause = null;
     this.emit({ type: 'resume', by: pz.by, auto: auto || undefined });
   }
@@ -1256,7 +1271,7 @@ export class Game {
         losses: p.losses,
         account: p.bot ? null : (p.account ?? null),
       })),
-      spectators: s.spectators.map((p) => ({ id: p.id, name: p.name, avatar: p.avatar, watching: !!p.watching })),
+      spectators: s.spectators.map((p) => ({ id: p.id, name: p.name, avatar: p.avatar, watching: !!p.watching, connected: p.connected })),
       hand: me ? me.hand : [],
       warningsLeft: me ? me.warningsLeft : 0,
       pileCount: s.pile.length,
@@ -1275,6 +1290,7 @@ export class Game {
       deckSize: dealPlan(s.players.length, s.settings.pairs).kinds,
       pause: s.pause,
       startAt: s.startAt,
+      clock: s.clock ?? null,
     };
   }
 }

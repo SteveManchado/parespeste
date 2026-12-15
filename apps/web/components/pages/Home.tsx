@@ -15,6 +15,17 @@ import { authEnabled, supa, useAuth } from '@/lib/auth';
 
 import { Icon, ico } from '@/lib/icons';
 const HERO_DEFAULT = { socks: ['fresita', 'dino', 'gamer', 'unicornio'], peste: 'clasica' };
+/** Muestra de la tienda en la portada: avatares, estilos de La Peste y dorsos. */
+const SHOWCASE = [
+  '/art/avatars/axolotl.webp',
+  '/art/peste/galaxia.webp',
+  '/art/backs/aurora.webp',
+  '/art/avatars/dragon.webp',
+  '/art/peste/vampiro.webp',
+  '/art/backs/dinos.webp',
+  '/art/avatars/capybara.webp',
+  '/art/peste/pixel.webp',
+];
 
 /** 4 diseños distintos al azar y un estilo de La Peste, nuevos en cada carga. */
 function pickHero() {
@@ -173,7 +184,36 @@ export function Home() {
 
         <AdSlot slot={process.env.NEXT_PUBLIC_AD_SLOT_HOME} />
 
-        <section className="grid-2 home-rooms" id="salas" style={{ marginTop: 16 }}>
+        {/* formas de jugar: cada tarjeta lleva directo a esa partida */}
+        <section className="home-sec" aria-labelledby="modos">
+          <h2 id="modos" className="home-h">
+            {t('Formas de jugar')}
+          </h2>
+          <div className="modes">
+            <button className="mode-card m-pub" onClick={quick} disabled={busy}>
+              <Icon name="play" className="mode-ico" />
+              <b>{t('Sala pública')}</b>
+              <small>{t('Entras al instante con quien esté conectado')}</small>
+            </button>
+            <button className="mode-card m-friends" onClick={() => router.push(`/sala/${newRoomCode()}`)}>
+              <Icon name="friends" className="mode-ico" />
+              <b>{t('Con amigos')}</b>
+              <small>{t('Sala privada: comparte el código y habla por radio')}</small>
+            </button>
+            <button className="mode-card m-bots" onClick={() => router.push(`/sala/${newRoomCode()}`)}>
+              <Icon name="bot" className="mode-ico" />
+              <b>{t('Contra bots')}</b>
+              <small>{t('Practica a tu ritmo: añade bots y empieza cuando quieras')}</small>
+            </button>
+            <a className="mode-card m-watch" href="#salas">
+              <Icon name="spectate" className="mode-ico" />
+              <b>{t('Mirar partidas')}</b>
+              <small>{t('Entra de espectador a una partida en curso, con narrador')}</small>
+            </a>
+          </div>
+        </section>
+
+        <section className="home-sec" id="salas">
           <div className="panel">
             <div className="row between">
               <h2>{ico(t('🧺 Salas públicas'))}</h2>
@@ -187,6 +227,9 @@ export function Home() {
                 <div className="rooms-empty">
                   <Art name="fly-sleep" size={110} />
                   <p className="muted">{t('No hay salas públicas ahora mismo. ¡Crea una y comparte el código! (Puedes jugar contra bots mientras llegan tus amigos)')}</p>
+                  <button className="btn small" onClick={quick} disabled={busy}>
+                    {ico(t('🎮 Jugar ahora'))}
+                  </button>
                 </div>
               )}
               {rooms?.map((r) => (
@@ -220,30 +263,67 @@ export function Home() {
               ))}
             </div>
           </div>
-          <div className="panel">
-            <h2>{ico(t('📖 ¿Cómo se juega?'))}</h2>
+        </section>
+
+        <section className="home-sec" id="como">
+          <div className="panel how-panel">
             <HeroDemo socks={hero ?? HERO_DEFAULT} />
-            <ol className="how-list">
-              {[
-                'Quédate sin calcetines. Quien termine con **La Peste** 🪰 pierde',
-                'Al empezar, guarda tus pares: toca dos calcetines iguales',
-                'En tu turno, róbale un calcetín a tu vecino sin verlo',
-                'Si hace par, guárdalo. Si no, saca uno de la lavadora 🫧',
-                'Luego el otro vecino te roba a ti, y así en cadena',
-              ].map((k) => (
-                <li key={k}>
-                  <Rich text={t(k)} />
-                </li>
+            <div className="how-text">
+              <h2>{ico(t('📖 ¿Cómo se juega?'))}</h2>
+              <ol className="how-list">
+                {[
+                  'Quédate sin calcetines. Quien termine con **La Peste** 🪰 pierde',
+                  'Al empezar, guarda tus pares: toca dos calcetines iguales',
+                  'En tu turno, róbale un calcetín a tu vecino sin verlo',
+                  'Si hace par, guárdalo. Si no, saca uno de la lavadora 🫧',
+                  'Luego el otro vecino te roba a ti, y así en cadena',
+                ].map((k) => (
+                  <li key={k}>
+                    <Rich text={t(k)} />
+                  </li>
+                ))}
+              </ol>
+              <p className="row" style={{ marginBottom: 0, gap: 14 }}>
+                <Link className="btn small" href="/tutorial">
+                  {ico(t('🎓 Tutorial guiado →'))}
+                </Link>
+                <Link href="/reglas">{t('Ver reglas completas →')}</Link>
+              </p>
+            </div>
+          </div>
+        </section>
+
+        {/* la tienda: una muestra de lo que se gana jugando */}
+        <section className="home-sec">
+          <div className="panel shop-tease">
+            <div className="st-text">
+              <h2>{t('Hazlo tuyo')}</h2>
+              <p className="muted">{t('Avatares, marcos, dorsos, mesas y estilos de La Peste. Todo se gana jugando')}</p>
+              <Link className="btn" href="/tienda">
+                {ico(t('🛍️ Ir a la tienda'))}
+              </Link>
+            </div>
+            <div className="st-items" aria-hidden>
+              {SHOWCASE.map((src) => (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img key={src} src={src} alt="" draggable={false} />
               ))}
-            </ol>
-            <p className="row" style={{ marginBottom: 0, gap: 14 }}>
-              <Link href="/tutorial">{ico(t('🎓 Tutorial guiado →'))}</Link>
-              <Link href="/reglas">{t('Ver reglas completas →')}</Link>
-            </p>
+            </div>
           </div>
         </section>
 
         <Ranking />
+
+        <section className="home-sec home-cta panel">
+          <Art name="fly-happy" className="cta-fly" />
+          <div>
+            <h2>{t('¿Te animas a una ronda?')}</h2>
+            <p className="muted">{t('Sin descargas ni registro: abre y juega')}</p>
+          </div>
+          <button className="btn big" onClick={quick} disabled={busy}>
+            {ico(t('🎮 Jugar ahora'))}
+          </button>
+        </section>
       </main>
       <Footer />
     </>

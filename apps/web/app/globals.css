@@ -7594,29 +7594,29 @@ body:has(.react-pop) .chat-pops {
 .hd-label.low {
   bottom: 3%;
 }
-.hd-drawer {
+/* el tendedero corto de la partida: el par guardado cuelga de sus pinzas */
+.hd-line {
   position: absolute;
-  left: 76%;
-  top: 22%;
-  width: 21%;
-  height: 46%;
-  border-radius: 14px;
-  border: 2.5px dashed var(--line);
-  background: color-mix(in srgb, var(--surface) 60%, transparent);
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  padding-bottom: 6px;
+  left: 67%;
+  top: 34%;
+  width: 31%;
+  aspect-ratio: 2.14;
+  background: var(--art-tendedero-corto) center top / 100% auto no-repeat;
 }
-.hd-drawer span {
+.hd-line span {
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  transform: translateX(-50%);
+  white-space: nowrap;
   font-size: 0.72rem;
   font-weight: 800;
   color: var(--ink-soft);
 }
 .hd-sparkle {
   position: absolute;
-  left: 84%;
-  top: 14%;
+  left: 80%;
+  top: 22%;
   font-size: 1.6rem;
   animation: pop-in 0.3s ease-out;
 }
@@ -10589,5 +10589,320 @@ body:has(.table.stage) .toasts {
   .table.stage .seats:has(> .seat:nth-child(7)) > .seat > .tag {
     font-size: 0.64rem;
     white-space: nowrap;
+  }
+}
+
+/* ===== Barra de la sala: reloj de partida y contador de espectadores ===== */
+.table-top .game-clock,
+.table-top .spec-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.table-top .game-clock .ico,
+.table-top .spec-count .ico {
+  width: 1.15em;
+  height: 1.15em;
+}
+.results-time {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-weight: 700;
+}
+@media (max-width: 480px) {
+  .table-top .game-clock,
+  .table-top .spec-count {
+    padding: 2px 6px;
+    font-size: 0.74rem;
+    gap: 2px;
+  }
+  /* celular: el reloj de partida sin dibujo y los botones más juntos, para que todo quepa */
+  .table-top .game-clock .ico {
+    display: none;
+  }
+  .table-top .game-clock {
+    padding: 2px 4px;
+  }
+  /* con espectadores no cabe todo: la pausa se queda solo con su dibujo (el tiempo está en su aviso) */
+  .table-top:has(.spec-count) .pause-btn small {
+    display: none;
+  }
+  .table-top .spec-count {
+    padding: 2px 4px;
+  }
+  .table-top:has(.spec-count) .pause-btn {
+    padding-left: 7px;
+    padding-right: 7px;
+  }
+  .table-top:has(.spec-count) .timer .ico {
+    display: none;
+  }
+  .table.stage > .table-top {
+    gap: 4px;
+  }
+}
+
+/* ===== Cesto en forma libre: el lienzo crece hacia abajo si hacen falta más filas =====
+   (Hand.freeGrid); la zona se desliza con el dedo sobre el fondo y sola al arrastrar cerca del borde */
+.hand.free,
+.table.stage .my-area > .hand.free {
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  touch-action: pan-y;
+}
+.free-canvas {
+  position: relative;
+  min-height: 100%;
+}
+.free-canvas .free-hint {
+  z-index: 0;
+}
+
+/* =====================================================================
+   PORTADA · secciones bajo el menú (formas de jugar, salas, cómo se juega, tienda, cierre)
+   ===================================================================== */
+.home-sec {
+  margin-top: 22px;
+}
+.home-h {
+  font-family: var(--font-title);
+  font-size: clamp(1.3rem, 2.6vw, 1.7rem);
+  margin: 0 0 12px;
+  text-align: center;
+}
+.modes {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+.mode-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 6px;
+  padding: 18px 14px 16px;
+  border-radius: 20px;
+  border: 3px solid var(--ink);
+  box-shadow: 0 5px 0 var(--ink);
+  color: var(--ink);
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform 0.12s, box-shadow 0.12s;
+}
+.mode-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 8px 0 var(--ink);
+}
+.mode-card:active {
+  transform: translateY(3px);
+  box-shadow: 0 2px 0 var(--ink);
+}
+.mode-card:disabled {
+  cursor: wait;
+  opacity: 0.7;
+}
+.mode-card .mode-ico {
+  width: 54px;
+  height: 54px;
+}
+.mode-card b {
+  font-family: var(--font-title);
+  font-size: 1.15rem;
+}
+.mode-card small {
+  font-weight: 700;
+  opacity: 0.8;
+  line-height: 1.3;
+}
+.mode-card.m-pub {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--coral) 55%, white), color-mix(in srgb, var(--coral) 85%, white));
+}
+.mode-card.m-friends {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--mint) 50%, white), color-mix(in srgb, var(--mint) 80%, white));
+}
+.mode-card.m-bots {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--butter) 50%, white), color-mix(in srgb, var(--butter) 85%, white));
+}
+.mode-card.m-watch {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--lav) 50%, white), color-mix(in srgb, var(--lav) 80%, white));
+}
+/* de noche las tarjetas siguen claras (como los botones del menú): la letra, oscura */
+[data-theme='night'] .modes .mode-card {
+  color: #2b2238;
+  border-color: #1d1626;
+  box-shadow: 0 5px 0 #1d1626;
+}
+[data-theme='night'] .modes .mode-card:hover {
+  box-shadow: 0 8px 0 #1d1626;
+}
+
+/* salas: sin sala, el dibujo y el botón quedan centrados */
+#salas .rooms-empty {
+  flex-wrap: wrap;
+}
+#salas .rooms-empty p {
+  flex: 1 1 220px;
+  margin: 0;
+}
+
+/* cómo se juega: la jugada de ejemplo al lado de los pasos */
+.how-panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  gap: 22px;
+  align-items: center;
+}
+.how-panel .hero-demo {
+  width: min(100%, 460px);
+}
+.how-text h2 {
+  margin-top: 0;
+}
+#como {
+  scroll-margin-top: 90px;
+}
+
+/* tienda: una tira de cosas que se ganan jugando */
+.shop-tease {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+  gap: 18px;
+  align-items: center;
+  background:
+    radial-gradient(circle at 100% 0%, var(--tint-butter), transparent 55%),
+    radial-gradient(circle at 0% 100%, var(--tint-lav), transparent 60%),
+    var(--paper);
+}
+.shop-tease h2 {
+  margin: 0 0 6px;
+  font-family: var(--font-title);
+  font-size: clamp(1.3rem, 2.6vw, 1.7rem);
+}
+.shop-tease p {
+  margin: 0 0 12px;
+}
+.st-items {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 104px));
+  justify-content: center;
+  gap: 12px;
+}
+.st-items img {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: contain;
+  border-radius: 16px;
+  background: var(--surface);
+  border: 2px solid var(--line);
+  padding: 6px;
+  transition: transform 0.2s;
+}
+.st-items img:nth-child(odd) {
+  transform: rotate(-3deg);
+}
+.st-items img:nth-child(even) {
+  transform: rotate(3deg);
+}
+.st-items img:hover {
+  transform: scale(1.08) rotate(0);
+}
+
+/* cierre: una última invitación a jugar */
+.home-cta {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 8px;
+  background: linear-gradient(120deg, var(--tint-mint), var(--tint-coral));
+}
+.home-cta > div {
+  flex: 1;
+}
+.home-cta h2 {
+  margin: 0 0 4px;
+  font-family: var(--font-title);
+}
+.home-cta p {
+  margin: 0;
+}
+.home-cta .cta-fly {
+  width: 84px;
+  flex: none;
+  animation: fly-loop 4s ease-in-out infinite;
+}
+.reduced .home-cta .cta-fly {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .home-cta .cta-fly {
+    animation: none;
+  }
+}
+
+@media (max-width: 960px) {
+  .modes {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .how-panel,
+  .shop-tease {
+    grid-template-columns: 1fr;
+  }
+  .how-panel .hero-demo {
+    order: 2;
+  }
+}
+@media (max-width: 520px) {
+  .modes {
+    gap: 10px;
+  }
+  .mode-card {
+    padding: 14px 10px 12px;
+  }
+  .mode-card .mode-ico {
+    width: 42px;
+    height: 42px;
+  }
+  .mode-card b {
+    font-size: 1rem;
+  }
+  .mode-card small {
+    font-size: 0.78rem;
+  }
+  .home-cta {
+    flex-direction: column;
+    text-align: center;
+  }
+  .home-cta .btn {
+    width: 100%;
+  }
+}
+/* celular acostado: las cuatro formas de jugar en una fila, más bajas */
+@media (orientation: landscape) and (max-height: 520px) {
+  .modes {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .mode-card {
+    padding: 10px 8px;
+    gap: 4px;
+  }
+  .mode-card .mode-ico {
+    width: 34px;
+    height: 34px;
+  }
+  .mode-card b {
+    font-size: 0.98rem;
+  }
+  .mode-card small {
+    font-size: 0.74rem;
   }
 }

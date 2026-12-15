@@ -288,6 +288,19 @@ describe('pausas', () => {
     expect(p1.pausesLeft).toBe(MAX_PAUSES - 1);
   });
 
+  it('el reloj de la ronda no cuenta las pausas', () => {
+    const { g, advance } = setup(3);
+    advance(5_000);
+    g.start('p0');
+    expect(g.s.clock).toEqual({ start: 5_000, paused: 0, end: null });
+    advance(10_000);
+    g.requestPause('p1');
+    advance(20_000);
+    g.resume('p1');
+    expect(g.s.clock!.paused).toBe(20_000);
+    expect(g.viewFor('p0').clock).toEqual({ start: 5_000, paused: 20_000, end: null });
+  });
+
   it('se reanuda sola al acabarse el tiempo y no deja pausar más', () => {
     const { g, advance } = setup(2);
     g.updateSettings('p0', { pauseSeconds: 60 });

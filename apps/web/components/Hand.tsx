@@ -35,6 +35,45 @@ interface Props {
 // Recuerda dónde dejaste cada calcetín aunque se vuelva a pintar la mesa.
 const memory = new Map<string, FreePos>();
 
+/** Zona libre medida: ancho y alto visibles (sin bordes) y ancho de un calcetín, en px. */
+type Area = { w: number; h: number; cw: number };
+
+/** Rejilla de la zona libre: columnas, filas y alto del lienzo. Si los calcetines no caben en el
+ *  alto visible, el lienzo crece hacia abajo (se desliza) para que cada uno tenga su hueco. */
+function freeGrid(a: Area, count: number) {
+  const ch = a.cw * 1.4;
+  const gapY = a.cw * 0.3;
+  const cols = Math.max(2, Math.floor((a.w + a.cw * 0.25) / (a.cw * 1.25)));
+  const rows = Math.max(1, Math.ceil(count / cols));
+  // media fila de más para poder moverlos con holgura
+  const need = rows * ch + (rows - 1) * gapY + (count > cols ? ch * 0.5 : 0);
+  const height = Math.max(a.h, Math.ceil(need));
+  const fit = Math.max(rows, Math.floor((height + gapY) / (ch + gapY)));
+  return { cols, rows: fit, height, ch, gapY };
+}
+
+/** Hueco para un calcetín nuevo: el primero libre de la rejilla (por filas); si no hay, el más alejado. */
+function gridSpot(taken: FreePos[], a: Area, count: number, height: number): FreePos {
+  const g = freeGrid(a, count);
+  const spanX = Math.max(1, a.w - a.cw);
+  const spanY = Math.max(1, height - g.ch);
+  const rows = Math.max(1, Math.floor((height + g.gapY) / (g.ch + g.gapY)));
+  let best: FreePos = [0, 0];
+  let bestD = -1;
+  for (let gy = 0; gy < rows; gy++) {
+    for (let gx = 0; gx < g.cols; gx++) {
+      const c: FreePos = [g.cols > 1 ? gx / (g.cols - 1) : 0.5, Math.min(1, (gy * (g.ch + g.gapY)) / spanY)];
+      const d = taken.length ? Math.min(...taken.map((p) => Math.hypot((p[0] - c[0]) * spanX, (p[1] - c[1]) * spanY))) : Infinity;
+      if (d >= a.cw * 0.9) return c;
+      if (d > bestD) {
+        bestD = d;
+        best = c;
+      }
+    }
+  }
+  return best;
+}
+
 function freeSpot(taken: FreePos[], i: number): FreePos {
   // busca el hueco más alejado de los demás en una rejilla
   let best: FreePos = [((i * 0.37) % 1) * 0.9 + 0.05, 0.5];
@@ -58,7 +97,9 @@ export function Hand({ cards, skin, back, selected, fresh, shaking, targetIndex,
   const [order, setOrder] = useState<Card[]>(cards);
   const refs = useRef(new Map<string, HTMLDivElement>());
   const board = useRef<HTMLDivElement>(null);
-  const drag = useRef<{ id: string; sx: number; sy: number; ox: number; oy: number; active: boolean } | null>(null);
+  const canvas = useRef<HTMLDivElement>(null);
+  const drag = useRef<{ id: string; sx: number; sy: number; ox: number; oy: number; st: number; active: boolean; y: number } | null>(null);
+  const [area, setArea] = useState<Area | null>(null);
   const [dragPos, setDragPos] = useState<{ id: string; dx: number; dy: number } | null>(null);
   const [peek, setPeek] = useState<string | null>(null);
   const [, bump] = useState(0);
@@ -87,6 +128,24 @@ export function Hand({ cards, skin, back, selected, fresh, shaking, targetIndex,
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
 
+  // alto del lienzo libre: crece si hacen falta más filas y no se encoge al guardar pares (así no
+  // se aprietan); vuelve al alto visible cuando todos caben en una fila
+  const grid = free && area ? freeGrid(area, cards.length) : null;
+  const peak = useRef(0);
+  if (grid) {
+    if (cards.length <= grid.cols) peak.current = 0;
+    peak.current = Math.max(peak.current, grid.height);
+  }
+  const canvasH = grid ? peak.current : 0;
+
+  // al girar el celular cambia el número de columnas: las posiciones de antes se encimarían, así
+  // que se vuelven a ordenar en la rejilla nueva
+  const placedCols = useRef<number | null>(null);
+  if (grid && placedCols.current !== grid.cols) {
+    if (placedCols.current !== null) cards.forEach((c) => memory.delete(c.id));
+    placedCols.current = grid.cols;
+  }
+
   // posiciones libres: las que faltan se colocan en el hueco más amplio
   const positions = useMemo(() => {
     if (!free) return null;
@@ -101,14 +160,55 @@ export function Hand({ cards, skin, back, selected, fresh, shaking, targetIndex,
     });
     cards.forEach((c, i) => {
       if (out[c.id]) return;
-      const p = freeSpot(placed, i);
-      memory.set(c.id, p);
+      const p = area ? gridSpot(placed, area, cards.length, canvasH) : freeSpot(placed, i);
+      // sin medir aún la zona, el hueco es provisional: no se recuerda
+      if (area) memory.set(c.id, p);
       out[c.id] = p;
       placed.push(p);
     });
     return out;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [free, key, dragPos === null]);
+  }, [free, key, dragPos === null, area === null, canvasH, grid?.cols]);
+
+  // zona libre: se mide para repartir los calcetines en una rejilla del tamaño justo
+  useLayoutEffect(() => {
+    const el = board.current;
+    if (!free || !el) return;
+    const measure = () => {
+      const cs = getComputedStyle(el);
+      const w = el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+      const h = el.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+      const cw = parseFloat(cs.getPropertyValue('--card-w')) || (el.querySelector('.card') as HTMLElement | null)?.offsetWidth || 68;
+      setArea((a) => (a && Math.abs(a.w - w) < 2 && Math.abs(a.h - h) < 2 && a.cw === cw ? a : { w, h, cw }));
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [free]);
+
+  // arrastrando cerca del borde de arriba o de abajo: la zona se desliza sola
+  useEffect(() => {
+    if (!free || !dragPos) return;
+    let raf = 0;
+    const loop = () => {
+      const el = board.current;
+      const d = drag.current;
+      if (el && d?.active) {
+        const b = el.getBoundingClientRect();
+        const edge = 48;
+        const v = d.y > b.bottom - edge ? 1 : d.y < b.top + edge ? -1 : 0;
+        if (v && el.scrollHeight > el.clientHeight) {
+          const before = el.scrollTop;
+          el.scrollTop += v * 9;
+          if (el.scrollTop !== before) setDragPos((p) => (p ? { ...p, dy: d.y - d.sy + el.scrollTop - d.st } : p));
+        }
+      }
+      raf = requestAnimationFrame(loop);
+    };
+    raf = requestAnimationFrame(loop);
+    return () => cancelAnimationFrame(raf);
+  }, [free, dragPos !== null]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // el ladrón ve tus calcetines donde los pusiste
   const sentKey = useRef('');
@@ -125,16 +225,18 @@ export function Hand({ cards, skin, back, selected, fresh, shaking, targetIndex,
     (e.target as HTMLElement).setPointerCapture?.(e.pointerId);
     const el = refs.current.get(id);
     const r = el?.getBoundingClientRect();
-    drag.current = { id, sx: e.clientX, sy: e.clientY, ox: r ? e.clientX - r.left : 0, oy: r ? e.clientY - r.top : 0, active: false };
+    drag.current = { id, sx: e.clientX, sy: e.clientY, ox: r ? e.clientX - r.left : 0, oy: r ? e.clientY - r.top : 0, st: board.current?.scrollTop ?? 0, active: false, y: e.clientY };
     if (cover) setPeek(id);
   };
 
   const onMove = (e: React.PointerEvent) => {
     const d = drag.current;
     if (!d) return;
+    d.y = e.clientY;
     const dx = e.clientX - d.sx;
-    const dy = e.clientY - d.sy;
-    if (!d.active && Math.hypot(dx, dy) > 8) d.active = true;
+    // si la zona se deslizó, el calcetín sigue bajo el dedo
+    const dy = e.clientY - d.sy + (free ? (board.current?.scrollTop ?? 0) - d.st : 0);
+    if (!d.active && Math.hypot(dx, e.clientY - d.sy) > 8) d.active = true;
     if (d.active) setDragPos({ id: d.id, dx, dy });
   };
 
@@ -154,8 +256,8 @@ export function Hand({ cards, skin, back, selected, fresh, shaking, targetIndex,
     if (!d.active) return onTap(card);
 
     if (free && board.current) {
-      // soltar en cualquier sitio de la zona
-      const b = board.current.getBoundingClientRect();
+      // soltar en cualquier sitio de la zona (el lienzo, que puede ser más alto que lo visible)
+      const b = (canvas.current ?? board.current).getBoundingClientRect();
       const el = refs.current.get(d.id);
       const w = el?.offsetWidth ?? 60;
       const h = el?.offsetHeight ?? 84;
@@ -273,8 +375,19 @@ export function Hand({ cards, skin, back, selected, fresh, shaking, targetIndex,
       onPointerCancel={endDrag}
       aria-label={t('Tu cesto')}
     >
-      {free && order.length > 0 && <span className="free-hint">{ico(t('✋ Arrastra tus calcetines a donde quieras'))}</span>}
-      {order.map((c, i) => {
+      {free ? (
+        <div ref={canvas} className="free-canvas" style={grid ? { height: canvasH } : undefined}>
+          {order.length > 0 && <span className="free-hint">{ico(t('✋ Arrastra tus calcetines a donde quieras'))}</span>}
+          {cardsEls()}
+        </div>
+      ) : (
+        cardsEls()
+      )}
+    </div>
+  );
+
+  function cardsEls() {
+    return order.map((c, i) => {
         const isDrag = dragPos?.id === c.id;
         const hidden = cover && peek !== c.id && !selected.includes(c.id);
         const cls = [
@@ -325,7 +438,6 @@ export function Hand({ cards, skin, back, selected, fresh, shaking, targetIndex,
             {tag}
           </CardFace>
         );
-      })}
-    </div>
-  );
+      });
+  }
 }
