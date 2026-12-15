@@ -1,17 +1,28 @@
 'use client';
 
-import { Rich, useT } from '@/lib/i18n';
+import { Rich, useLang, useT } from '@/lib/i18n';
 import Link from 'next/link';
 import { ConsentLink } from '@/components/bits';
 import { LEGAL_COUNTRY, LEGAL_OWNER, STUDIO } from '@/lib/config';
 
 import { Icon, ico } from '@/lib/icons';
+
+/** Fecha de la última revisión de los textos legales: cámbiala al editarlos. */
+const LEGAL_UPDATED = '2026-12-15';
+
+/** «Última actualización: 15 de diciembre de 2026», con el formato de fecha de cada idioma. */
+function Updated() {
+  const t = useT();
+  const lang = useLang();
+  const y = new Date(`${LEGAL_UPDATED}T12:00:00Z`).toLocaleDateString(lang, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+  return <p className="muted">{t('Última actualización: {y}', { y })}</p>;
+}
 export function Privacy() {
   const t = useT();
   return (
     <article className="prose panel">
       <h1>{t('Política de privacidad')}</h1>
-      <p className="muted">{t('Última actualización: {y}', { y: new Date().getFullYear() })}</p>
+      <Updated />
       <h2>{t('Qué datos guardamos')}</h2>
       <ul>
         <li>{t('Si juegas como invitado, tu nombre de jugador, avatar y progreso se guardan solo en tu navegador (almacenamiento local)')}</li>

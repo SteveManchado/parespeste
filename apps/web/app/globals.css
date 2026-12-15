@@ -10362,3 +10362,232 @@ body:has(.table.stage) .toasts {
     max-width: 70px;
   }
 }
+
+/* ===== Tutorial con las piezas de la partida (tendedero, lavadora, cesto) ===== */
+.tuto-info,
+.tuto-play {
+  display: contents;
+}
+.tuto-table {
+  align-items: flex-end;
+  gap: 18px;
+}
+/* tendedero corto: 5 pinzas medidas sobre el dibujo, como en la partida en vertical */
+.tuto-line {
+  position: relative;
+  width: min(300px, 70%);
+  aspect-ratio: 2.14;
+  container-type: size;
+  background: var(--art-tendedero-corto) center top / 100% auto no-repeat;
+  margin-bottom: 1.1em;
+}
+.tuto-line .line-pairs {
+  position: absolute;
+  inset: 15cqw 14.1% 0;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  justify-items: center;
+  align-items: start;
+}
+.tuto-line .hung {
+  display: inline-flex;
+  margin-top: calc(var(--sag, 0) * 1cqw);
+  transform-origin: top center;
+  animation: hang-swing 2.6s ease-in-out infinite alternate;
+}
+.tuto-line .hung:nth-child(2),
+.tuto-line .hung:nth-child(4) { --sag: 1.67; }
+.tuto-line .hung:nth-child(3) { --sag: 2.08; }
+.tuto-line .hung:nth-child(2n) {
+  animation-delay: -1.3s;
+}
+.tuto-line .hung .sock {
+  width: auto;
+  height: 30cqh;
+  max-width: 9cqw;
+  margin-top: -4px;
+}
+.tuto-line .lbl {
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font-weight: 800;
+  opacity: 0.75;
+}
+.tuto-washer .art-washer {
+  display: block;
+  width: 92px;
+}
+.reduced .tuto-line .hung {
+  animation: none;
+}
+/* cesto de mimbre alrededor de los calcetines (el tuyo y el del vecino) */
+.tuto .tuto-hand.tuto-basket {
+  --k: 0.22;
+  border: 14px solid transparent;
+  border-image: var(--art-cesto) 100 / calc(100px * var(--k)) / 0 round;
+  background: var(--art-forro) 0 0 / 128px repeat;
+  background-clip: padding-box;
+  border-radius: calc(70px * var(--k));
+  padding: 14px 10px 8px;
+  max-width: 100%;
+}
+
+/* celular acostado: explicación a la izquierda, mesa a la derecha; todo cabe sin desplazarse */
+@media (orientation: landscape) and (max-height: 520px) {
+  .tuto {
+    margin-top: 4px;
+    --card-w: clamp(38px, 11.5vh, 48px);
+  }
+  .tuto-dots {
+    margin-bottom: 6px;
+  }
+  .tuto-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+    grid-template-rows: 1fr auto auto;
+    grid-template-areas: 'info play' 'note play' 'nav play';
+    gap: 8px 18px;
+    padding: 12px 16px;
+  }
+  .tuto-info {
+    grid-area: info;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+  }
+  .tuto-info h2 {
+    font-size: 1.1rem;
+  }
+  .tuto-text {
+    font-size: 0.9rem;
+  }
+  .tuto-play {
+    grid-area: play;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-width: 0;
+  }
+  .tuto-note {
+    grid-area: note;
+    text-align: left;
+    font-size: 0.85rem;
+  }
+  .tuto-card > .tuto-nav,
+  .tuto-card > .actions {
+    grid-area: nav;
+  }
+  /* último paso: los botones van a la derecha, donde no hay mesa */
+  .tuto-play:empty {
+    display: none;
+  }
+  .tuto-card > .actions {
+    grid-area: play;
+    grid-row: 1 / -1;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: center;
+    margin: 0 auto;
+    gap: 8px;
+  }
+  .tuto-card > .actions .btn {
+    padding: 8px 12px;
+    font-size: 0.85rem;
+  }
+  .tuto-nav .btn {
+    padding: 8px 14px;
+  }
+  .tuto .tuto-hand {
+    padding-top: 10px;
+  }
+  .tuto .tuto-hand.tuto-basket {
+    --k: 0.16;
+    border-width: 10px;
+    padding: 8px 6px 4px;
+  }
+  .tuto-rival .tag,
+  .tuto-mine .tag {
+    font-size: 0.72rem;
+  }
+  .tuto-line {
+    width: 170px;
+    margin-bottom: 0.9em;
+  }
+  .tuto-line .lbl {
+    font-size: 0.72rem;
+  }
+  .tuto-washer .art-washer {
+    width: 64px;
+  }
+  .tuto-washer small {
+    font-size: 0.72rem;
+  }
+  .tuto > .muted.small {
+    display: none;
+  }
+  /* robando: el cesto del vecino al lado del tendedero, el tuyo debajo */
+  .tuto-play:has(> .tuto-rival) {
+    display: grid;
+    grid-template-columns: auto auto;
+    grid-template-areas: 'rival table' 'mine mine';
+    justify-content: center;
+    align-items: center;
+    gap: 4px 12px;
+  }
+  .tuto-play > .tuto-rival {
+    grid-area: rival;
+  }
+  .tuto-play > .tuto-table {
+    grid-area: table;
+  }
+  .tuto-play > .tuto-mine {
+    grid-area: mine;
+  }
+  .tuto-play > .center {
+    grid-column: 1 / -1;
+  }
+  .tuto-play:has(> .tuto-rival) .tuto-table {
+    gap: 8px;
+  }
+  .tuto-play:has(> .tuto-rival) .tuto-line {
+    width: 140px;
+  }
+  .tuto-play:has(> .tuto-rival) .tuto-washer .art-washer {
+    width: 52px;
+  }
+}
+
+/* celular vertical con 7–8 jugadores: 4 fichas por fila. El nombre va en su propia línea a todo
+   lo ancho (avatar y contadores arriba): se leen ~10 letras en lugar de 4 */
+@media (max-aspect-ratio: 3/4) and (max-width: 600px) {
+  .table.stage .seats:has(> .seat:nth-child(7)) {
+    grid-auto-rows: 50px;
+    row-gap: 12px; /* sitio para «Listo» / «Roba» de la segunda fila */
+  }
+  .table.stage .seats:has(> .seat:nth-child(7)) > .seat {
+    height: 50px;
+    grid-template-columns: 22px minmax(0, 1fr);
+    grid-template-areas: 'av count' 'name name';
+    column-gap: 3px;
+    row-gap: 1px;
+  }
+  .table.stage .seats:has(> .seat:nth-child(7)) .avatar {
+    --size: 22px !important;
+  }
+  .table.stage .seats:has(> .seat:nth-child(7)) .name {
+    font-size: 0.7rem;
+    line-height: 1.1;
+    text-align: center;
+  }
+  .table.stage .seats:has(> .seat:nth-child(7)) .count,
+  .table.stage .seats:has(> .seat:nth-child(7)) > .seat > .tag {
+    font-size: 0.64rem;
+    white-space: nowrap;
+  }
+}

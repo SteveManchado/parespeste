@@ -9,7 +9,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { PESTE_ID } from '@pp/engine';
 import { CardBack, CardFace } from '@/components/bits';
-import { Art } from '@/components/Sock';
+import { Sock } from '@/components/Sock';
 import { Rich, useT } from '@/lib/i18n';
 import { newRoomCode } from '@/lib/config';
 import { useSettings } from '@/lib/settings';
@@ -20,6 +20,8 @@ import { Icon, ico } from '@/lib/icons';
 type C = { id: string; kind: string };
 let uid = 0;
 const cards = (...kinds: string[]): C[] => kinds.map((kind) => ({ id: `c${++uid}`, kind }));
+/** Los pares del tutorial, en el orden en que se guardan (cuelgan del tendedero). */
+const PAIRS = ['fresita', 'dino', 'gamer', 'unicornio'];
 
 interface Step {
   title: string;
@@ -92,7 +94,7 @@ export function Tutorial() {
   const [step, setStep] = useState(0);
   const [hand, setHand] = useState<C[]>(() => cards(...STEPS[0].hand));
   const [rival, setRival] = useState(0);
-  const [drawer, setDrawer] = useState(0);
+  const [pairs, setPairs] = useState<string[]>([]);
   const [sel, setSel] = useState<string | null>(null);
   const [fresh, setFresh] = useState<string | null>(null);
   const [shake, setShake] = useState<string[]>([]);
@@ -114,7 +116,7 @@ export function Tutorial() {
     setOffered(null);
     setNote('');
     setPhase(st.rival ? 'steal' : 'none');
-    setDrawer(st.drawer);
+    setPairs(PAIRS.slice(0, st.drawer));
     // pasos que solo explican: se puede seguir sin hacer nada
     setDone(i === 0 || i === STEPS.length - 1);
   };
@@ -142,7 +144,7 @@ export function Tutorial() {
     sfx.pair();
     const rest = hand.filter((c) => c.id !== a.id && c.id !== b.id);
     setHand(rest);
-    setDrawer((d) => d + 1);
+    setPairs((ps) => [...ps.filter((k) => k !== a.kind), a.kind]);
     setSel(null);
     setFresh(null);
     if (step === 1) {
@@ -247,6 +249,8 @@ export function Tutorial() {
         ))}
       </div>
       <div className="panel tuto-card">
+        {/* en el celular acostado: explicación a la izquierda y mesa a la derecha (sin ellas, display: contents) */}
+        <div className="tuto-info">
         <div className="row between" style={{ alignItems: 'flex-start' }}>
           <h2 style={{ margin: 0, flex: 1 }}>{t(s.title)}</h2>
           {speaking ? (
@@ -265,11 +269,14 @@ export function Tutorial() {
         <p className="tuto-text">
           <Rich text={t(s.text)} />
         </p>
+        </div>
+
+        <div className="tuto-play">
 
         {s.rival !== undefined && (
           <div className="tuto-rival">
             <span className="tag"><Icon name="bot" /> Bot Pelusa</span>
-            <div className="hand tuto-hand">
+            <div className="hand tuto-hand tuto-basket">
               {Array.from({ length: rival }, (_, i) => (
                 <CardBack key={i} className={phase === 'steal' ? 'selectable tuto-aim' : ''} onClick={steal} role="button" aria-label={t('Robar este calcetín')} />
               ))}
@@ -279,23 +286,31 @@ export function Tutorial() {
 
         {step >= 1 && step <= 5 && (
           <div className="tuto-table">
+            {/* las mismas piezas que la partida: tendedero con los pares y lavadora */}
+            <div className="tuto-line">
+              <div className="line-pairs">
+                {pairs.map((k) => (
+                  <span key={k} className="hung">
+                    <Sock kind={k} size={22} />
+                    <Sock kind={k} size={22} />
+                  </span>
+                ))}
+              </div>
+              <small className="lbl">{t('Pares en el cajón: {n}', { n: pairs.length })}</small>
+            </div>
             {step === 4 && (
               <button className={`tuto-washer ${phase === 'draw' ? 'hot' : ''}`} onClick={drawWasher} disabled={phase !== 'draw'} aria-label={t('Lavadora')}>
-                <Art name="washer" size={70} />
+                <span className="art-washer" data-state={phase === 'draw' ? 'spin' : undefined} aria-hidden />
                 <small>{t('Lavadora')}</small>
               </button>
             )}
-            <div className="tuto-drawer">
-              <Art name="drawer" size={56} />
-              <small>{t('Pares en el cajón: {n}', { n: drawer })}</small>
-            </div>
           </div>
         )}
 
         {hand.length > 0 && (
           <div className="tuto-mine">
             {step > 0 && <span className="tag mint">{t('Tu cesto')}</span>}
-            <div className="hand tuto-hand">
+            <div className={`hand tuto-hand ${step > 0 ? 'tuto-basket' : ''}`}>
               {hand.map((c) => (
                 <CardFace
                   key={c.id}
@@ -347,6 +362,8 @@ export function Tutorial() {
             </button>
           </div>
         )}
+
+        </div>
 
         <p className={`tuto-note ${note ? 'show' : ''}`} aria-live="polite">
           {note || ' '}

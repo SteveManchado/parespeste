@@ -53,7 +53,7 @@ Leyenda: ✅ corregido en esta revisión · ⚠️ pendiente (hace falta arte o 
 | P2 | **Celular vertical:** la lavadora era el doble de grande que el tendedero. Ahora se equilibran | ✅ |
 | P3 | **Celular acostado:** el texto «¡Todos buscan sus pares! Listos 6/8» quedaba encima de la cuerda. Ahora el estado va a la izquierda y el tendedero y la lavadora a la derecha. Al robar se usa todo el ancho como antes | ✅ |
 | P4 | **Celular acostado:** las etiquetas «Roba» y «Le roban» tapaban el nombre en la lista de jugadores | ✅ |
-| P5 | **Celular vertical con 7–8 jugadores:** cabían 4 letras del nombre. Ahora se ocultan «Bot » y «(tú)», así que se lee «Lava…», «Pelu…». Para leer más habría que agrandar las fichas o quitar el avatar | ⚠️ decisión |
+| P5 | **Celular vertical con 7–8 jugadores:** cabían 4 letras del nombre. Ahora se ocultan «Bot » y «(tú)», así que se lee «Lava…», «Pelu…». Ahora el nombre va en su propia línea, a todo el ancho de la ficha y debajo del avatar y los contadores: con 8 jugadores se leen 7 de 8 nombres completos | ✅ |
 | P6 | Los avisos («Bot X te robó: Unicornio») tapaban el código, el reloj y la pausa. Ahora salen debajo de la barra | ✅ |
 | P7 | **Celular acostado:** el panel de reacciones se salía de la pantalla por la derecha (se perdía una columna). Ahora se abre a la izquierda del botón | ✅ |
 | P8 | **Mazo completo con 2 jugadores:** tengo 17 calcetines y el cesto se desplaza en todos los formatos. Es la regla de la fase D («nunca se achican») | ℹ️ |
@@ -85,9 +85,9 @@ Leyenda: ✅ corregido en esta revisión · ⚠️ pendiente (hace falta arte o 
 | A1 | En «Tu perfil», las cifras (☁️ 🥇 🪰) eran emojis del sistema; ahora son iconos. Las 5 cifras caben en una fila en el computador (antes quedaban 4 + 1) | ✅ |
 | A2 | En «Ajustes», el tema mostraba ☀️ y 🌙 del sistema. Ahora todos los selectores convierten sus emojis en iconos | ✅ |
 | A3 | Error de hidratación en «Amigos» al cargar | ✅ (revisión anterior) |
-| A4 | `/perfil` da 404. La navegación usa `/cuenta`, así que nadie llega a `/perfil`, pero quien escriba la dirección a mano ve el 404 | ⚠️ ¿redirigir `/perfil` → `/cuenta`? |
+| A4 | `/perfil` da 404. La navegación usa `/cuenta`, así que nadie llega a `/perfil`, pero quien escriba la dirección a mano ve el 404 | ✅ `/perfil` lleva a `/cuenta` |
 | A5 | «Contacto» todavía dice que pronto habrá un correo | ⚠️ falta el correo antes de publicar |
-| A6 | «Privacidad» dice «Última actualización: 2026», sin día ni mes | ⚠️ poner la fecha |
+| A6 | «Privacidad» dice «Última actualización: 2026», sin día ni mes | ✅ «15 de diciembre de 2026», con el formato de cada idioma (`LEGAL_UPDATED` en `Legal.tsx`) |
 | A7 | El botón «Girar pantalla» de la barra (icono `rotate`) se ve como una mancha morada a 24 px | ✅ icono nuevo (§8) |
 | A8 | 404, reglas, términos y reembolsos: bien en los 4 formatos | ℹ️ |
 
@@ -95,8 +95,8 @@ Leyenda: ✅ corregido en esta revisión · ⚠️ pendiente (hace falta arte o 
 
 | # | Qué | Estado |
 |---|-----|--------|
-| U1 | **Celular acostado:** el botón «¡Empezar!» queda por debajo del borde (hay que desplazarse). Al avanzar, el texto de la instrucción queda detrás de la barra de navegación | ⚠️ |
-| U2 | El tutorial usa la mesa antigua (cajón de madera y cartas sin marco) y no el tendedero, el cesto ni las placas nuevas | ⚠️ decidir si se rediseña |
+| U1 | **Celular acostado:** el botón «¡Empezar!» queda por debajo del borde (hay que desplazarse). Al avanzar, el texto de la instrucción queda detrás de la barra de navegación. Ahora la explicación va a la izquierda y la mesa a la derecha, y todos los pasos caben sin desplazarse | ✅ |
+| U2 | El tutorial usa la mesa antigua (cajón de madera y cartas sin marco) y no el tendedero, el cesto ni las placas nuevas | ✅ Ahora usa el tendedero con los pares colgados, la lavadora nueva y el cesto de mimbre |
 | U3 | Las cartas pequeñas cortan el nombre («Fresi…», «La P…») | ℹ️ menor |
 | U4 | El botón para detener la voz era el emoji ⏹️; ahora es un icono | ✅ |
 
