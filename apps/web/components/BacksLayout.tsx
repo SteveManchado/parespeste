@@ -106,13 +106,28 @@ export function computeLayout(layout: Layout, n: number, seed: number, free?: (F
       break;
     }
     case 'libre': {
-      // como los colocó su dueño (x, y entre 0 y 1)
-      cw = n > 12 ? 9 : 10;
+      // como los colocó su dueño (x, y entre 0 y 1). Su cesto tiene otra forma que este dibujo:
+      // se busca el calcetín más grande y el alto justo para que ninguno tape a otro
+      const fs = Array.from({ length: n }, (_, i) => free?.[i] ?? ([n === 1 ? 0.5 : i / (n - 1), 0.5] as FreePos));
+      const MAX_H = 60;
+      let h = 0;
+      for (cw = 11; cw >= 5; cw -= 0.5) {
+        const ch = cw * 1.4;
+        const spanX = 100 - cw - 4;
+        h = 0;
+        for (let i = 0; i < n; i++) {
+          for (let j = i + 1; j < n; j++) {
+            if (Math.abs(fs[i][0] - fs[j][0]) * spanX >= cw * 1.06) continue;
+            const dy = Math.abs(fs[i][1] - fs[j][1]);
+            h = Math.max(h, dy > 0.001 ? (ch * 1.06) / dy : Infinity);
+          }
+        }
+        if (h <= MAX_H) break;
+      }
+      h = Math.min(h, MAX_H);
       const ch = cw * 1.4;
-      const h = 30;
       for (let i = 0; i < n; i++) {
-        const f = free?.[i] ?? [n === 1 ? 0.5 : i / (n - 1), 0.5];
-        pos.push({ x: cw / 2 + 2 + f[0] * (100 - cw - 4), y: lift + ch / 2 + f[1] * h, r: 0 });
+        pos.push({ x: cw / 2 + 2 + fs[i][0] * (100 - cw - 4), y: lift + ch / 2 + fs[i][1] * h, r: 0 });
       }
       height = lift + ch + h + 3;
       break;
