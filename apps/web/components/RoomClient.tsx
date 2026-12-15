@@ -1110,7 +1110,8 @@ function GameView({
   }, [view.players, view.you]);
 
   return (
-    <div className="table-body solo">
+    // mientras robas, el cesto de tu vecino ocupa la mesa (en el celular acostado tapa el tuyo un momento)
+    <div className={`table-body solo ${isRobber && view.phase === 'turn' && view.step === 'steal' ? 'robbing' : ''}`}>
       <div className="table-main">
         {/* asientos */}
         <div className="seats" style={{ ['--n' as string]: seats.length }}>

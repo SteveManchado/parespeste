@@ -9748,3 +9748,28 @@ button.menu-btn:active {
     --cw: 80px;
   }
 }
+
+
+/* =====================================================================
+   ROBAR EN EL CELULAR ACOSTADO
+   Mientras eliges qué calcetín robar, el cesto de tu vecino ocupa toda la columna derecha:
+   tu cesto se esconde ese momento (vuelve al robar). Así los dorsos se pueden tocar bien.
+   ===================================================================== */
+@media (orientation: landscape) and (max-height: 520px) {
+  .table.stage .table-body.robbing .table-main {
+    grid-template-rows: minmax(0, 1fr) 0px;
+    row-gap: 0;
+  }
+  .table.stage .table-body.robbing .my-area {
+    visibility: hidden;
+    overflow: hidden;
+  }
+  .table.stage .table-body.robbing .piles {
+    visibility: hidden;
+  }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .table.stage .table-body.robbing .center-zone {
+    padding-right: var(--rail);
+  }
+}
