@@ -300,7 +300,7 @@ export function Tutorial() {
             </div>
             {step === 4 && (
               <button className={`tuto-washer ${phase === 'draw' ? 'hot' : ''}`} onClick={drawWasher} disabled={phase !== 'draw'} aria-label={t('Lavadora')}>
-                <span className="art-washer" data-state={phase === 'draw' ? 'spin' : undefined} aria-hidden />
+                <span className="art-washer" data-state={phase === 'draw' ? 'open' : 'spin'} aria-hidden />
                 <small>{t('Lavadora')}</small>
               </button>
             )}

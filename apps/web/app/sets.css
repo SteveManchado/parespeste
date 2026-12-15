@@ -60,7 +60,8 @@
   --on-art-soft: #b4aacb;
 }
 
-/* la lavadora como dibujo del set (en vez de <img>, para que cada set ponga la suya) */
+/* la lavadora como dibujo del set (en vez de <img>, para que cada set ponga la suya).
+   Sin estado: vacía (puerta cerrada) · spin: llena · open: abierta (se está sacando uno) */
 .art-washer {
   display: block;
   aspect-ratio: 577 / 480;

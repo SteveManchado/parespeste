@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import {
@@ -897,7 +897,8 @@ function LobbyView({
         </div>
         <div className="round-table" style={{ ['--n' as string]: total }}>
           <div className="rt-felt">
-            <span className="art-washer" aria-hidden />
+            {/* antes de repartir, la lavadora está llena */}
+            <span className="art-washer" data-state="spin" aria-hidden />
           </div>
           {view.players.map((p, i) => {
             const ready = p.bot || p.id === view.hostId || p.lobbyReady;
@@ -1184,6 +1185,9 @@ function GameView({
   const isVictim = view.victimId === view.you;
   const prep = view.phase === 'prep';
   const mustDraw = isRobber && view.step === 'act' && !!view.stolen && !view.stolen.matched && !view.drew && view.pileCount > 0 && !hasPair(view.hand);
+  // abierta: te toca sacar o alguien acaba de sacar (hasta que termina su turno)
+  const washerOpen = view.phase === 'turn' && view.step === 'act' && (mustDraw || view.drew);
+  const washerState = washerOpen ? 'open' : view.pileCount > 0 ? 'spin' : undefined;
 
   // seats: empezando por quien está a mi lado
   const seats = useMemo(() => {
@@ -1281,7 +1285,8 @@ function GameView({
               aria-label={t('Lavadora: sacar un calcetín')}
             >
               {/* el dibujo lo pone el set de interfaz (sets.css) */}
-              <span className="washer-art art-washer" data-state={view.pileCount === 0 ? 'open' : mustDraw ? 'spin' : undefined} aria-hidden />
+              {/* llena si quedan calcetines, abierta mientras se saca uno y vacía (puerta cerrada) si no queda nada */}
+              <span className="washer-art art-washer" data-state={washerState} aria-hidden />
               <span className="n">{view.pileCount}</span>
               <span className="lbl">{t('Lavadora')}</span>
             </button>
@@ -1800,6 +1805,7 @@ function ReactionDock({ send, withChat }: { send: Send; withChat: boolean }) {
   // el servidor acepta una reacción cada 1,2 s: mientras tanto el panel se ve en pausa
   const [cool, setCool] = useState(false);
   const box = useRef<HTMLDivElement>(null);
+  const pop = useRef<HTMLDivElement>(null);
   const react = (e: string) => {
     if (cool) return;
     send({ t: 'emote', emote: e });
@@ -1809,6 +1815,33 @@ function ReactionDock({ send, withChat }: { send: Send; withChat: boolean }) {
   // primero tus favoritas (las marcas en la tienda › Armario); luego el resto
   const favs = favEmotes(profile);
   const rest = myEmotes(profile).filter((e) => !favs.includes(e));
+
+  // el panel nunca se sale de la pantalla: el botón cambia de sitio según la pantalla (al lado
+  // del chat, en columna, en el estante…), así que se corre lo que haga falta al abrirse
+  useLayoutEffect(() => {
+    const el = pop.current;
+    if (!open || !el) return;
+    const fit = () => {
+      el.style.translate = '';
+      // medido sin la animación de entrada (escala desde el centro)
+      const r = el.getBoundingClientRect();
+      const cx = (r.left + r.right) / 2;
+      const left = cx - el.offsetWidth / 2;
+      const right = cx + el.offsetWidth / 2;
+      const m = 8;
+      const dx = right > innerWidth - m ? innerWidth - m - right : left < m ? m - left : 0;
+      if (dx) el.style.translate = `${Math.round(dx)}px 0`;
+    };
+    fit();
+    // al girar el celular o cambiar el tamaño de la ventana se vuelve a colocar
+    const ro = new ResizeObserver(fit);
+    ro.observe(document.documentElement);
+    window.addEventListener('resize', fit);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener('resize', fit);
+    };
+  }, [open]);
 
   // se cierra al tocar fuera o con Esc; mientras está abierto se pueden mandar varias
   useEffect(() => {
@@ -1828,7 +1861,7 @@ function ReactionDock({ send, withChat }: { send: Send; withChat: boolean }) {
   return (
     <div ref={box} className={`react-dock ${withChat ? '' : 'solo'}`}>
       {open && (
-        <div className={`react-pop ${cool ? 'cool' : ''}`} role="menu" aria-label={t('Reacciones')}>
+        <div ref={pop} className={`react-pop ${cool ? 'cool' : ''}`} role="menu" aria-label={t('Reacciones')}>
           {[...favs, ...rest].map((e, i) => (
             <button
               key={e}
