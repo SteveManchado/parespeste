@@ -9658,3 +9658,93 @@ button.menu-btn:active {
     margin: 2px 0 8px;
   }
 }
+
+
+/* =====================================================================
+   FASE D · ESQUINAS SIN APLASTAR
+   Cada pieza se recorta en 9 trozos (esquinas, bordes y centro). Antes las esquinas se
+   reducían distinto a lo ancho que a lo alto y los adornos salían aplastados. Ahora cada
+   pieza tiene una sola escala (--k: tamaño en pantalla ÷ tamaño en el dibujo) y el ancho
+   del borde sale de multiplicar el recorte por --k. El formato solo cambia --k.
+   (El centro de las piezas de ahora aún se estira: lo arregla el arte nuevo, ver QA)
+   ===================================================================== */
+
+/* barra de arriba · recorte 60 (arriba y abajo) × 250 (lados) */
+.table.stage > .table-top {
+  --k: 0.167;
+  border-width: calc(60px * var(--k)) calc(250px * var(--k));
+  border-image: var(--art-barra) 60 250 fill / calc(60px * var(--k)) calc(250px * var(--k)) / 0 stretch;
+}
+
+/* placas de jugador · recorte 44 en los cuatro lados */
+.table.stage .seat {
+  --k: 0.27;
+  border-width: calc(44px * var(--k));
+  border-image: var(--art-plate) 44 fill / calc(44px * var(--k)) / 0 stretch;
+}
+.table.stage .seat.robber {
+  border-image-source: var(--art-plate-turn);
+}
+.table.stage .seat.out,
+.table.stage .seat:has(.tag.coral) {
+  border-image-source: var(--art-plate-off);
+}
+
+/* cesto · recorte 90 arriba, 240 a los lados, 95 abajo */
+.table.stage .my-area > .hand {
+  --k: 0.17;
+  border-width: calc(90px * var(--k)) calc(240px * var(--k)) calc(95px * var(--k));
+  border-image: var(--art-mano) 90 240 95 fill / calc(90px * var(--k)) calc(240px * var(--k)) calc(95px * var(--k)) / 0 stretch;
+}
+
+/* estante · recorte 60 × 230 (partida y sala de espera) */
+.table.stage .my-area > .actions,
+.table.stage.lobby .lobby-buttons {
+  --k: 0.12;
+  border-width: calc(60px * var(--k)) calc(230px * var(--k));
+  border-image: var(--art-dock) 60 230 fill / calc(60px * var(--k)) calc(230px * var(--k)) / 0 stretch;
+}
+
+/* celular en vertical */
+@media (max-aspect-ratio: 3/4) and (max-width: 600px) {
+  .table.stage .seat {
+    --k: 0.16;
+  }
+  .table.stage .my-area > .hand {
+    --k: 0.085;
+  }
+  .table.stage .my-area > .actions,
+  .table.stage.lobby .lobby-buttons {
+    --k: 0.07;
+  }
+}
+/* celular acostado */
+@media (orientation: landscape) and (max-height: 520px) {
+  .table.stage > .table-top {
+    --k: 0.14;
+  }
+  .table.stage .seat {
+    --k: 0.14;
+  }
+  .table.stage .my-area > .hand {
+    --k: 0.1;
+  }
+  .table.stage.lobby .lobby-buttons {
+    --k: 0.07;
+  }
+  /* el estante en columna no lleva madera */
+  .table.stage .my-area > .actions {
+    border: 0;
+    border-image: none;
+  }
+}
+/* celular en vertical: 3 filas de 4 calcetines (12) sin deslizar en un teléfono normal */
+@media (max-aspect-ratio: 3/4) and (max-width: 600px) {
+  .table.stage {
+    --cw: 62px;
+    --me-h: clamp(300px, 50dvh, 520px);
+  }
+  .big-cards .table.stage {
+    --cw: 80px;
+  }
+}

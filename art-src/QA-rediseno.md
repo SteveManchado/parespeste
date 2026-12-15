@@ -161,8 +161,8 @@ Además, los iconos actuales tienen lienzos de distinto ancho (de 130×160 a 196
 
    | Tamaño | Medida (px) | Dónde |
    |---|---|---|
-   | S | 52×70 | Celular horizontal |
-   | M | 72×96 | Celular vertical |
+   | S | 48×67 | Celular horizontal |
+   | M | 62×87 | Celular vertical (3 filas de 4) |
    | L | 96×128 | Tablet y portátil |
    | XL | 116×154 | Escritorio grande y ultrawide |
 
