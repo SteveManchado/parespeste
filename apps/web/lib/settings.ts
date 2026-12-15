@@ -25,6 +25,8 @@ export interface ClientSettings {
   theme: 'auto' | 'day' | 'night';
   /** Narrador: lee en voz alta lo que pasa y lo que te toca hacer. */
   voice: boolean;
+  /** Set de interfaz: 'auto' usa el de temporada si hay uno activo (lib/uiSets). */
+  uiSet: string;
 }
 
 export const DEFAULT_CLIENT_SETTINGS: ClientSettings = {
@@ -42,6 +44,7 @@ export const DEFAULT_CLIENT_SETTINGS: ClientSettings = {
   lang: 'auto',
   theme: 'auto',
   voice: false,
+  uiSet: 'auto',
 };
 
 const KEY = 'pp_settings_v1';

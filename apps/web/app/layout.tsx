@@ -4,6 +4,8 @@ import Script from 'next/script';
 import { Fredoka, Nunito } from 'next/font/google';
 import { ClientRoot } from '@/components/ClientRoot';
 import './globals.css';
+import './sets.css';
+import { UI_SET_SCRIPT } from '@/lib/uiSets';
 
 const fredoka = Fredoka({ subsets: ['latin'], variable: '--font-fredoka', weight: ['500', '600', '700'] });
 const nunito = Nunito({ subsets: ['latin'], variable: '--font-nunito', weight: ['600', '700', '800', '900'] });
@@ -79,7 +81,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         {/* aplica el tema antes de pintar para que no parpadee */}
         <script
           dangerouslySetInnerHTML={{
-            __html: `try{var s=JSON.parse(localStorage.getItem('pp_settings_v1')||'{}');var t=s.theme||'auto';var n=t==='night'||(t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.dataset.theme=n?'night':'day';if(s.reducedMotion)document.documentElement.classList.add('reduced')}catch(e){}`,
+            __html: `try{var s=JSON.parse(localStorage.getItem('pp_settings_v1')||'{}');var t=s.theme||'auto';var n=t==='night'||(t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.dataset.theme=n?'night':'day';${UI_SET_SCRIPT}if(s.reducedMotion)document.documentElement.classList.add('reduced')}catch(e){}`,
           }}
         />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }} />

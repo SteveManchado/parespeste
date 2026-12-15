@@ -114,8 +114,7 @@ export function Home() {
             </p>
             {/* la lavadora girando con calcetines volando alrededor */}
             <div className={`menu-washer ${hero ? 'ready' : ''}`} aria-hidden>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img className="mw-machine" src="/art/partida/washer-spin.webp" alt="" draggable={false} />
+              <span className="mw-machine art-washer" data-state="spin" />
               {(hero ?? HERO_DEFAULT).socks.map((k, i) => (
                 <span key={k} className={`mw-sock s${i}`}>
                   <Sock kind={k} />

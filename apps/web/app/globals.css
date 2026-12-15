@@ -7757,7 +7757,7 @@ body:has(.react-pop) .chat-pops {
   border-style: solid;
   border-color: transparent;
   border-width: 10px 34px;
-  border-image: url('/art/partida/barra.webp') 60 250 fill / 10px 34px / 0 stretch;
+  border-image: var(--art-barra) 60 250 fill / 10px 34px / 0 stretch;
   color: var(--ink);
 }
 .table.stage > .table-top::-webkit-scrollbar {
@@ -7816,15 +7816,15 @@ body:has(.react-pop) .chat-pops {
   border-width: 12px 12px;
   border-radius: 0;
   box-shadow: none;
-  border-image: url('/art/partida/plate.webp') 44 fill / 12px / 0 stretch;
+  border-image: var(--art-plate) 44 fill / 12px / 0 stretch;
 }
 .table.stage .seat.robber {
-  border-image-source: url('/art/partida/plate-turn.webp');
+  border-image-source: var(--art-plate-turn);
   transform: translateY(-4px);
 }
 .table.stage .seat.out,
 .table.stage .seat:has(.tag.coral) {
-  border-image-source: url('/art/partida/plate-off.webp');
+  border-image-source: var(--art-plate-off);
 }
 .table.stage .seat .avatar {
   --size: clamp(30px, 6dvh, 46px) !important;
@@ -7948,7 +7948,7 @@ body:has(.react-pop) .chat-pops {
   font-family: var(--font-title);
   font-weight: 700;
   color: var(--ink);
-  background: url('/art/partida/badge.webp') center / 100% 100% no-repeat;
+  background: var(--art-badge) center / 100% 100% no-repeat;
   color: #fff;
   text-shadow: 0 1px 0 rgba(0, 0, 0, 0.25);
 }
@@ -7973,7 +7973,7 @@ body:has(.react-pop) .chat-pops {
   height: min(100%, max(120px, 20dvh));
   padding: 0;
   margin: 0;
-  background: url('/art/partida/tendedero.webp') center top / 100% auto no-repeat;
+  background: var(--art-tendedero) center top / 100% auto no-repeat;
   border: 0;
   box-shadow: none;
   border-radius: 0;
@@ -8081,7 +8081,7 @@ body:has(.react-pop) .chat-pops {
   border-style: solid;
   border-color: transparent;
   border-width: 20px 40px 22px;
-  border-image: url('/art/partida/mano.webp') 90 240 95 fill / 20px 40px 22px / 0 stretch;
+  border-image: var(--art-mano) 90 240 95 fill / 20px 40px 22px / 0 stretch;
   background: none;
   box-shadow: none;
   border-radius: 0;
@@ -8118,7 +8118,7 @@ body:has(.react-pop) .chat-pops {
   border-style: solid;
   border-color: transparent;
   border-width: 6px 30px;
-  border-image: url('/art/partida/dock.webp') 60 230 fill / 6px 30px / 0 stretch;
+  border-image: var(--art-dock) 60 230 fill / 6px 30px / 0 stretch;
 }
 .table.stage .my-area > .actions::-webkit-scrollbar {
   display: none;
@@ -8289,11 +8289,12 @@ body:has(.react-pop) .chat-pops {
 
 /* De noche las piezas de tela (placas, barra) siguen siendo claras hasta que haya un set nocturno:
    su texto va oscuro para que se lea */
-[data-theme='night'] .table.stage .seat,
-[data-theme='night'] .table.stage > .table-top > .code {
-  --ink: #3b2f4a;
-  --muted: #6f6480;
-  color: #3b2f4a;
+/* texto sobre las piezas de tela: el set dice de qué color (las claras llevan tinta oscura) */
+.table.stage .seat,
+.table.stage > .table-top > .code {
+  --ink: var(--on-art-ink);
+  --ink-soft: var(--on-art-soft);
+  color: var(--on-art-ink);
 }
 
 
@@ -8358,7 +8359,7 @@ body:has(.react-pop) .chat-pops {
   display: grid;
   place-items: center;
 }
-.table.stage.lobby .round-table > .rt-felt img {
+.table.stage.lobby .round-table > .rt-felt .art-washer {
   position: absolute;
   left: 50%;
   top: 50%;
@@ -8437,7 +8438,7 @@ body:has(.react-pop) .chat-pops {
   min-height: 1.1em;
   font-size: 0.68rem;
   line-height: 1.1;
-  color: var(--muted);
+  color: var(--ink-soft);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -8536,7 +8537,7 @@ body:has(.react-pop) .chat-pops {
   border-style: solid;
   border-color: transparent;
   border-width: 6px 30px;
-  border-image: url('/art/partida/dock.webp') 60 230 fill / 6px 30px / 0 stretch;
+  border-image: var(--art-dock) 60 230 fill / 6px 30px / 0 stretch;
 }
 .table.stage.lobby .lobby-buttons > * {
   flex: none;
@@ -8773,7 +8774,7 @@ button.menu-btn:active {
 }
 .menu-btn.play {
   min-height: clamp(84px, 16dvh, 150px);
-  background: linear-gradient(180deg, #ff9d8f, var(--coral));
+  background: linear-gradient(180deg, color-mix(in srgb, var(--coral) 80%, white), var(--coral));
   outline: 4px solid var(--butter);
   outline-offset: -8px;
 }
@@ -8782,7 +8783,7 @@ button.menu-btn:active {
 }
 .menu-btn.friends {
   flex-direction: row;
-  background: linear-gradient(180deg, #7fd8bf, var(--mint));
+  background: linear-gradient(180deg, color-mix(in srgb, var(--mint) 75%, white), var(--mint));
 }
 .menu-btn.friends {
   gap: 10px;
@@ -8798,7 +8799,7 @@ button.menu-btn:active {
   }
 }
 .menu-btn.code {
-  background: linear-gradient(180deg, #cfc2fb, var(--lav));
+  background: linear-gradient(180deg, color-mix(in srgb, var(--lav) 70%, white), var(--lav));
   cursor: default;
 }
 .menu-btn.code .join-row {

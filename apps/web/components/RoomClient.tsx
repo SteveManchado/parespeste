@@ -716,8 +716,7 @@ function LobbyView({
         </div>
         <div className="round-table" style={{ ['--n' as string]: total }}>
           <div className="rt-felt">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/art/partida/washer.webp" alt="" draggable={false} />
+            <span className="art-washer" aria-hidden />
           </div>
           {view.players.map((p, i) => {
             const ready = p.bot || p.id === view.hostId || p.lobbyReady;
@@ -1168,13 +1167,8 @@ function GameView({
               onClick={() => mustDraw && send({ t: 'draw' })}
               aria-label={t('Lavadora: sacar un calcetín')}
             >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                className="washer-art"
-                src={`/art/partida/${view.pileCount === 0 ? 'washer-open' : mustDraw ? 'washer-spin' : 'washer'}.webp`}
-                alt=""
-                draggable={false}
-              />
+              {/* el dibujo lo pone el set de interfaz (sets.css) */}
+              <span className="washer-art art-washer" data-state={view.pileCount === 0 ? 'open' : mustDraw ? 'spin' : undefined} aria-hidden />
               <span className="n">{view.pileCount}</span>
               <span className="lbl">{t('Lavadora')}</span>
             </button>

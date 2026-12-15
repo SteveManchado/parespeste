@@ -2,6 +2,7 @@
 
 import { useEffect } from 'react';
 import { useSettings } from '@/lib/settings';
+import { pickUiSet, UI_SETS } from '@/lib/uiSets';
 import { useT } from '@/lib/i18n';
 import { useAuth } from '@/lib/auth';
 import { SocialBoot } from './Social';
@@ -37,6 +38,11 @@ export function ClientRoot({ children }: { children: React.ReactNode }) {
     mq.addEventListener('change', apply);
     return () => mq.removeEventListener('change', apply);
   }, [s.theme]);
+
+  // set de interfaz (el de temporada se activa solo en su fecha)
+  useEffect(() => {
+    document.documentElement.dataset.set = pickUiSet(UI_SETS, s.uiSet, new Date());
+  }, [s.uiSet]);
 
   // idioma
   useEffect(() => {

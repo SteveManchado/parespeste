@@ -135,3 +135,20 @@ Create a brand collaboration set based on the attached references. Faithfulness 
 
 En las colaboraciones basta con 2 reacciones: usa las celdas 6 y 7 de la hoja y pide en la 8 y la 9 una
 **segunda variante del avatar** y un **objeto de la marca convertido en carta**.
+
+---
+
+## Cómo se mete un set en el juego (después de generar el arte)
+
+El sistema ya está listo (`apps/web/lib/uiSets.ts` + `apps/web/app/sets.css`). Para un set nuevo, por ejemplo `navidad`:
+
+1. **Piezas**: genera el kit de interfaz con los prompts de `PROMPTS-interfaz.md` (hoja `partida-1` y las piezas anchas) usando el bloque de estilo del set, una vez de día y otra de noche. Recórtalas con `slice.py` a:
+   - `apps/web/public/art/sets/navidad/day/`
+   - `apps/web/public/art/sets/navidad/night/`
+
+   Con estos 11 nombres: `barra`, `plate`, `plate-turn`, `plate-off`, `badge`, `tendedero`, `mano`, `dock`, `washer`, `washer-spin`, `washer-open` (`.webp`).
+2. **Paleta y piezas**: en `apps/web/app/sets.css`, copia el bloque de ejemplo del principio: `[data-set='navidad']` para el día y `[data-set='navidad'][data-theme='night']` para la noche. Pon los colores de la muestra de paleta (`--cream`, `--paper`, `--mint`, `--coral`, `--butter`, `--lav`…). Si las piezas de noche son oscuras, pon `--on-art-ink` claro.
+3. **Fechas**: añade a `UI_SETS` en `lib/uiSets.ts`: `{ id: 'navidad', name: 'Navidad', from: '12-01', to: '01-06' }`. Se activa solo en esas fechas (también cuando cruzan el año) y fuera de ellas vuelve Standard.
+4. **Elegirlo a mano** (opcional): el ajuste `uiSet` ya existe (`'auto'` por defecto). Falta el selector en Ajustes, con su traducción a los 5 idiomas.
+
+Lo que un set no define se queda como en Standard, así que se puede empezar solo con la paleta y añadir las piezas después.

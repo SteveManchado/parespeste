@@ -1,0 +1,51 @@
+/* =====================================================================
+   SETS DE INTERFAZ (lib/uiSets.ts)
+   Cada set apunta las variables --art-* a sus piezas y, si quiere, cambia la paleta.
+   html lleva data-set="<id>" y data-theme="day|night".
+
+   Para un set nuevo, copia el bloque de abajo:
+     [data-set='navidad'] {
+       --art-barra: url('/art/sets/navidad/day/barra.webp');
+       …                         (las mismas 11 piezas)
+       --cream: …; --paper: …; --mint: …; --coral: …; --butter: …; --lav: …;
+     }
+     [data-set='navidad'][data-theme='night'] {
+       --art-barra: url('/art/sets/navidad/night/barra.webp');
+       …
+       --on-art-ink: #f3eeff;   (si sus piezas de noche son oscuras)
+       --on-art-soft: #b4aacb;
+     }
+   Lo que un set no define se queda como en Standard.
+   ===================================================================== */
+
+/* Standard: el de siempre. No tiene piezas nocturnas todavía, así que de noche usa las
+   de día (claras) y el texto encima sigue oscuro */
+:root {
+  --art-barra: url('/art/partida/barra.webp');
+  --art-plate: url('/art/partida/plate.webp');
+  --art-plate-turn: url('/art/partida/plate-turn.webp');
+  --art-plate-off: url('/art/partida/plate-off.webp');
+  --art-badge: url('/art/partida/badge.webp');
+  --art-tendedero: url('/art/partida/tendedero.webp');
+  --art-mano: url('/art/partida/mano.webp');
+  --art-dock: url('/art/partida/dock.webp');
+  --art-washer: url('/art/partida/washer.webp');
+  --art-washer-spin: url('/art/partida/washer-spin.webp');
+  --art-washer-open: url('/art/partida/washer-open.webp');
+  /* tinta para el texto que va encima de esas piezas */
+  --on-art-ink: #3b2f4a;
+  --on-art-soft: #6e6280;
+}
+
+/* la lavadora como dibujo del set (en vez de <img>, para que cada set ponga la suya) */
+.art-washer {
+  display: block;
+  aspect-ratio: 186 / 240;
+  background: var(--art-washer) center / contain no-repeat;
+}
+.art-washer[data-state='spin'] {
+  background-image: var(--art-washer-spin);
+}
+.art-washer[data-state='open'] {
+  background-image: var(--art-washer-open);
+}
