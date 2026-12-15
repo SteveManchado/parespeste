@@ -205,8 +205,8 @@ export function InviteFriendsButton({ code }: { code: string }) {
   const onlineN = friends.filter((f) => (s.presence[f.id] ?? 'offline') !== 'offline').length;
   return (
     <>
-      <button className="btn ghost small" onClick={() => setOpen(true)}>
-        <Icon name="friends" /> {t('Invitar amigos')}
+      <button className="btn ghost small invite-friends" onClick={() => setOpen(true)} title={t('Invitar amigos')} aria-label={t('Invitar amigos')}>
+        <Icon name="friends" /> <span className="if-text">{t('Invitar amigos')}</span>
         {onlineN > 0 && <span className="tag mint">{onlineN}</span>}
       </button>
       {open &&

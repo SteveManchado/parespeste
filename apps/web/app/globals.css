@@ -8655,12 +8655,13 @@ body:has(.react-pop) .chat-pops {
   min-height: 90px;
   max-height: 300px;
   display: flex;
-  align-items: flex-end;
+  /* centrado: si sobra alto, el abanico no se queda abajo dejando un hueco bajo el título */
+  align-items: center;
   justify-content: center;
-  padding-bottom: 4%;
+  padding-top: 4%;
 }
 .menu-fan .card {
-  --card-w: clamp(40px, min(19cqw, 52cqh), 120px);
+  --card-w: clamp(40px, min(19cqw, 56cqh), 120px);
   margin: 0 calc(var(--card-w) * -0.22);
   transform-origin: 50% 130%;
   transform: rotate(calc(var(--r) * 1deg)) translateY(calc(var(--lift, 0) * -1px));
@@ -10646,15 +10647,13 @@ body:has(.table.stage) .toasts {
   }
 }
 
-/* ===== Cesto en forma libre: el lienzo crece hacia abajo si hacen falta más filas =====
-   (Hand.freeGrid); la zona se desliza con el dedo sobre el fondo y sola al arrastrar cerca del borde */
+/* ===== Cesto sin deslizar: los calcetines se achican lo justo para caber (Hand.fit y freeGrid) ===== */
+.table.stage .my-area > .hand,
+.table.stage .my-area > .hand.many,
+.table.stage .my-area > .hand.lots,
 .hand.free,
 .table.stage .my-area > .hand.free {
-  overflow-x: hidden;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  scrollbar-width: thin;
-  touch-action: pan-y;
+  overflow: hidden;
 }
 .free-canvas {
   position: relative;
@@ -10904,5 +10903,224 @@ body:has(.table.stage) .toasts {
   }
   .mode-card small {
     font-size: 0.74rem;
+  }
+}
+
+/* ===== Barra de arriba: todo dentro de la costura =====
+   el marco se dibuja con un grosor --f (100px × --k) mayor que el borde que reserva; el relleno
+   compensa la diferencia y todos los botones miden lo mismo (--tb), centrados dentro del marco */
+.table.stage {
+  --top-h: 62px;
+}
+.table.stage > .table-top {
+  --k: 0.13;
+  --f: calc(100px * var(--k));
+  --tb: calc(var(--top-h) - 2 * var(--f) - 4px);
+  border-width: calc(var(--f) * 0.5);
+  padding: 0 calc(var(--f) * 0.5 + 3px);
+  gap: 6px;
+}
+.table.stage > .table-top .icon-btn,
+.table.stage > .table-top .pop-menu > .icon-btn {
+  width: var(--tb);
+  height: var(--tb);
+  min-height: 0;
+  padding: 0;
+}
+.table.stage > .table-top .icon-btn .ico {
+  width: calc(var(--tb) * 0.62);
+  height: calc(var(--tb) * 0.62);
+}
+.table.stage > .table-top .btn.small,
+.table.stage > .table-top .pause-btn,
+.table.stage > .table-top .tag,
+.table.stage > .table-top .timer {
+  height: var(--tb);
+  min-height: 0;
+  padding-top: 0;
+  padding-bottom: 0;
+  align-items: center;
+  box-shadow: none;
+  line-height: 1;
+}
+.table.stage > .table-top .btn.small .ico,
+.table.stage > .table-top .pause-btn .ico {
+  width: calc(var(--tb) * 0.55);
+  height: calc(var(--tb) * 0.55);
+}
+@media (max-aspect-ratio: 3/4) {
+  .table.stage {
+    --top-h: 54px;
+  }
+  .table.stage > .table-top {
+    --k: 0.1;
+  }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .table.stage {
+    --top-h: 46px;
+  }
+  .table.stage > .table-top {
+    --k: 0.085;
+  }
+}
+
+/* ===== Sala de espera: ••• de la silla dentro de la placa, en su esquina ===== */
+.table.stage.lobby .seat-menu {
+  left: 5px;
+  top: 5px;
+}
+.table.stage.lobby .seat-menu > .pop-btn {
+  width: 24px;
+  height: 24px;
+  border-width: 1.5px;
+  box-shadow: none;
+}
+.table.stage.lobby .seat-menu > .pop-btn .ico {
+  width: 16px;
+  height: 16px;
+}
+
+/* ===== Sala de espera: el estante de abajo nunca corta «Empezar» =====
+   los botones se encogen en vez de deslizarse; en el celular «Invitar amigos» queda solo con su dibujo */
+.table.stage.lobby .lobby-buttons {
+  overflow: visible;
+}
+.table.stage.lobby .lobby-buttons > * {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+.table.stage.lobby .lobby-buttons .btn.big {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@media (max-aspect-ratio: 3/4), (orientation: landscape) and (max-height: 520px) {
+  .table.stage.lobby .lobby-buttons .invite-friends .if-text {
+    display: none;
+  }
+  .table.stage.lobby .lobby-buttons .btn.big {
+    min-width: 130px;
+  }
+}
+/* vertical: los ajustes tampoco pasan por debajo de los botones flotantes de la derecha */
+@media (max-aspect-ratio: 4/5) {
+  .table.stage.lobby .lobby-settings {
+    margin-right: var(--rail);
+  }
+}
+/* acostado la placa es apaisada (ícono a la izquierda): el ••• va dentro, al final del nombre */
+@media (orientation: landscape) and (max-height: 520px) {
+  .table.stage.lobby .lobby-seat:has(.seat-menu) {
+    padding-right: 30px;
+  }
+  .table.stage.lobby .seat-menu {
+    left: auto;
+    right: 5px;
+    top: 50%;
+    transform: translateY(-50%);
+  }
+}
+
+/* ===== Partida: «Lavadora» debajo del dibujo (encima, la línea del suelo la tachaba) ===== */
+.table.stage .washer .lbl {
+  top: calc(100% + 2px);
+  bottom: auto;
+}
+/* celular en vertical: el estante termina antes de los botones flotantes y lo de dentro va centrado */
+@media (max-aspect-ratio: 3/4) and (max-width: 600px) {
+  .table.stage:not(.lobby) .my-area > .actions {
+    padding-right: 8px;
+    margin-right: 112px;
+    justify-content: center;
+  }
+}
+/* acostado no queda hueco libre para el aviso de «arrastra»: quedaría detrás de los calcetines */
+@media (orientation: landscape) and (max-height: 520px) {
+  .free-canvas .free-hint {
+    display: none;
+  }
+}
+
+/* ===== «Así te ven los demás»: Barajar y Listo a la derecha; acostado, el dibujo al lado de las formas ===== */
+.hand-preview > .actions,
+.table-body.solo .my-area .hand-preview > .actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .hand-preview {
+    width: min(96vw, 880px);
+    max-height: calc(100dvh - 12px);
+    overflow: hidden;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    column-gap: 12px;
+    align-items: start;
+    padding: 10px 14px;
+  }
+  .hand-preview > .hand-preview-title {
+    grid-column: 1 / -1;
+    margin-bottom: 6px;
+  }
+  .hand-preview > .hand-preview-sub {
+    display: none;
+  }
+  .hand-preview > .hand-preview-backs {
+    grid-column: 1;
+    grid-row: 2 / span 2;
+    margin: 0;
+    align-self: stretch;
+    display: grid;
+    place-items: center;
+    --hp-h: calc(100dvh - 110px);
+  }
+  .hand-preview > .lay-picker {
+    grid-column: 2;
+    grid-row: 2;
+    margin: 0;
+  }
+  .hand-preview > .lay-picker .lbl {
+    display: none;
+  }
+  .hand-preview .lay-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 5px;
+  }
+  .hand-preview .lay-grid button {
+    min-height: 0;
+    padding: 5px 2px;
+    gap: 2px;
+    font-size: 0.7rem;
+  }
+  .hand-preview .lay-grid .lay-ico .ico {
+    width: 24px;
+    height: 24px;
+  }
+  .hand-preview > .actions {
+    grid-column: 2;
+    grid-row: 3;
+    margin-top: 8px;
+  }
+}
+@media (max-aspect-ratio: 3/4) and (max-width: 600px) {
+  /* «Sacar de la lavadora» y «Terminar turno» se parten en dos líneas antes que salirse del estante */
+  .table.stage:not(.lobby) .my-area > .actions > .btn {
+    flex: 0 1 auto;
+    min-width: 0;
+    white-space: normal;
+    line-height: 1.05;
+    text-align: center;
+    padding-left: 7px;
+    padding-right: 7px;
+    font-size: 0.8rem;
+  }
+  .table.stage:not(.lobby) .my-area > .actions {
+    gap: 4px;
+    padding-left: 4px;
+    padding-right: 4px;
   }
 }
