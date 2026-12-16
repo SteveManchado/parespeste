@@ -40,6 +40,8 @@ export interface Settings {
   pauseSeconds: number;
   /** Asientos al azar en cada ronda; si no, el orden que deja el anfitrión en la sala. */
   randomSeats?: boolean;
+  /** Cuenta atrás de 3 s antes de poder robar (false = se roba en cuanto empieza el turno). */
+  stealWait?: boolean;
   /** Se puede entrar solo a mirar (y, si la sala es pública, la partida en curso sale en la portada). */
   spectate?: boolean;
   /** Radio (presiona y habla): mensajes de voz cortos entre los jugadores. */
@@ -67,6 +69,7 @@ export const DEFAULT_SETTINGS: Settings = {
   pairs: 0,
   pauseSeconds: 120,
   randomSeats: false,
+  stealWait: true,
   spectate: true,
   radio: true,
   scene: SCENE_RANDOM,
@@ -588,6 +591,7 @@ export class Game {
     if (patch.pairs !== undefined && PAIR_OPTIONS.includes(patch.pairs)) st.pairs = patch.pairs;
     if (patch.pauseSeconds !== undefined && PAUSE_OPTIONS.includes(patch.pauseSeconds)) st.pauseSeconds = patch.pauseSeconds;
     if (patch.randomSeats !== undefined) st.randomSeats = !!patch.randomSeats;
+    if (patch.stealWait !== undefined) st.stealWait = !!patch.stealWait;
     if (patch.distinct !== undefined) {
       st.distinct = !!patch.distinct;
       st.distinctSet = true;
@@ -912,9 +916,10 @@ export class Game {
     this.s.drew = false;
     this.s.drawnId = null;
     this.s.aim = null;
-    // primero la cuenta atrás para robar; el tiempo del turno empieza a correr después
-    this.s.stealAt = this.now() + STEAL_WAIT_MS;
-    this.s.deadline = this.s.stealAt + this.s.settings.turnSeconds * 1000;
+    // primero la cuenta atrás para robar (si la sala la tiene); el tiempo del turno empieza a correr después
+    const wait = this.s.settings.stealWait === false ? 0 : STEAL_WAIT_MS;
+    this.s.stealAt = wait ? this.now() + wait : null;
+    this.s.deadline = this.now() + wait + this.s.settings.turnSeconds * 1000;
     this.emit({ type: 'turn', robber: robberId, victim: victim.id });
     // Quedan dos y el vecino solo tiene La Peste: robarla es obligatorio y quien la roba pierde.
     // No se espera a que lo «acepte»: se roba sola y termina la ronda.

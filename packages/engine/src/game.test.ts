@@ -248,6 +248,19 @@ describe('cuenta atrás para robar', () => {
     expect(g.viewFor(next).stealAt).toBeNull();
   });
 
+  it('sin la cuenta atrás, se roba en cuanto empieza el turno', () => {
+    const { g, advance } = setup(3, 5);
+    expect(g.updateSettings('p0', { stealWait: false }).ok).toBe(true);
+    g.start('p0');
+    readyAll(g);
+    expect(g.s.stealAt).toBeNull();
+    expect(g.waitingSteal()).toBe(false);
+    expect(g.s.deadline).not.toBeNull();
+    // (solo esperan los dados, si los hubo)
+    advance(DICE_MS * 8);
+    expect(g.steal(g.s.robberId!, 0).ok).toBe(true);
+  });
+
   it('la pausa también detiene la cuenta atrás', () => {
     const { g, advance } = setup(3, 5);
     g.start('p0');

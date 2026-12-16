@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { PESTE_ID, getSock } from '@pp/engine';
 import { Avatar, CardBack, CardFace, Footer, TopNav } from '@/components/bits';
 import { FxBack } from '@/components/BackFx';
+import { ItemArt } from '@/components/PrizeArt';
 import { Ranking } from '@/components/Ranking';
 import { authEnabled } from '@/lib/auth';
 import { COLLECTIBLE, LEGENDS, sockInfo, specialAt, specialTier } from '@/lib/calcepedia';
@@ -102,30 +103,6 @@ function PrizeChips({ c, t }: { c: Challenge; t: T }) {
   );
 }
 
-/** Cómo se ve un cosmético de premio (para el detalle del reto). */
-function ItemArt({ item, profile, t }: { item: Item; profile: Profile | null; t: T }) {
-  const me = avatarEmoji(profile);
-  const back = getItem(profile?.equipped.back ?? 'back:cesto')?.key ?? 'cesto';
-  switch (item.category) {
-    case 'avatar':
-      return <Avatar emoji={item.emoji ?? '🧦'} size={64} />;
-    case 'frame':
-      return <Avatar emoji={me} frame={item.key} size={64} />;
-    case 'back':
-      return <CardBack back={item.key} style={{ ['--card-w' as string]: '62px' }} />;
-    case 'efecto':
-      return <FxBack back={back} fx={item.key} width="62px" />;
-    case 'peste':
-      return <CardFace kind={PESTE_ID} skin={item.key} style={{ ['--card-w' as string]: '62px' }} />;
-    case 'fondo':
-      return <span className={`fondo-swatch prize-fondo fondo-${item.key}`} />;
-    case 'titulo':
-      return <span className="title-chip">{t(titleText(item.id) ?? item.name)}</span>;
-    default:
-      return <span className="prize-emoji">{ico(CATEGORY_ICON[item.category])}</span>;
-  }
-}
-
 /** Detalle de un reto: qué pide, cuánto llevas y cada premio dibujado. */
 function RetoDetail({ c, profile, t, onClose, onClaim }: { c: Challenge; profile: Profile | null; t: T; onClose: () => void; onClaim: () => void }) {
   const st = challengeState(profile, c);
@@ -206,6 +183,11 @@ function RetoDetail({ c, profile, t, onClose, onClaim }: { c: Challenge; profile
   );
 }
 
+type RetoFilter = 'all' | 'ready' | 'open' | 'claimed';
+type RetoSort = 'estado' | 'cerca' | 'premio' | 'familia';
+/** las familias en el orden en que se definen */
+const FAMILY_ORDER = [...new Set(CHALLENGES.map((c) => c.family))];
+
 function Retos({ profile, t }: { profile: Profile | null; t: T }) {
   const [flash, setFlash] = useState<string | null>(null);
   const [detail, setDetail] = useState<Challenge | null>(null);
@@ -220,9 +202,28 @@ function Retos({ profile, t }: { profile: Profile | null; t: T }) {
     setFlash('checkin');
     setTimeout(() => setFlash(null), 1600);
   };
-  // por familia: el siguiente reto pendiente arriba; los cobrados al final
-  const order = (c: Challenge) => ({ ready: 0, open: 1, claimed: 2 })[challengeState(profile, c)];
-  const list = useMemo(() => [...CHALLENGES].sort((a, b) => order(a) - order(b)), [profile]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [show, setShow] = useState<RetoFilter>('all');
+  const [sort, setSort] = useState<RetoSort>('estado');
+  const stateOf = (c: Challenge) => challengeState(profile, c);
+  const pct = (c: Challenge) => (profile ? Math.min(1, c.progress(profile) / c.goal) : 0);
+  const pass: Record<RetoFilter, (c: Challenge) => boolean> = {
+    all: () => true,
+    ready: (c) => stateOf(c) === 'ready',
+    open: (c) => stateOf(c) === 'open',
+    claimed: (c) => stateOf(c) === 'claimed',
+  };
+  // estado: para reclamar, en curso (el más avanzado arriba) y cobrados al final
+  const order = (c: Challenge) => ({ ready: 0, open: 1, claimed: 2 })[stateOf(c)];
+  const cmp: Record<RetoSort, (a: Challenge, b: Challenge) => number> = {
+    estado: (a, b) => order(a) - order(b) || pct(b) - pct(a),
+    cerca: (a, b) => (stateOf(a) === 'claimed' ? 1 : 0) - (stateOf(b) === 'claimed' ? 1 : 0) || pct(b) - pct(a),
+    premio: (a, b) => b.prize.pelusas - a.prize.pelusas,
+    familia: (a, b) => FAMILY_ORDER.indexOf(a.family) - FAMILY_ORDER.indexOf(b.family) || a.tier - b.tier,
+  };
+  const list = useMemo(() => CHALLENGES.filter(pass[show]).sort(cmp[sort]), [profile, show, sort]); // eslint-disable-line react-hooks/exhaustive-deps
+  // por familia van agrupados (Al podio I, II, III…)
+  const groups: [Challenge | null, Challenge[]][] =
+    sort === 'familia' ? FAMILY_ORDER.map((f) => list.filter((c) => c.family === f)).filter((l) => l.length).map((l) => [l[0], l]) : [[null, list]];
 
   const claim = (c: Challenge) => {
     if (!claimChallenge(c.id)) return;
@@ -277,8 +278,39 @@ function Retos({ profile, t }: { profile: Profile | null; t: T }) {
         </span>
       </div>
       <p className="muted small">{t('Las partidas solo contra bots no cuentan para los retos')}</p>
+      <div className="calce-filters">
+        <div className="chips" role="group" aria-label={t('Mostrar')}>
+          {(
+            [
+              ['all', t('Todos')],
+              ['ready', t('Para reclamar')],
+              ['open', t('En curso')],
+              ['claimed', t('Cobrados')],
+            ] as [RetoFilter, string][]
+          ).map(([k, label]) => (
+            <button key={k} type="button" className={`chip ${show === k ? 'on' : ''}`} aria-pressed={show === k} onClick={() => setShow(k)}>
+              {label} <span className="chip-n">{CHALLENGES.filter(pass[k]).length}</span>
+            </button>
+          ))}
+        </div>
+        <select value={sort} onChange={(e) => setSort(e.target.value as RetoSort)} aria-label={t('Ordenar')}>
+          <option value="estado">{t('Por estado')}</option>
+          <option value="cerca">{t('Más cerca de lograrse')}</option>
+          <option value="premio">{t('Mejor premio')}</option>
+          <option value="familia">{t('Por tipo de reto')}</option>
+        </select>
+      </div>
+      {!list.length && <p className="muted calce-empty">{t('No hay retos con este filtro')}</p>}
+      {groups.map(([head, items]) => (
+      <div key={head?.family ?? 'all'} className="calce-group">
+        {head && (
+          <h3 className="calce-group-head">
+            <span>{ico(head.icon)} {t(head.name)}</span>
+            <small className="muted">{t('{a} de {b} cobrados', { a: items.filter((c) => stateOf(c) === 'claimed').length, b: items.length })}</small>
+          </h3>
+        )}
       <ul className="reto-list">
-        {list.map((c) => {
+        {items.map((c) => {
           const st = challengeState(profile, c);
           const have = profile ? Math.min(c.goal, c.progress(profile)) : 0;
           return (
@@ -325,6 +357,8 @@ function Retos({ profile, t }: { profile: Profile | null; t: T }) {
           );
         })}
       </ul>
+      </div>
+      ))}
       {detail && (
         <RetoDetail
           c={detail}
@@ -342,7 +376,9 @@ function Retos({ profile, t }: { profile: Profile | null; t: T }) {
 
 // ---------------------------------------------------------------- Calcepedia
 
-type Filter = 'all' | 'seen' | 'missing' | 'special';
+type Filter = 'all' | 'seen' | 'missing' | 'special' | 'available' | 'legend';
+/** rareza (agrupados), los que te faltan menos para su especial, los que más has juntado, por nombre */
+type SockSort = 'rareza' | 'cerca' | 'pares' | 'nombre';
 type Book = 'socks' | 'peste';
 
 function Calcepedia({ profile, t }: { profile: Profile | null; t: T }) {
@@ -428,6 +464,7 @@ function PesteBook({ profile, t }: { profile: Profile | null; t: T }) {
 function SockBook({ profile, t }: { profile: Profile | null; t: T }) {
   const [filter, setFilter] = useState<Filter>('all');
   const [rarity, setRarity] = useState<Rarity | ''>('');
+  const [sort, setSort] = useState<SockSort>('rareza');
   const [open, setOpen] = useState<string | null>(null);
   const count = (k: string) => profile?.socks?.[k] ?? 0;
   const special = (k: string) => !!profile?.specials?.includes(k);
@@ -438,10 +475,34 @@ function SockBook({ profile, t }: { profile: Profile | null; t: T }) {
   const isLegend = (k: string) => LEGENDS.includes(k);
   const howTo = (k: string) => CHALLENGES.find((c) => c.prize.sock === k);
   const legends = LEGENDS.filter(won).length;
+  const known = (k: string) => count(k) > 0 || special(k) || profile?.fav === k || won(k);
+  // puede salir en tus partidas: cualquier calcetín de la colección y las legendarias que ya ganaste
+  const available = (k: string) => !isLegend(k) || won(k);
+  const pass: Record<Filter, (k: string) => boolean> = {
+    all: () => true,
+    seen: (k) => count(k) > 0,
+    missing: (k) => !known(k),
+    special: special,
+    available,
+    legend: isLegend,
+  };
+  // qué tan cerca está su media especial (0 a 1); las que ya tienes o no puedes juntar, al final
+  const near = (k: string) => (special(k) || !available(k) ? -1 : Math.min(count(k), specialAt(k)) / specialAt(k));
+  const byRarity = (a: string, b: string) => RARITY_ORDER.indexOf(sockInfo(a).rarity) - RARITY_ORDER.indexOf(sockInfo(b).rarity);
+  const byName = (a: string, b: string) => (known(a) ? 0 : 1) - (known(b) ? 0 : 1) || t(getSock(a).name).localeCompare(t(getSock(b).name));
+  const cmp: Record<SockSort, (a: string, b: string) => number> = {
+    rareza: (a, b) => byRarity(a, b) || near(b) - near(a),
+    cerca: (a, b) => near(b) - near(a) || byRarity(a, b),
+    pares: (a, b) => count(b) - count(a) || byRarity(a, b),
+    nombre: byName,
+  };
   const ids = [...COLLECTIBLE, ...LEGENDS]
     .filter((k) => !rarity || sockInfo(k).rarity === rarity)
-    .filter((k) => (filter === 'seen' ? count(k) > 0 : filter === 'missing' ? count(k) === 0 : filter === 'special' ? special(k) : true))
-    .sort((a, b) => RARITY_ORDER.indexOf(sockInfo(a).rarity) - RARITY_ORDER.indexOf(sockInfo(b).rarity));
+    .filter(pass[filter])
+    .sort(cmp[sort]);
+  // por rareza van agrupados, con cuántos llevas de cada grupo
+  const groups: [Rarity | null, string[]][] =
+    sort === 'rareza' ? RARITY_ORDER.map((r) => [r, ids.filter((k) => sockInfo(k).rarity === r)] as [Rarity, string[]]).filter(([, l]) => l.length) : [[null, ids]];
   const sel = open ? getSock(open) : null;
   const fav = profile?.fav ?? null;
   // los recién registrados llevan «¡Nuevo!» mientras estés aquí; el aviso de la barra se apaga al verlos
@@ -498,36 +559,57 @@ function SockBook({ profile, t }: { profile: Profile | null; t: T }) {
           {(
             [
               ['all', t('Todos')],
-              ['seen', t('Registrados')],
-              ['missing', t('Por descubrir')],
+              ['seen', t('Vistos')],
+              ['missing', t('Sin info')],
+              ['available', t('Disponibles')],
               ['special', t('Especiales')],
+              ['legend', t('Legendarias')],
             ] as [Filter, string][]
           ).map(([k, label]) => (
             <button key={k} type="button" className={`chip ${filter === k ? 'on' : ''}`} aria-pressed={filter === k} onClick={() => setFilter(k)}>
-              {label}
+              {label} <span className="chip-n">{[...COLLECTIBLE, ...LEGENDS].filter((x) => (!rarity || sockInfo(x).rarity === rarity) && pass[k](x)).length}</span>
             </button>
           ))}
         </div>
-        <select value={rarity} onChange={(e) => setRarity(e.target.value as Rarity | '')} aria-label={t('Rareza')}>
-          <option value="">{t('Cualquier rareza')}</option>
-          {RARITY_ORDER.map((r) => (
-            <option key={r} value={r}>
-              {t(RARITY_LABEL[r])}
-            </option>
-          ))}
-        </select>
+        <div className="calce-selects">
+          <select value={rarity} onChange={(e) => setRarity(e.target.value as Rarity | '')} aria-label={t('Rareza')}>
+            <option value="">{t('Cualquier rareza')}</option>
+            {RARITY_ORDER.map((r) => (
+              <option key={r} value={r}>
+                {t(RARITY_LABEL[r])}
+              </option>
+            ))}
+          </select>
+          <select value={sort} onChange={(e) => setSort(e.target.value as SockSort)} aria-label={t('Ordenar')}>
+            <option value="rareza">{t('Por rareza')}</option>
+            <option value="cerca">{t('Próxima especial')}</option>
+            <option value="pares">{t('Más pares')}</option>
+            <option value="nombre">{t('Por nombre')}</option>
+          </select>
+        </div>
       </div>
+      {filter === 'available' && <p className="muted small">{t('Los que pueden salir en tus partidas: toda la colección y las legendarias que ya ganaste')}</p>}
+      {sort === 'cerca' && <p className="muted small">{t('Primero los que tienen su media especial más cerca')}</p>}
+      {!ids.length && <p className="muted calce-empty">{t('No hay calcetines con estos filtros')}</p>}
 
+      {groups.map(([r, list]) => (
+      <div key={r ?? 'all'} className="calce-group">
+        {r && (
+          <h3 className="calce-group-head">
+            <span className={`rarity-pill r-${r}`}>{t(RARITY_LABEL[r])}</span>
+            <small className="muted">{t('{a} de {b} vistos', { a: list.filter((k) => count(k) > 0).length, b: list.length })}</small>
+          </h3>
+        )}
       <div className="calce-grid">
-        {ids.map((k) => {
+        {list.map((k) => {
           const n = count(k);
-          const known = n > 0 || special(k) || fav === k || won(k);
+          const seenIt = known(k);
           const info = sockInfo(k);
           return (
             <button
               key={k}
               type="button"
-              className={`calce-card r-${info.rarity} ${known ? '' : 'unknown'} ${special(k) ? 'is-special' : ''}`}
+              className={`calce-card r-${info.rarity} ${seenIt ? '' : 'unknown'} ${special(k) ? 'is-special' : ''}`}
               onClick={() => setOpen(k)}
             >
               <span className="rarity-dot" title={t(RARITY_LABEL[info.rarity])} />
@@ -538,7 +620,7 @@ function SockBook({ profile, t }: { profile: Profile | null; t: T }) {
                 </span>
               )}
               <CardFace kind={k} special={special(k)} style={{ ['--card-w' as string]: '62px' }} />
-              <b>{known ? t(getSock(k).name) : '???'}</b>
+              <b>{seenIt ? t(getSock(k).name) : '???'}</b>
               <small className="muted">
                 {isLegend(k) && !won(k)
                   ? ico(t('🏆 Premio de reto'))
@@ -553,6 +635,8 @@ function SockBook({ profile, t }: { profile: Profile | null; t: T }) {
           );
         })}
       </div>
+      </div>
+      ))}
 
       {sel && open && (
         <div className="modal-backdrop" onClick={() => setOpen(null)}>

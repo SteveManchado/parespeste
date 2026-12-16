@@ -12,6 +12,7 @@ import {
   dealPlan,
   LAYOUTS,
   PESTE_ID,
+  getSock,
   PREP_OPTIONS,
   TURN_OPTIONS,
   type Card,
@@ -30,10 +31,12 @@ import { setWhere } from '@/lib/social';
 import { InviteFriendsButton } from './Social';
 import { openProfile } from './ProfileCard';
 import { BugReportButton } from './BugReport';
+import { Wardrobe } from '@/components/Wardrobe';
 import { addHistory, avatarEmoji, claimReward, equippedKey, favEmotes, getProfile, levelOf, myEmotes, recordPairs, rewardFor, useProfile, type Reward } from '@/lib/profile';
-import { CHALLENGES, ROMAN } from '@/lib/challenges';
+import { CHALLENGES, ROMAN, challengeState, claimChallenge, prizeItems, type Challenge, type Prize } from '@/lib/challenges';
+import { ItemArt } from './PrizeArt';
 import { specialAt } from '@/lib/calcepedia';
-import { randomBotCosmetics } from '@/lib/cosmetics';
+import { getItem, hasArt, randomBotCosmetics, rarityOf, type Item } from '@/lib/cosmetics';
 import { askConfirm, confirmOpen } from '@/components/Confirm';
 import { useAuth } from '@/lib/auth';
 import { backKey, backStyle } from '@/lib/art';
@@ -622,27 +625,24 @@ export function RoomClient({ code }: { code: string }) {
       {view.startAt !== null && !inGame && <Countdown view={view} send={send} serverNow={room.serverNow} />}
       {view.pause && inGame && <PauseOverlay view={view} send={send} serverNow={room.serverNow} chat={settings.chatOn ? chat : null} />}
 
+      {/* «Cambiar ícono y cosméticos» abre el Armario; al cerrarlo la sala recibe tu nuevo look
+          (si el ícono que elegiste ya lo usa otro en esta sala, aquí sigues con el que tenías) */}
       {editing && (
-        <JoinModal
-          code={code}
-          taken={[...view.players, ...view.spectators].map((p) => ({ avatar: p.avatar, name: p.name }))}
-          mine={[...view.players, ...view.spectators].find((p) => p.id === view.you)?.avatar}
-          error={room.joinError}
-          roomOnly={soloRoom}
-          onJoin={(avatar) => {
-            room.join(avatar);
+        <Wardrobe
+          onClose={() => {
             setEditing(false);
+            const all = [...view.players, ...view.spectators];
+            const now = all.find((p) => p.id === view.you)?.avatar;
+            const want = avatarEmoji(getProfile());
+            room.join(all.some((p) => p.id !== view.you && p.avatar === want) ? now : null);
           }}
-          onCancel={() => setEditing(false)}
-          cancelLabel={t('Cancelar')}
-          withLook
         />
       )}
 
       {dice.length > 0 && <DiceOverlay ev={dice[0]} view={view} onDone={() => setDice((d) => d.slice(1))} />}
 
       {showResults && view.phase === 'over' && dice.length === 0 && (
-        <Results view={view} reward={reward} send={send} onClose={() => setShowResults(false)} />
+        <Results view={view} reward={reward} send={send} onClose={() => setShowResults(false)} onLeave={askLeave} />
       )}
     </div>
     </ServerNowCtx.Provider>
@@ -1018,6 +1018,13 @@ function LobbyView({
                 <small>{s.randomSeats ? t('Se sortean en cada ronda') : t('El anfitrión decide quién va al lado de quién')}</small>
               </label>
               <Switch label={t('Asientos al azar')} on={!!s.randomSeats} onChange={(v) => isHost && send({ t: 'settings', patch: { randomSeats: v } })} />
+            </div>
+            <div className="setting-row">
+              <label>
+                {t('Cuenta atrás para robar')}
+                <small>{s.stealWait === false ? t('Se roba en cuanto empieza el turno') : t('3 segundos de espera antes de cada robo')}</small>
+              </label>
+              <Switch label={t('Cuenta atrás para robar')} on={s.stealWait !== false} onChange={(v) => isHost && send({ t: 'settings', patch: { stealWait: v } })} />
             </div>
             <p className="muted" style={{ fontSize: '0.88rem', marginBottom: 0 }}>
               <Rich
@@ -1494,9 +1501,9 @@ export function GameView({
               </div>
               <p className="muted" style={{ margin: 0, fontSize: '0.82rem', textAlign: 'center' }}>
                 {ico(isRobber
-                  ? `${t('{name} los puso así: {shape}', { name: victim.name, shape: t(LAYOUT_INFO[victim.layout].label).toLowerCase() })}${victim.offer !== null ? ` · ${t('Te ofrece uno 🎣… ¿será una trampa?')}` : ''} · ${t('En el celular: toca para apuntar y otra vez para robar')}`
+                  ? `${t('{name} los puso así: {shape}', { name: victim.name, shape: t(LAYOUT_INFO[victim.layout].label).toLowerCase() })}${window.matchMedia('(hover: hover)').matches ? '' : ` · ${t('Toca para apuntar y otra vez para robar')}`}`
                   : isVictim
-                    ? `${t('Así te ve {name}: {shape}', { name: robber?.name, shape: t(LAYOUT_INFO[victim.layout].label).toLowerCase() })}${victim.offer !== null ? ` ${t('Tienes uno ofrecido 🎣')}` : ''}`
+                    ? t('Así te ve {name}: {shape}', { name: robber?.name, shape: t(LAYOUT_INFO[victim.layout].label).toLowerCase() })
                     : t('{name} los muestra así: {shape}', { name: victim.name, shape: t(LAYOUT_INFO[victim.layout].label).toLowerCase() }))}
               </p>
             </div>
@@ -1697,6 +1704,8 @@ export function MyZone({
   if (iWatch) hint = { em: '🍿', text: S(t('Estás de espectador. Si quieres jugar, entrarás en la siguiente ronda')) };
   else if (view.spectator) hint = { em: '👀', text: S(t('Estás mirando esta ronda. Entrarás en la siguiente')) };
   else if (me?.out) hint = { em: '🎉', text: S(t('¡Saliste en el puesto #{n}! Mira cómo termina y chatea con los demás', { n: me.place })) };
+  // al ofrecer, la indicación va en la misma línea de ayuda: no aparece nada debajo que mueva el cesto
+  else if (offerMode) hint = { em: '🎣', tone: 'go', text: S(t('Toca el calcetín que quieres ofrecer')) };
   else if (prep && me?.ready) hint = { em: '⏳', text: S(t('Listo. Esperando a que los demás terminen de buscar pares…')) };
   else if (prep)
     hint = { em: '🔎', tone: 'go', text: R('Toca **dos calcetines iguales** para guardarlos en el cajón. La Peste 🪰 no se puede guardar. Cuando acabes, pulsa **¡Listo!**') };
@@ -1845,7 +1854,6 @@ export function MyZone({
                   <span className="tool-lbl">{me.offer !== null ? t('Quitar') : t('Ofrecer')}</span>
                 </button>
               </div>
-              {offerMode && <p className="offer-hint">{ico(t('🎣 Toca el calcetín que quieres ofrecer'))}</p>}
               <div className="main-act">
                 {prep && !me.ready ? (
                   <button className={`btn big ${pending ? 'ghost' : ''}`} aria-disabled={pending} onClick={() => send({ t: 'ready' })}>
@@ -2523,193 +2531,279 @@ function DiceOverlay({ ev, view, onDone }: { ev: Extract<GameEvent, { type: 'dic
   );
 }
 
-/** Lo que te dejó la ronda: pelusas y nivel, los pares que juntaste y los retos en los que avanzaste. */
-function RoundSummary({ reward }: { reward: Reward }) {
+/** Lo que da un reto, en pequeño: pelusas, cosméticos y medias. */
+function PrizeChips({ prize }: { prize: Prize }) {
   const t = useT();
   const profile = useProfile();
-  const lv = reward.level;
-  const prog = lv ? levelOf(lv.xp) : null;
+  const items = prizeItems(prize)
+    .map((id) => getItem(id))
+    .filter((x): x is Item => !!x && hasArt(x));
   return (
-    <div className="res-grid">
-      <section className="res-card res-loot">
-        <h3>
-          <span>{ico(t('🎁 Ganaste'))}</span>
-        </h3>
-        <div className="res-loot-row">
-          <span className="currency">{ico(t('+{n} ☁️ pelusas', { n: reward.pelusas }))}</span>
-          {!reward.botsOnly && <span className="currency">+{reward.xp} XP</span>}
-        </div>
-        {lv && prog && !reward.botsOnly && (
-          <div className="res-level">
-            <b>{lv.to > lv.from ? ico(t('⬆️ ¡Subiste a nivel {n}!', { n: lv.to })) : t('Nivel {n}', { n: lv.to })}</b>
-            <div className="xpbar">
-              <div style={{ width: `${Math.round(prog.progress * 100)}%` }} />
-            </div>
-            <small className="muted">{t('Faltan {n} XP para el siguiente nivel', { n: prog.toNext })}</small>
-          </div>
-        )}
-        {reward.botsOnly && <small className="muted">{t('Contra bots: no cuenta para el ranking ni las estadísticas')}</small>}
-      </section>
-
-      {!!reward.kinds?.length && (
-        <section className="res-card res-socks">
-          <h3>
-            <span>{ico(t('🧦 Tus pares'))}</span>
-            {!reward.botsOnly && (
-              <a className="res-link" href="/ranking?tab=calcepedia" target="_blank" rel="noopener">
-                {t('Calcepedia')} ↗
-              </a>
-            )}
-          </h3>
-          <div className="res-sock-grid">
-            {reward.kinds.map((k) => {
-              const n = profile?.socks?.[k] ?? 0;
-              const isNew = reward.found?.includes(k);
-              const shiny = reward.specials?.includes(k);
-              return (
-                <span key={k} className={`res-sock ${isNew ? 'new' : ''} ${shiny ? 'shiny' : ''}`}>
-                  <CardFace kind={k} style={{ ['--card-w' as string]: '44px' }} />
-                  {shiny ? (
-                    <small className="res-badge gold">{ico(t('✨ ¡Especial!'))}</small>
-                  ) : isNew ? (
-                    <small className="res-badge">{t('¡Nuevo!')}</small>
-                  ) : !reward.botsOnly ? (
-                    <small className="muted">
-                      {Math.min(n, specialAt(k))}/{specialAt(k)}
-                    </small>
-                  ) : null}
-                </span>
-              );
-            })}
-          </div>
-        </section>
+    <div className="end-prizes">
+      {prize.pelusas > 0 && (
+        <span className="end-prize">
+          <span className="end-prize-art">
+            <Icon name="pelusa" size={30} />
+          </span>
+          <small>+{prize.pelusas}</small>
+        </span>
       )}
-
-      {!!reward.retos?.length && (
-        <section className="res-card res-retos">
-          <h3>
-            <span>{ico(t('🎯 Retos'))}</span>
-            <a className="res-link" href="/ranking?tab=retos" target="_blank" rel="noopener">
-              {t('Ver retos')} ↗
-            </a>
-          </h3>
-          <ul>
-            {reward.retos.map((x) => {
-              const c = CHALLENGES.find((y) => y.id === x.id)!;
-              const done = x.to >= c.goal;
-              return (
-                <li key={x.id} className={done ? 'done' : ''}>
-                  <span className="res-reto-ico">{ico(c.icon)}</span>
-                  <span className="res-reto-body">
-                    <b>
-                      {t(c.name)} {ROMAN[c.tier]}
-                    </b>
-                    <span className="res-bar">
-                      <i className="was" style={{ width: `${(x.from / c.goal) * 100}%` }} />
-                      <i className="now" style={{ left: `${(x.from / c.goal) * 100}%`, width: `${((x.to - x.from) / c.goal) * 100}%` }} />
-                    </span>
-                  </span>
-                  {done ? (
-                    <span className="tag butter">{ico(t('🎁 ¡Listo!'))}</span>
-                  ) : (
-                    <small className="muted">
-                      {x.to}/{c.goal}
-                    </small>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-        </section>
+      {items.map((i) => (
+        <span key={i.id} className={`end-prize r-${rarityOf(i)}`} title={t(i.name)}>
+          <span className="end-prize-art mini">
+            <ItemArt item={i} profile={profile} t={t} />
+          </span>
+          <small>{t(i.name)}</small>
+        </span>
+      ))}
+      {prize.sock && (
+        <span className="end-prize r-legendario">
+          <span className="end-prize-art">
+            <CardFace kind={prize.sock} special={false} style={{ ['--card-w' as string]: '30px' }} />
+          </span>
+          <small>{t(getSock(prize.sock).name)}</small>
+        </span>
+      )}
+      {prize.special && (
+        <span className="end-prize r-epico">
+          <span className="end-prize-art">
+            <CardFace kind={prize.special} special style={{ ['--card-w' as string]: '30px' }} />
+          </span>
+          <small>{t('{name} especial', { name: t(getSock(prize.special).name) })}</small>
+        </span>
       )}
     </div>
   );
 }
 
-function Results({ view, reward, send, onClose }: { view: PublicView; reward: Reward | null; send: Send; onClose: () => void }) {
+/**
+ * Fin de ronda: cabe en la pantalla sin desplazarse (solo la lista de retos se desliza si hay muchos).
+ * Arriba quién perdió; luego el puesto de cada uno, lo que ganaste, los calcetines que juntaste
+ * (coleccionables) y los retos, que se reclaman aquí mismo con su premio a la vista.
+ */
+function Results({ view, reward, send, onClose, onLeave }: { view: PublicView; reward: Reward | null; send: Send; onClose: () => void; onLeave: () => void }) {
   const profile = useProfile();
+  const t = useT();
+  const [claimed, setClaimed] = useState<string[]>([]);
   const sorted = [...view.players].sort((a, b) => (a.place ?? 99) - (b.place ?? 99));
   const iLost = view.loserId === view.you;
   const loser = view.players.find((p) => p.id === view.loserId);
   const isHost = view.hostId === view.you;
-  const t = useT();
+  const me = view.players.find((p) => p.id === view.you);
+
+  // retos: los que avanzaste en la ronda y cualquiera que ya puedas reclamar
+  const retos = useMemo(() => {
+    const list = (reward?.retos ?? []).map((x) => ({ c: CHALLENGES.find((y) => y.id === x.id)!, from: x.from, to: x.to })).filter((x) => x.c);
+    for (const c of CHALLENGES) {
+      if (list.some((x) => x.c.id === c.id) || challengeState(profile, c) !== 'ready') continue;
+      const n = profile ? c.progress(profile) : 0;
+      list.push({ c, from: n, to: n });
+    }
+    // los listos para reclamar primero
+    const rank = (c: Challenge) => (challengeState(profile, c) === 'ready' ? 0 : claimed.includes(c.id) ? 1 : 2);
+    return list.sort((a, b) => rank(a.c) - rank(b.c));
+    // (el orden se fija al abrir: reclamar no reordena la lista bajo tu dedo)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [reward]);
+  const ready = retos.filter((x) => challengeState(profile, x.c) === 'ready').length;
+
+  const claim = (c: Challenge) => {
+    if (!claimChallenge(c.id)) return;
+    sfx.pair();
+    confetti(40);
+    setClaimed((x) => [...x, c.id]);
+  };
+
+  const lv = reward?.level;
+  const prog = lv ? levelOf(lv.xp) : null;
+  const kinds = reward?.kinds ?? [];
+  const news = kinds.filter((k) => reward?.found?.includes(k) || reward?.specials?.includes(k)).length;
+
   return (
-    <div className="modal-backdrop">
-      <div className="panel modal results">
-        <button type="button" className="modal-x" onClick={onClose} aria-label={t('Cerrar')}>
+    <div className="modal-backdrop end-backdrop">
+      <div className="panel modal results end" role="dialog" aria-label={t('¡Fin de la ronda!')}>
+        <button type="button" className="modal-x" onClick={onClose} aria-label={t('Regresar al lobby')}>
           ✕
         </button>
-        <div className="center">
+
+        <header className="end-head">
           <div className="results-art">
             {iLost ? (
               <>
                 <Sock kind={PESTE_ID} skin={view.hand.find((c) => c.kind === PESTE_ID)?.skin ?? equippedKey(profile, 'peste')} />
                 <Art name="fly-laugh" className="results-fly" />
               </>
-            ) : view.players.find((p) => p.id === view.you)?.place === 1 ? (
+            ) : me?.place === 1 ? (
               <Art name="trophy" />
             ) : (
               <Art name="fly-laugh" />
             )}
           </div>
-          <h2 style={{ fontSize: '1.8rem' }}>{iLost ? t('¡Te quedaste con La Peste! 🤢') : loser ? t('{name} se quedó con La Peste', { name: loser.name }) : t('¡Fin de la ronda!')}</h2>
-          {view.clock?.end && (
-            <p className="muted results-time">
-              <Icon name="timer" /> {t('La ronda duró {time}', { time: fmtClock(playedMs(view.clock, null, view.clock.end)) })}
-            </p>
+          <div className="end-title">
+            <h2>{iLost ? t('¡Te quedaste con La Peste! 🤢') : loser ? t('{name} se quedó con La Peste', { name: loser.name }) : t('¡Fin de la ronda!')}</h2>
+            {view.clock?.end && (
+              <p className="muted results-time">
+                <Icon name="timer" /> {t('La ronda duró {time}', { time: fmtClock(playedMs(view.clock, null, view.clock.end)) })}
+              </p>
+            )}
+          </div>
+        </header>
+
+        <div className={`end-body ${reward ? '' : 'solo'}`}>
+          <section className="end-card end-podium" aria-label={t('Puestos')}>
+            {sorted.map((p) => (
+              <div key={p.id} className={`podium-row ${p.id === view.loserId ? 'loser' : ''} ${p.id === view.you ? 'me' : ''}`}>
+                <span className="pos">{ico(p.id === view.loserId ? '🪰' : p.place === 1 ? '🥇' : p.place === 2 ? '🥈' : p.place === 3 ? '🥉' : `#${p.place ?? '–'}`)}</span>
+                <Avatar emoji={p.avatar} frame={p.cosmetics.frame} size={32} />
+                <b className="grow">
+                  {p.name}
+                  {p.id === view.you ? ` ${t('(tú)')}` : ''}
+                </b>
+                <span className="muted">{p.left ? t('se fue') : t('{n} pares', { n: p.pairs })}</span>
+              </div>
+            ))}
+            {/* el anuncio va bajo los puestos, donde sobra espacio: no aprieta los retos */}
+            <div className="end-ad">
+              <AdSlot slot={process.env.NEXT_PUBLIC_AD_SLOT_RESULTS} />
+            </div>
+          </section>
+
+          {reward && (
+            <section className="end-card end-loot">
+              <h3>
+                <span>{ico(t('🎁 Ganaste'))}</span>
+                <Link className="res-link" href="/tienda">
+                  {ico(t('🛍️ Tienda'))}
+                </Link>
+              </h3>
+              <div className="res-loot-row">
+                <span className="currency">{ico(t('+{n} ☁️ pelusas', { n: reward.pelusas }))}</span>
+                {!reward.botsOnly && <span className="currency">+{reward.xp} XP</span>}
+              </div>
+              {lv && prog && !reward.botsOnly && (
+                <div className="res-level">
+                  <b>{lv.to > lv.from ? ico(t('⬆️ ¡Subiste a nivel {n}!', { n: lv.to })) : t('Nivel {n}', { n: lv.to })}</b>
+                  <div className="xpbar">
+                    <div style={{ width: `${Math.round(prog.progress * 100)}%` }} />
+                  </div>
+                </div>
+              )}
+              {reward.botsOnly && <small className="muted">{t('Contra bots: no cuenta para el ranking ni las estadísticas')}</small>}
+            </section>
+          )}
+
+          {reward && kinds.length > 0 && (
+            <section className={`end-card end-collect ${news ? 'has-new' : ''}`}>
+              <h3>
+                <span>{ico(news ? t('🧦 ¡{n} nuevos para tu colección!', { n: news }) : t('🧦 Tus pares'))}</span>
+                {!reward.botsOnly && (
+                  <a className="res-link" href="/ranking?tab=calcepedia" target="_blank" rel="noopener">
+                    {t('Calcepedia')} ↗
+                  </a>
+                )}
+              </h3>
+              <div className="end-socks">
+                {kinds.map((k) => {
+                  const n = profile?.socks?.[k] ?? 0;
+                  const isNew = reward.found?.includes(k);
+                  const shiny = reward.specials?.includes(k);
+                  return (
+                    <span key={k} className={`res-sock ${isNew ? 'new' : ''} ${shiny ? 'shiny' : ''}`} title={t(sockName(k))}>
+                      <CardFace kind={k} special={shiny} style={{ ['--card-w' as string]: 'var(--end-sock, 46px)' }} />
+                      {shiny ? (
+                        <small className="res-badge gold">{ico(t('✨ ¡Especial!'))}</small>
+                      ) : isNew ? (
+                        <small className="res-badge">{t('¡Nuevo!')}</small>
+                      ) : !reward.botsOnly ? (
+                        <small className="muted">
+                          {Math.min(n, specialAt(k))}/{specialAt(k)}
+                        </small>
+                      ) : null}
+                    </span>
+                  );
+                })}
+              </div>
+            </section>
+          )}
+
+          {reward && retos.length > 0 && (
+            <section className="end-card end-retos res-retos">
+              <h3>
+                <span>{ico(ready ? t('🎁 ¡{n} retos para reclamar!', { n: ready }) : t('🎯 Retos'))}</span>
+                <a className="res-link" href="/ranking?tab=retos" target="_blank" rel="noopener">
+                  {t('Ver retos')} ↗
+                </a>
+              </h3>
+              <ul>
+                {retos.map(({ c, from, to }) => {
+                  const st = challengeState(profile, c);
+                  const now = claimed.includes(c.id);
+                  return (
+                    <li key={c.id} className={`${st} ${now ? 'just' : ''}`}>
+                      <span className="res-reto-ico">{ico(c.icon)}</span>
+                      <span className="res-reto-body">
+                        <b>
+                          {t(c.name)} {ROMAN[c.tier]}
+                        </b>
+                        {st === 'open' ? (
+                          <span className="res-bar">
+                            <i className="was" style={{ width: `${(Math.min(from, c.goal) / c.goal) * 100}%` }} />
+                            <i className="now" style={{ left: `${(Math.min(from, c.goal) / c.goal) * 100}%`, width: `${((Math.min(to, c.goal) - Math.min(from, c.goal)) / c.goal) * 100}%` }} />
+                          </span>
+                        ) : (
+                          <PrizeChips prize={c.prize} />
+                        )}
+                      </span>
+                      {st === 'ready' ? (
+                        <button type="button" className="btn butter small pulse" onClick={() => claim(c)}>
+                          {ico('🎁')} {t('Reclamar')}
+                        </button>
+                      ) : st === 'claimed' ? (
+                        <span className="tag mint">{ico(t('✓ Cobrado'))}</span>
+                      ) : (
+                        <small className="muted">
+                          {Math.min(to, c.goal)}/{c.goal}
+                        </small>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
           )}
         </div>
-        <div className="podium">
-          {sorted.map((p) => (
-            <div key={p.id} className={`podium-row ${p.id === view.loserId ? 'loser' : ''}`}>
-              <span className="pos">{ico(p.id === view.loserId ? '🪰' : p.place === 1 ? '🥇' : p.place === 2 ? '🥈' : p.place === 3 ? '🥉' : `#${p.place ?? '–'}`)}</span>
-              <Avatar emoji={p.avatar} frame={p.cosmetics.frame} size={36} />
-              <b style={{ flex: 1 }}>
-                {p.name}
-                {p.id === view.you ? ` ${t('(tú)')}` : ''}
-              </b>
-              <span className="muted">{p.left ? t('se fue') : t('{n} pares', { n: p.pairs })}</span>
-            </div>
-          ))}
-        </div>
-        {reward && <RoundSummary reward={reward} />}
-        <AdSlot slot={process.env.NEXT_PUBLIC_AD_SLOT_RESULTS} />
-        <div className="actions">
-          {isHost && (
-            <button className="btn big" onClick={() => send({ t: 'start' })}>
+
+        <div className="end-actions">
+          {isHost ? (
+            <button className="btn" onClick={() => send({ t: 'start' })}>
               {ico(t('🔁 Otra ronda'))}
             </button>
-          )}
-          {!isHost && !view.spectator && (
-            <button
-              className={`btn big ${view.players.find((p) => p.id === view.you)?.lobbyReady ? 'ghost' : 'pulse'}`}
-              onClick={() => send({ t: 'lobbyReady', on: !view.players.find((p) => p.id === view.you)?.lobbyReady })}
-            >
-              {view.players.find((p) => p.id === view.you)?.lobbyReady ? t('✋ Ya no estoy listo') : t('✓ Listo para otra')}
+          ) : !view.spectator ? (
+            <button className={`btn ${me?.lobbyReady ? 'ghost' : 'pulse'}`} onClick={() => send({ t: 'lobbyReady', on: !me?.lobbyReady })}>
+              {me?.lobbyReady ? t('✋ Ya no estoy listo') : t('✓ Listo para otra')}
             </button>
-          )}
+          ) : null}
           <button className="btn ghost" onClick={onClose}>
-            {isHost ? t('Cambiar ajustes') : t('Cerrar')}
+            {ico(t('🧺 Regresar al lobby'))}
           </button>
-          <Link href="/tienda" className="btn butter">
-            {ico(t('🛍️ Tienda'))}
-          </Link>
+          <button className="btn ghost danger" onClick={onLeave}>
+            {ico(t('🚪 Salir de la sala'))}
+          </button>
         </div>
-        {!isHost && <p className="muted center">{t('Cuando todos estén listos, el anfitrión empieza la siguiente ronda')}</p>}
+        {!isHost && !view.spectator && <p className="muted end-note">{t('Cuando todos estén listos, el anfitrión empieza la siguiente ronda')}</p>}
       </div>
     </div>
   );
 }
 
 // ======================================================================
-// Chat en burbuja: botón flotante con mensajes sin leer y avisos con sonido
+// Chat en burbuja: botón flotante con el número de mensajes sin leer (sin burbujas que tapen la partida)
 
 /** `paused`: el chat se muestra dentro del aviso de pausa, así que aquí no se anuncia nada. */
 function ChatDock({ chat, send, view, paused = false }: { chat: ChatMsg[]; send: Send; view: PublicView; paused?: boolean }) {
   const t = useT();
   const [sheet, setOpen] = useState(false);
   const open = sheet || paused;
-  const [pops, setPops] = useState<ChatMsg[]>([]);
   const [seenId, setSeenId] = useState(0);
   const lastId = useRef<number | null>(null);
   const openRef = useRef(open);
@@ -2734,17 +2828,12 @@ function ChatDock({ chat, send, view, paused = false }: { chat: ChatMsg[]; send:
       sfx.chat();
       buzz(15);
     }
-    for (const m of news) {
-      setPops((p) => [...p.slice(-2), m]);
-      setTimeout(() => setPops((p) => p.filter((x) => x.id !== m.id)), m.system ? 3500 : 5500);
-    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [chat]);
 
   useEffect(() => {
     if (open && chat.length) {
       setSeenId(chat[chat.length - 1].id);
-      setPops([]);
     }
   }, [open, chat]);
 
@@ -2766,24 +2855,6 @@ function ChatDock({ chat, send, view, paused = false }: { chat: ChatMsg[]; send:
   if (paused) return null;
   return (
     <>
-      {!open && pops.length > 0 && (
-        <div className="chat-pops" aria-live="polite">
-          {pops.map((m) => (
-            <button key={m.id} type="button" className={`chat-pop ${m.system ? 'sys' : ''}`} onClick={() => setOpen(true)}>
-              {m.system ? (
-                <span><Icon name="basket" /> {trServer(t, m.text)}</span>
-              ) : (
-                <>
-                  <AvatarInline emoji={m.avatar} />
-                  <span>
-                    <b>{m.name}:</b> {m.text}
-                  </span>
-                </>
-              )}
-            </button>
-          ))}
-        </div>
-      )}
       <button
         type="button"
         className={`chat-fab ${unread ? 'has-unread' : ''}`}

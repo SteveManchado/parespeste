@@ -11295,6 +11295,20 @@ body:has(.table.stage) .toasts {
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85), 0 0 10px rgba(0, 0, 0, 0.6);
 }
 
+/* ---------- ROBAR: el cesto de tu vecino manda ----------
+   mientras eliges, tu cesto cede alto a los calcetines de tu vecino (si no, en pantallas
+   anchas y bajas, o con la forma «libre», quedaban diminutos) y la pista va en una sola línea */
+@media not ((orientation: landscape) and (max-height: 520px)) {
+  .table.stage .table-body.robbing {
+    --me-h: clamp(190px, 32dvh, 330px);
+  }
+}
+.table.stage .steal-layer > p {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 /* ---------- ROBAR EN EL CELULAR EN VERTICAL ----------
    mientras eliges qué calcetín robar, tu cesto se encoge y la pista larga se esconde:
    el espacio pasa a los calcetines de tu vecino, que si no quedaban diminutos */
@@ -11523,6 +11537,13 @@ body:has(.table.stage) .toasts {
   display: grid;
   place-items: center;
 }
+/* La Peste (y cualquier calcetín) cabe en su casilla: no se estira al ancho */
+.look-art img.sock {
+  width: auto;
+  height: 52px;
+  max-width: 100%;
+  object-fit: contain;
+}
 .look-fondo .look-art .fondo-swatch {
   height: 52px;
 }
@@ -11741,6 +11762,35 @@ body:has(.table.stage) .toasts {
   font: inherit;
   padding: 6px 10px;
   border-radius: 10px;
+}
+.calce-selects {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+/* cuántos hay en cada filtro */
+.chip-n {
+  margin-left: 2px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, currentColor 14%, transparent);
+  font-size: 0.75em;
+  font-weight: 800;
+}
+/* grupos (por rareza en la Calcepedia, por tipo en los retos) */
+.calce-group + .calce-group {
+  margin-top: 16px;
+}
+.calce-group-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 8px;
+  font-size: 1rem;
+}
+.calce-empty {
+  text-align: center;
+  padding: 24px 0;
 }
 .calce-grid {
   display: grid;
@@ -13357,6 +13407,12 @@ a.calce-card small {
   isolation: isolate;
   overflow: hidden;
 }
+/* en una lista con alto máximo (invitar amigos en la sala) las filas no se aplastan:
+   con overflow: hidden una fila de flex podía encogerse hasta cortar el ícono; se desliza la lista */
+.friend-row,
+.fondo-row {
+  flex-shrink: 0;
+}
 .fondo-row > .fondo-bg {
   position: absolute;
   inset: 0;
@@ -13586,5 +13642,313 @@ body:has(.hand-preview) .tuto-coach {
   }
   .tuto-coach h3 {
     font-size: 1rem;
+  }
+}
+
+/* ---------- En las listas, efectos y fondos quietos ----------
+   Solo se mueven en la vista previa (al abrir uno). En una cuadrícula con decenas de casillas
+   todo a la vez distrae y gasta batería. Las partículas quedan congeladas donde iban, así se
+   ve igual cómo es el efecto. Casillas de lista: tienda, paquetes, Armario, selector de la sala
+   y las filas de jugadores con su fondo (amigos, ranking). */
+:is(.look-art, .item > .preview, .bundle-thumb) .back-fx i,
+:is(.look-art, .item > .preview, .bundle-thumb) [class*='fondo-'],
+:is(.look-art, .item > .preview, .bundle-thumb) [class*='fondo-']::before,
+:is(.look-art, .item > .preview, .bundle-thumb) [class*='fondo-']::after,
+.fondo-bg,
+.fondo-bg::before,
+.fondo-bg::after {
+  animation-play-state: paused !important;
+}
+
+/* ================= FIN DE RONDA: todo en una pantalla =================
+   Cabecera (quién perdió), puestos, lo que ganaste, tus calcetines (coleccionables) y los retos,
+   que se reclaman aquí. Nada se desliza salvo la lista de retos (y los puestos si son muchos). */
+.end-backdrop {
+  padding: 8px;
+}
+.modal.results.end {
+  width: min(900px, 100%);
+  max-height: calc(100dvh - 16px);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px 10px;
+}
+.end-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding-right: 34px; /* la ✕ */
+  text-align: left;
+}
+.end-head .results-art {
+  flex: none;
+  width: clamp(46px, 9dvh, 92px);
+  margin: 0;
+}
+.end-head .results-art .results-fly {
+  width: clamp(26px, 4.5dvh, 48px);
+  right: calc(-0.38 * clamp(46px, 9dvh, 92px));
+}
+.end-title {
+  min-width: 0;
+}
+.modal.results.end h2 {
+  margin: 0;
+  font-size: clamp(1.05rem, 3dvh, 1.6rem) !important;
+  line-height: 1.15;
+}
+.end-title .results-time {
+  margin: 2px 0 0;
+  font-size: 0.82rem;
+}
+.end-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  grid-template-rows: auto auto minmax(0, 1fr);
+  grid-template-areas:
+    'podium loot'
+    'podium collect'
+    'podium retos';
+  gap: 8px;
+}
+.end-body.solo {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  grid-template-areas: 'podium';
+}
+.end-card {
+  min-width: 0;
+  min-height: 0;
+  padding: 8px 10px;
+  border-radius: 16px;
+  border: 2px solid var(--line);
+  background: var(--surface-2, var(--surface));
+}
+.end-card h3 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0 0 6px;
+  font-size: 0.95rem;
+}
+.end-podium {
+  grid-area: podium;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.end-podium .podium-row {
+  flex: none;
+  margin: 0;
+  padding: 4px 8px;
+  gap: 8px;
+}
+.end-podium .podium-row .grow {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.end-ad {
+  margin-top: auto;
+  padding-top: 6px;
+}
+.end-ad:empty {
+  display: none;
+}
+.end-podium .podium-row.me {
+  outline: 2px solid var(--mint);
+  outline-offset: -2px;
+}
+.end-loot {
+  grid-area: loot;
+}
+.end-loot .res-level {
+  margin-top: 6px;
+}
+/* los coleccionables: lo que más se ve */
+.end-collect {
+  grid-area: collect;
+}
+.end-collect.has-new {
+  border-color: var(--butter-d, #e6b84a);
+  background: color-mix(in srgb, var(--butter, #ffe7a3) 22%, var(--surface-2, var(--surface)));
+}
+.end-socks {
+  --end-sock: clamp(38px, 6.5dvh, 54px);
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+}
+.end-socks .res-sock {
+  flex: none;
+}
+.end-socks .res-sock.new .card,
+.end-socks .res-sock.shiny .card {
+  animation: end-sock-in 0.7s 0.3s cubic-bezier(0.3, 1.6, 0.5, 1) backwards;
+}
+.end-socks .res-sock.shiny .card {
+  box-shadow: 0 0 0 2px #f5c542, 0 0 14px rgba(245, 197, 66, 0.7);
+}
+@keyframes end-sock-in {
+  from {
+    transform: scale(0.4) rotate(-12deg);
+    opacity: 0;
+  }
+}
+.end-retos {
+  grid-area: retos;
+  display: flex;
+  flex-direction: column;
+}
+.end-retos ul {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.end-retos li.ready {
+  padding: 4px 6px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--butter, #ffe7a3) 30%, transparent);
+}
+.end-retos li.just {
+  animation: end-claim 0.6s ease-out;
+}
+@keyframes end-claim {
+  40% {
+    transform: scale(1.03);
+  }
+}
+.end-prizes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.end-prize {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px 2px 3px;
+  border-radius: 999px;
+  border: 2px solid var(--rc, var(--line));
+  background: var(--surface);
+  font-size: 0.72rem;
+  font-weight: 800;
+  max-width: 100%;
+}
+.end-prize.r-raro {
+  --rc: var(--r-raro);
+}
+.end-prize.r-epico {
+  --rc: var(--r-epico);
+}
+.end-prize.r-legendario {
+  --rc: var(--r-legendario);
+}
+.end-prize small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.end-prize-art {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+}
+/* el dibujo del premio (el mismo del detalle del reto) en pequeño */
+.end-prize-art.mini > * {
+  zoom: 0.48;
+}
+.end-actions {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 2px solid var(--line);
+}
+.end-actions .btn.danger {
+  color: var(--coral-d, #c0392b);
+}
+.end-note {
+  flex: none;
+  margin: 0;
+  text-align: center;
+  font-size: 0.78rem;
+}
+/* celular en vertical (o ventana angosta): una columna; los puestos van en una tira compacta */
+@media (max-width: 640px) {
+  .end-body {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto auto minmax(0, 1fr);
+    grid-template-areas: 'podium' 'loot' 'collect' 'retos';
+  }
+  .end-podium {
+    max-height: 24dvh;
+  }
+  /* en el celular no hay sitio para el anuncio sin que haya que desplazarse */
+  .end-ad {
+    display: none;
+  }
+  .end-retos {
+    min-height: 120px;
+  }
+  .end-head {
+    gap: 10px;
+  }
+  .modal.results.end h2 {
+    font-size: 1.05rem !important;
+  }
+  .end-card {
+    padding: 6px 8px;
+  }
+  .end-actions .btn {
+    flex: 1 1 40%;
+    padding-inline: 10px;
+  }
+}
+/* celular acostado: poca altura; tres columnas (lo ganado y los puestos · tus pares · retos),
+   la cabecera sin dibujo y sin anuncio */
+@media (orientation: landscape) and (max-height: 520px) {
+  .end-head .results-art,
+  .end-ad {
+    display: none;
+  }
+  .end-body {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr) minmax(0, 1.2fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-areas:
+      'loot collect retos'
+      'podium collect retos';
+  }
+  .end-socks {
+    flex-wrap: wrap;
+    overflow: auto;
+  }
+  .end-card {
+    padding: 6px 8px;
+  }
+  .end-note {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .end-socks .res-sock .card,
+  .end-retos li.just {
+    animation: none !important;
   }
 }
