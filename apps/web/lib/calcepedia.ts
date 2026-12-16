@@ -42,6 +42,38 @@ export const SOCK_INFO: Record<string, SockInfo> = {
   nube: { rarity: 'raro', desc: 'Tan suave que flota' },
   tortuga: { rarity: 'comun', desc: 'Llega tarde, pero siempre llega' },
   cactus: { rarity: 'raro', desc: 'No lo abraces' },
+  limon: { rarity: 'comun', desc: 'Te deja la boca chiquita' },
+  cereza: { rarity: 'comun', desc: 'Siempre viene en pareja' },
+  zanahoria: { rarity: 'comun', desc: 'Buena para la vista, mala para el olor' },
+  helado: { rarity: 'comun', desc: 'Se derrite en la secadora' },
+  sushi: { rarity: 'comun', desc: 'Enrollado con mucho cuidado' },
+  galleta: { rarity: 'comun', desc: 'Deja migas en todo el cajón' },
+  perrito: { rarity: 'comun', desc: 'Trae de vuelta al que se pierde' },
+  conejo: { rarity: 'comun', desc: 'Salta de cajón en cajón' },
+  osito: { rarity: 'comun', desc: 'Hiberna en el fondo del armario' },
+  zorro: { rarity: 'comun', desc: 'Astuto: siempre se esconde solo' },
+  buho: { rarity: 'comun', desc: 'Se despierta cuando todos duermen' },
+  caracol: { rarity: 'comun', desc: 'El último en salir de la lavadora' },
+  mariquita: { rarity: 'comun', desc: 'Dicen que trae buena suerte' },
+  margarita: { rarity: 'comun', desc: 'Me quiere, no me quiere' },
+  otono: { rarity: 'comun', desc: 'Cruje cuando lo pisas' },
+  girasol: { rarity: 'comun', desc: 'Siempre busca la ventana' },
+  marinero: { rarity: 'comun', desc: 'Nunca se marea en el centrifugado' },
+  musica: { rarity: 'comun', desc: 'Suena cuando lo sacudes' },
+  paraguas: { rarity: 'comun', desc: 'Llueve y sigue seco' },
+  cupcake: { rarity: 'comun', desc: 'Con una cereza en el puño' },
+  palomitas: { rarity: 'comun', desc: 'Salta en cuanto se calienta' },
+  ballena: { rarity: 'comun', desc: 'Se tragó a su pareja por error' },
+  flamenco: { rarity: 'comun', desc: 'Se seca parado en una pata' },
+  oveja: { rarity: 'comun', desc: 'Para contar antes de dormir' },
+  capibara: { rarity: 'raro', desc: 'Tranquilo pase lo que pase' },
+  camaleon: { rarity: 'raro', desc: 'Se camufla entre la ropa' },
+  tiburon: { rarity: 'raro', desc: 'Muerde los calcetines sueltos' },
+  faro: { rarity: 'raro', desc: 'Ilumina el camino a su pareja' },
+  bonsai: { rarity: 'raro', desc: 'Cuarenta años para crecer dos dedos' },
+  patineta: { rarity: 'raro', desc: 'Llega rodando al cesto' },
+  lavadora: { rarity: 'raro', desc: 'Se come calcetines y no lo admite' },
+  tren: { rarity: 'raro', desc: 'Sale puntual del cajón' },
   // épicas: salen en el mazo, pero menos
   dragon: { rarity: 'epico', desc: 'Calienta el cajón cuando estornuda' },
   astronauta: { rarity: 'epico', desc: 'Flota en el cesto sin gravedad' },
@@ -52,6 +84,14 @@ export const SOCK_INFO: Record<string, SockInfo> = {
   galaxia: { rarity: 'epico', desc: 'Hay un universo entero en el talón' },
   pirata: { rarity: 'epico', desc: 'Esconde un tesoro en la punta' },
   mago: { rarity: 'epico', desc: 'Hace aparecer a su pareja… a veces' },
+  vampiro: { rarity: 'epico', desc: 'Solo sale del cajón de noche' },
+  yeti: { rarity: 'epico', desc: 'Lo han visto, pero nadie le cree' },
+  caballero: { rarity: 'epico', desc: 'Defiende a su pareja con la espada' },
+  hada: { rarity: 'epico', desc: 'Deja polvo brillante en la secadora' },
+  ovni: { rarity: 'epico', desc: 'Abduce calcetines en cada lavado' },
+  momia: { rarity: 'epico', desc: 'Lleva siglos sin lavarse' },
+  vikingo: { rarity: 'epico', desc: 'Conquista cajones ajenos' },
+  genio: { rarity: 'epico', desc: 'Concede tres pares' },
   // legendarias: se ganan con retos
   corona: { rarity: 'legendario', desc: 'Solo para la realeza de la lavandería' },
   medalla: { rarity: 'legendario', desc: 'Brilla más que el primer puesto' },
@@ -61,6 +101,14 @@ export const SOCK_INFO: Record<string, SockInfo> = {
   diamante: { rarity: 'legendario', desc: 'Duro como tus pares guardados' },
   'arcoiris-cosmico': { rarity: 'legendario', desc: 'Un arcoíris que llega hasta las estrellas' },
   perdido: { rarity: 'legendario', desc: 'Lo buscaste en cada lavado… y aquí estaba' },
+  trofeo: { rarity: 'legendario', desc: 'Para quien siempre sale primero' },
+  'lavadora-oro': { rarity: 'legendario', desc: 'Mil vueltas y sigue brillando' },
+  tesoro: { rarity: 'legendario', desc: 'Guarda todos tus pares de oro' },
+  escarabajo: { rarity: 'legendario', desc: 'Convierte la peste en oro' },
+  'sol-luna': { rarity: 'legendario', desc: 'Vuelve de día y de noche' },
+  cometa: { rarity: 'legendario', desc: 'Pasa a saludar todos los días' },
+  pegaso: { rarity: 'legendario', desc: 'Vuela por toda la Calcepedia' },
+  grifo: { rarity: 'legendario', desc: 'Mitad brillo, mitad leyenda' },
   [PESTE_ID]: { rarity: 'legendario', desc: 'Nadie la quiere: quien se queda con ella al final, pierde' },
 };
 
@@ -68,8 +116,8 @@ export const SOCK_INFO: Record<string, SockInfo> = {
 export const COLLECTIBLE = [...SOCKS, ...EPIC_SOCKS].map((s) => s.id);
 /** Las legendarias: se ganan con retos y no cuentan para «registrarlos todos». */
 export const LEGENDS = LEGEND_SOCKS.map((s) => s.id);
-/** Las que tienen dibujo especial propio (public/art/socks-especial). */
-export const SPECIAL_ART = new Set(SOCKS.map((s) => s.id));
+/** Las que tienen dibujo especial propio (public/art/socks-especial): todas menos El calcetín perdido. */
+export const SPECIAL_ART = new Set([...SOCKS, ...EPIC_SOCKS, ...LEGEND_SOCKS].map((s) => s.id).filter((id) => id !== 'perdido'));
 
 export const sockInfo = (id: string): SockInfo => SOCK_INFO[id] ?? { rarity: 'comun', desc: '' };
 

@@ -127,6 +127,12 @@ def key(img):
         alpha = np.clip(1 - (spill - 40) / 90, 0, 1)   # >130: fondo; <40: objeto
         # quitar el halo verde de los bordes
         g2 = np.where(spill > 0, np.minimum(g, np.maximum(r, b) + 10), g)
+        # en los brillos semitransparentes (halos dorados) el verde del fondo se mezcla y queda lima:
+        # ahí el verde no puede pasar al rojo ni al azul, así el halo queda dorado (o celeste)
+        from scipy import ndimage
+        near = ndimage.binary_dilation(alpha < 0.9, iterations=14)
+        lime = near & (r > 140) & (g > r) & (b < r * 0.75)
+        g2 = np.where(lime, r * 0.97, g2)
         out = np.dstack([r, g2, b, alpha * 255]).clip(0, 255).astype(np.uint8)
     im = Image.fromarray(out, 'RGBA')
     # suavizar el borde del alfa un pelín

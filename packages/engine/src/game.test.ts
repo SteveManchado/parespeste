@@ -795,7 +795,7 @@ describe('épicas y legendarias en el mazo', () => {
     let epic = 0;
     let normal = 0;
     for (let seed = 1; seed <= 400; seed++) {
-      const kinds = new Set(deckKinds(10, true, rng(seed)));
+      const kinds = new Set(deckKinds(30, true, rng(seed)));
       if (kinds.has('dragon')) epic++;
       if (kinds.has('fresita')) normal++;
     }
