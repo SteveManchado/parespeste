@@ -1,5 +1,6 @@
 'use client';
 
+import { FondoBg, fondoRowClass } from '@/components/FondoBg';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
@@ -157,7 +158,8 @@ function AmigosInner() {
                 <div className="friend-list">
                   {!found.length && <p className="muted">{t('No encontramos a nadie con ese nombre')}</p>}
                   {found.map((p) => (
-                    <div key={p.id} className="friend-row clickable" onClick={(e) => showFriend(e, p)}>
+                    <div key={p.id} className={`friend-row clickable ${fondoRowClass(p.fondo)}`} onClick={(e) => showFriend(e, p)}>
+                      <FondoBg fondo={p.fondo} />
                       <FriendAvatar f={p} size={36} />
                       <FriendName f={p} />
                       <span className="grow" />
@@ -185,7 +187,8 @@ function AmigosInner() {
                 <h2>👋 {t('Solicitudes')}</h2>
                 <div className="friend-list">
                   {incoming.map((f) => (
-                    <div key={f.id} className="friend-row clickable" onClick={(e) => showFriend(e, f)}>
+                    <div key={f.id} className={`friend-row clickable ${fondoRowClass(f.fondo)}`} onClick={(e) => showFriend(e, f)}>
+                      <FondoBg fondo={f.fondo} />
                       <FriendAvatar f={f} size={36} />
                       <FriendName f={f} />
                       <span className="grow" />
@@ -216,7 +219,8 @@ function AmigosInner() {
                     const p = s.presence[f.id] ?? 'offline';
                     const unread = s.unread[f.id] ?? 0;
                     return (
-                      <div key={f.id} className={`friend-row clickable ${p === 'offline' ? 'is-off' : ''}`} onClick={(e) => showFriend(e, f)}>
+                      <div key={f.id} className={`friend-row clickable ${p === 'offline' ? 'is-off' : ''} ${fondoRowClass(f.fondo)}`} onClick={(e) => showFriend(e, f)}>
+                        <FondoBg fondo={f.fondo} />
                         <FriendAvatar f={f} size={40} presence={p} />
                         <div className="grow">
                           <FriendName f={f} />
@@ -254,7 +258,8 @@ function AmigosInner() {
                 <h2><Icon name="invite" /> {t('Solicitudes enviadas')}</h2>
                 <div className="friend-list">
                   {outgoing.map((f) => (
-                    <div key={f.id} className="friend-row clickable" onClick={(e) => showFriend(e, f)}>
+                    <div key={f.id} className={`friend-row clickable ${fondoRowClass(f.fondo)}`} onClick={(e) => showFriend(e, f)}>
+                      <FondoBg fondo={f.fondo} />
                       <FriendAvatar f={f} size={36} />
                       <FriendName f={f} />
                       <span className="grow" />

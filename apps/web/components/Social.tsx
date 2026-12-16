@@ -5,7 +5,8 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useAuth } from '@/lib/auth';
-import { getItem } from '@/lib/cosmetics';
+import { getItem, titleText } from '@/lib/cosmetics';
+import { FondoBg, fondoRowClass } from '@/components/FondoBg';
 import { levelOf } from '@/lib/profile';
 import { useT } from '@/lib/i18n';
 import {
@@ -49,13 +50,15 @@ export function FriendAvatar({ f, size = 40, presence }: { f: Pick<Friend, 'avat
   );
 }
 
-export function FriendName({ f }: { f: Pick<FoundPlayer, 'username' | 'tag' | 'xp'> }) {
+export function FriendName({ f }: { f: Pick<FoundPlayer, 'username' | 'tag' | 'xp' | 'titulo'> }) {
   const t = useT();
+  const title = titleText(f.titulo);
   return (
     <span className="friend-name">
       <b>{f.username}</b>
       <span className="muted">#{f.tag}</span>
       <span className="tag butter">{t('Nv {n}', { n: levelOf(f.xp).level })}</span>
+      {title && <span className="row-title">{t(title)}</span>}
     </span>
   );
 }
@@ -327,7 +330,8 @@ export function InviteFriendsButton({ code }: { code: string }) {
                   {friends.map((f) => {
                     const p = s.presence[f.id] ?? 'offline';
                     return (
-                      <div key={f.id} className={`friend-row ${p === 'offline' ? 'is-off' : ''}`}>
+                      <div key={f.id} className={`friend-row ${p === 'offline' ? 'is-off' : ''} ${fondoRowClass(f.fondo)}`}>
+                        <FondoBg fondo={f.fondo} />
                         <FriendAvatar f={f} size={36} presence={p} />
                         <div className="grow">
                           <b>{f.username}</b>

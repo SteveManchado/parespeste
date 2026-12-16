@@ -64,6 +64,8 @@ returns table (
   username text,
   avatar text,
   frame text,
+  fondo text,
+  titulo text,
   xp integer,
   games integer,
   pairs integer,
@@ -81,6 +83,8 @@ as $$
     coalesce(nullif(p.username, ''), p.data->>'name', 'Jugador') as username,
     p.data->'equipped'->>'avatar' as avatar,
     p.data->'equipped'->>'frame' as frame,
+    p.data->'equipped'->>'fondo' as fondo,
+    p.data->'equipped'->>'titulo' as titulo,
     coalesce((p.data->>'xp')::int, 0) as xp,
     coalesce((p.data->'stats'->>'games')::int, 0) as games,
     coalesce((p.data->'stats'->>'pairs')::int, 0) as pairs,
@@ -139,8 +143,10 @@ returns text language sql immutable as $$
 $$;
 
 -- Mis amigos y solicitudes. state: 'friend' | 'incoming' (me la enviaron) | 'outgoing' (la envié).
-create or replace function public.friends()
-returns table (id uuid, username text, tag text, avatar text, frame text, xp integer, state text, since timestamptz)
+-- (se borra antes de crearla porque cambió lo que devuelve: ahora incluye fondo y título)
+drop function if exists public.friends();
+create function public.friends()
+returns table (id uuid, username text, tag text, avatar text, frame text, fondo text, titulo text, xp integer, state text, since timestamptz)
 language sql stable security definer set search_path = public
 as $$
   select
@@ -149,6 +155,8 @@ as $$
     public.friend_tag(o.id),
     p.data->'equipped'->>'avatar',
     p.data->'equipped'->>'frame',
+    p.data->'equipped'->>'fondo',
+    p.data->'equipped'->>'titulo',
     coalesce((p.data->>'xp')::int, 0),
     case when f.accepted then 'friend' when f.a = auth.uid() then 'outgoing' else 'incoming' end,
     f.created_at
@@ -160,8 +168,9 @@ as $$
 $$;
 
 -- Buscar jugadores por nombre («Ana» o «Ana#3F9A»). Máximo 10 resultados, nunca yo mismo.
-create or replace function public.find_players(q text)
-returns table (id uuid, username text, tag text, avatar text, frame text, xp integer, state text)
+drop function if exists public.find_players(text);
+create function public.find_players(q text)
+returns table (id uuid, username text, tag text, avatar text, frame text, fondo text, titulo text, xp integer, state text)
 language plpgsql stable security definer set search_path = public
 as $$
 declare
@@ -178,6 +187,8 @@ begin
       public.friend_tag(p.id),
       p.data->'equipped'->>'avatar',
       p.data->'equipped'->>'frame',
+      p.data->'equipped'->>'fondo',
+      p.data->'equipped'->>'titulo',
       coalesce((p.data->>'xp')::int, 0),
       (select case when f.accepted then 'friend' when f.a = me then 'outgoing' else 'incoming' end
          from public.friendships f

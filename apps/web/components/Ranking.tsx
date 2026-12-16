@@ -1,7 +1,8 @@
 'use client';
 
+import { FondoBg, fondoRowClass } from './FondoBg';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { getItem } from '@/lib/cosmetics';
+import { getItem, titleText } from '@/lib/cosmetics';
 import { authEnabled, supa, useAuth } from '@/lib/auth';
 import { levelOf } from '@/lib/profile';
 import { useT } from '@/lib/i18n';
@@ -16,6 +17,9 @@ interface Row {
   username: string;
   avatar: string | null;
   frame: string | null;
+  /** fondo y título de su tarjeta (las versiones viejas de `ranking` no los traen) */
+  fondo?: string | null;
+  titulo?: string | null;
   xp: number;
   games: number;
   pairs: number;
@@ -102,11 +106,13 @@ export function Ranking() {
                   <span className="rank-name">
                     {r.username}
                     {r.me && <span className="muted"> {t('(tú)')}</span>}
+                    {titleText(r.titulo) && <span className="row-title">{t(titleText(r.titulo)!)}</span>}
                   </span>
                 </>
               );
               return (
-                <li key={`${r.username}-${i}`} className={`rank-row ${r.me ? 'me' : ''} ${i < 3 ? `top top-${i + 1}` : ''}`}>
+                <li key={`${r.username}-${i}`} className={`rank-row ${r.me ? 'me' : ''} ${i < 3 ? `top top-${i + 1}` : ''} ${fondoRowClass(r.fondo)}`}>
+                  <FondoBg fondo={r.fondo} />
                   <span className="rank-pos">{ico(i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : i + 1)}</span>
                   {r.uid ? (
                     <button

@@ -13516,7 +13516,8 @@ a.calce-card small {
     radial-gradient(circle var(--sun, 34px) at 50% calc(100% - var(--hz)), #ffd36e 60%, #ff6a9a 98%, transparent),
     linear-gradient(180deg, #1b0b3a, #3a1060 calc(100% - var(--hz)), #160628 calc(100% - var(--hz)));
 }
-.fondo-swatch.fondo-retro {
+.fondo-swatch.fondo-retro,
+.fondo-bg.fondo-retro {
   --sun: 16px;
 }
 .fondo-luciernagas,
@@ -13620,4 +13621,28 @@ a.calce-card small {
   .offer-hint {
     animation: none;
   }
+}
+
+/* ---------- Filas con el fondo de tarjeta de cada jugador (amigos, ranking, búsqueda) ---------- */
+.fondo-row {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+.fondo-row > .fondo-bg {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  overflow: hidden;
+  isolation: isolate;
+  pointer-events: none;
+}
+/* el título del jugador, como en su tarjeta */
+.row-title {
+  display: block;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--ink-soft);
+  line-height: 1.15;
 }

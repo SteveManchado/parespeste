@@ -23,6 +23,9 @@ export interface Friend {
   tag: string;
   avatar: string | null;
   frame: string | null;
+  /** fondo y título de su tarjeta (las versiones viejas de las funciones no los traen) */
+  fondo?: string | null;
+  titulo?: string | null;
   xp: number;
   state: FriendState;
   since: string;
