@@ -407,7 +407,7 @@ function PesteBook({ profile, t }: { profile: Profile | null; t: T }) {
               )}
               <CardFace kind={PESTE_ID} skin={i.key} special={false} style={{ ['--card-w' as string]: '62px' }} />
               <b>{t(i.name)}</b>
-              <small className="muted">{worn ? ico(t('✓ Equipado')) : yours ? t('Toca para ponértela') : ico(t('🛍️ En la tienda'))}</small>
+              <small className="muted">{worn ? ico(t('✓ Equipado')) : yours ? t('Toca para ponértela') : i.price.type === 'reward' ? ico(t('🏆 Premio de reto')) : i.price.type === 'level' ? ico(t('⭐ Nivel {n}', { n: i.price.level })) : ico(t('🛍️ En la tienda'))}</small>
             </>
           );
           return yours ? (
