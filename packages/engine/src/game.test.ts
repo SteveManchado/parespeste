@@ -796,3 +796,38 @@ describe('épicas y legendarias en el mazo', () => {
     for (let seed = 1; seed <= 50; seed++) expect(deckKinds(10, true, rng(seed), ['perdido'])).not.toContain('perdido');
   });
 });
+
+describe('calcetín ofrecido', () => {
+  const seenOffer = (g: Game, who: string) => g.viewFor('p0').players.find((p) => p.id === who)!.offer;
+
+  it('sigue a la carta aunque reordenes o barajes, y se quita al tocarla otra vez', () => {
+    const { g } = setup(3);
+    g.start('p0');
+    const p1 = g.s.players[1];
+    const card = p1.hand[2];
+    expect(g.offerCard('p1', 2, card.id).ok).toBe(true);
+    g.reorder('p1', [...p1.hand].reverse().map((c) => c.id));
+    expect(seenOffer(g, 'p1')).toBe(p1.hand.findIndex((c) => c.id === card.id));
+    g.shuffleHand('p1');
+    expect(seenOffer(g, 'p1')).toBe(p1.hand.findIndex((c) => c.id === card.id));
+    g.offerCard('p1', null, card.id);
+    expect(seenOffer(g, 'p1')).toBeNull();
+  });
+
+  it('el id manda sobre el índice (si justo te robaron, no se marca otra carta)', () => {
+    const { g } = setup(3);
+    g.start('p0');
+    g.offerCard('p1', 0, 'no-existe');
+    expect(seenOffer(g, 'p1')).toBeNull();
+  });
+
+  it('si guardas en un par el calcetín ofrecido, deja de estar ofrecido', () => {
+    const { g } = setup(3);
+    g.start('p0');
+    const p1 = g.s.players[1];
+    const pr = findPair(p1.hand)!;
+    g.offerCard('p1', null, pr[0].id);
+    g.pair('p1', pr[0].id, pr[1].id);
+    expect(seenOffer(g, 'p1')).toBeNull();
+  });
+});

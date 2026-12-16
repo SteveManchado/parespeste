@@ -1562,6 +1562,12 @@ export function MyZone({
   const hidden = !popup && !!stream?.on;
   const [peek, setPeek] = useState(false); // vista previa: cómo ven tu mano al robarte
   const [selected, setSelected] = useState<string[]>([]);
+  // «Ofrecer»: el siguiente toque marca un calcetín para tentar a quien te robe (se puede dejar listo desde antes)
+  const [offerMode, setOfferMode] = useState(false);
+  const canOffer = (view.phase === 'turn' || view.phase === 'prep') && view.hand.length > 0;
+  useEffect(() => {
+    if (!canOffer) setOfferMode(false);
+  }, [canOffer]);
   const [shaking, setShaking] = useState<Set<string>>(new Set());
   const me = view.players.find((p) => p.id === view.you);
   const byId = (id: string | null) => view.players.find((p) => p.id === id);
@@ -1643,11 +1649,13 @@ export function MyZone({
   };
 
   const tapCard = (c: Card) => {
-    if (isVictim && view.step === 'steal') {
+    if ((isVictim && view.step === 'steal') || offerMode) {
       const idx = view.hand.findIndex((x) => x.id === c.id);
       sfx.select();
-      // tocar otra vez el calcetín ofrecido lo retira
-      send({ t: 'offer', index: me?.offer === idx ? null : idx });
+      buzz(8);
+      setOfferMode(false);
+      // va con el id de la carta: si justo te roban, no se marca otra por error. Tocar otra vez el ofrecido lo retira
+      send({ t: 'offer', index: idx, card: c.id });
       return;
     }
     if (!canPair) {
@@ -1754,7 +1762,7 @@ export function MyZone({
               offerIndex={me.offer}
               twinKind={twinKind}
               targetLabel={t('👀 {name} apunta aquí', { name: robber?.name })}
-              offering={isVictim && view.step === 'steal'}
+              offering={(isVictim && view.step === 'steal') || offerMode}
               canSelect={canPair}
               onTap={tapCard}
               onReorder={(order) => send({ t: 'reorder', order })}
@@ -1809,7 +1817,32 @@ export function MyZone({
                   <Icon name="shuffle" />
                   <span className="tool-lbl">{t('Barajar')}</span>
                 </button>
+                <button
+                  type="button"
+                  className={`tool ${offerMode || me.offer !== null ? 'on' : ''}`}
+                  aria-pressed={offerMode || me.offer !== null}
+                  disabled={!canOffer}
+                  title={
+                    me.offer !== null
+                      ? t('Quitar el calcetín que ofreces')
+                      : t('Marca un calcetín para tentar a quien te robe: queda puesto hasta que te roben')
+                  }
+                  onClick={() => {
+                    sfx.select();
+                    if (me.offer !== null) {
+                      setOfferMode(false);
+                      send({ t: 'offer', index: null });
+                    } else {
+                      setSelected([]);
+                      setOfferMode(!offerMode);
+                    }
+                  }}
+                >
+                  {ico('🎣')}
+                  <span className="tool-lbl">{me.offer !== null ? t('Quitar') : t('Ofrecer')}</span>
+                </button>
               </div>
+              {offerMode && <p className="offer-hint">{ico(t('🎣 Toca el calcetín que quieres ofrecer'))}</p>}
               <div className="main-act">
                 {prep && !me.ready ? (
                   <button className={`btn big ${pending ? 'ghost' : ''}`} aria-disabled={pending} onClick={() => send({ t: 'ready' })}>

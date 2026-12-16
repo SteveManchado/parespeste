@@ -1604,4 +1604,9 @@ export const PT: Record<string, string> = {
   "Prisma": "Prisma",
   "Llama eterna": "Chama eterna",
   "Reto: jugar 60 días seguidos": "Desafio: jogar 60 dias seguidos",
+  "Quitar el calcetín que ofreces": "Tirar a meia que você oferece",
+  "Marca un calcetín para tentar a quien te robe: queda puesto hasta que te roben": "Marque uma meia para tentar quem vai te roubar: fica até te roubarem",
+  "Quitar": "Tirar",
+  "Ofrecer": "Oferecer",
+  "🎣 Toca el calcetín que quieres ofrecer": "🎣 Toque a meia que quer oferecer",
 };

@@ -1604,4 +1604,9 @@ export const DE: Record<string, string> = {
   "Prisma": "Prisma",
   "Llama eterna": "Ewige Flamme",
   "Reto: jugar 60 días seguidos": "Herausforderung: 60 Tage am Stück spielen",
+  "Quitar el calcetín que ofreces": "Angebotene Socke zurücknehmen",
+  "Marca un calcetín para tentar a quien te robe: queda puesto hasta que te roben": "Markiere eine Socke, um den Dieb zu locken: Sie bleibt, bis er zieht",
+  "Quitar": "Weg",
+  "Ofrecer": "Anbieten",
+  "🎣 Toca el calcetín que quieres ofrecer": "🎣 Tippe die Socke an, die du anbieten willst",
 };

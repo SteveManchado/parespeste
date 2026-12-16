@@ -13601,3 +13601,23 @@ a.calce-card small {
     animation: none;
   }
 }
+
+/* «Ofrecer»: aviso mientras eliges qué calcetín dejar marcado */
+.offer-hint {
+  margin: 4px 0 0;
+  text-align: center;
+  font-size: 0.85rem;
+  font-weight: 800;
+  color: var(--accent, #e8604e);
+  animation: offer-hint 1.2s ease-in-out infinite alternate;
+}
+@keyframes offer-hint {
+  to {
+    opacity: 0.55;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .offer-hint {
+    animation: none;
+  }
+}

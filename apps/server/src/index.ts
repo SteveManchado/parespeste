@@ -547,7 +547,7 @@ export class Room extends Server<Env> {
         res = g.arrange(pid, msg.pos && typeof msg.pos === 'object' ? msg.pos : {});
         break;
       case 'offer':
-        res = g.offerCard(pid, msg.index === null ? null : Number(msg.index));
+        res = g.offerCard(pid, msg.index === null ? null : Number(msg.index), typeof msg.card === 'string' ? msg.card : null);
         break;
       case 'chat': {
         const text = clean(msg.text, 200);

@@ -200,7 +200,8 @@ export interface PlayerState extends PlayerInfo {
   disconnectedAt: number | null;
   layout: Layout;
   layoutSeed: number;
-  offer: number | null;
+  /** Calcetín ofrecido («tentar»), por id: sigue a la carta aunque reordenes, guardes pares o te roben otra. */
+  offer: string | null;
   /** Posiciones elegidas a mano (forma «libre»), por id de carta. */
   free: Record<string, FreePos>;
   /** Marcó «Listo» en la sala de espera. */
@@ -348,6 +349,13 @@ export interface PublicView {
 }
 
 // ---------- Utilidades ----------
+
+/** Posición en el cesto del calcetín ofrecido (null si ya no lo tiene). */
+function offerIndex(p: { offer: string | null; hand: { id: string }[] }): number | null {
+  if (p.offer === null) return null;
+  const i = p.hand.findIndex((c) => c.id === p.offer);
+  return i < 0 ? null : i;
+}
 
 export function shuffle<T>(arr: T[], rand: () => number): T[] {
   for (let i = arr.length - 1; i > 0; i--) {
@@ -970,15 +978,22 @@ export class Game {
     return ok;
   }
 
-  /** «Tentar»: levanta uno de tus calcetines para que el ladrón lo vea. */
-  offerCard(id: string, index: number | null): Result {
+  /**
+   * «Tentar»: levanta uno de tus calcetines para que el ladrón lo vea. Se puede dejar marcado desde antes
+   * (en tu turno, mientras esperas…) y queda puesto hasta que te roben, lo guardes en un par o lo quites.
+   * `cardId` manda sobre `index` (el índice puede haber cambiado si justo te robaron).
+   */
+  offerCard(id: string, index: number | null, cardId?: string | null): Result {
     const p = this.player(id);
     if (!p || p.hand.length === 0) return fail('No tienes calcetines');
-    if (index === null || index < 0 || index >= p.hand.length) {
+    if (this.s.phase !== 'turn' && this.s.phase !== 'prep') return fail('');
+    const card =
+      typeof cardId === 'string' ? p.hand.find((c) => c.id === cardId) : index !== null && index >= 0 && index < p.hand.length ? p.hand[Math.floor(index)] : undefined;
+    if (!card) {
       p.offer = null;
       return ok;
     }
-    p.offer = p.offer === Math.floor(index) ? null : Math.floor(index);
+    p.offer = p.offer === card.id ? null : card.id;
     return ok;
   }
 
@@ -1383,7 +1398,7 @@ export class Game {
         auto: p.auto && !p.bot,
         layout: p.layout,
         layoutSeed: p.layoutSeed,
-        offer: p.offer !== null && p.offer < p.hand.length ? p.offer : null,
+        offer: offerIndex(p),
         free: p.layout === 'libre' ? p.hand.map((c) => p.free?.[c.id] ?? null) : null,
         lobbyReady: p.bot || p.lobbyReady,
         pauseMsLeft: p.pauseMsLeft,

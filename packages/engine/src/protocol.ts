@@ -27,7 +27,7 @@ export type ClientMsg =
   | { t: 'reorder'; order: string[] }
   | { t: 'shuffle' }
   | { t: 'layout'; layout: Layout }
-  | { t: 'offer'; index: number | null }
+  | { t: 'offer'; index: number | null; card?: string | null }
   | { t: 'arrange'; pos: Record<string, [number, number]> }
   | { t: 'chat'; text: string }
   | { t: 'emote'; emote: string }
