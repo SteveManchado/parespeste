@@ -12678,3 +12678,22 @@ body:has(.table.stage) .toasts {
       0 0 18px 4px #7ad1ff;
   }
 }
+
+/* ---------- CALCEPEDIA: calcetines y La Peste por separado ---------- */
+.calce-books {
+  margin: 0 0 12px;
+}
+a.calce-card {
+  color: var(--ink);
+  text-decoration: none;
+}
+.calce-card.locked-skin .card {
+  filter: grayscale(0.85) opacity(0.6);
+}
+a.calce-card b,
+a.calce-card small {
+  color: var(--ink);
+}
+a.calce-card small {
+  opacity: 0.7;
+}

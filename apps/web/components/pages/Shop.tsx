@@ -137,6 +137,9 @@ export function Tienda() {
     const c = qs.get('c') as Category | null;
     if (c && CATS.includes(c)) setCat(c);
     if (qs.get('armario') === '1') setCloset(true);
+    // ?item=peste:slime abre ese artículo en el probador (p. ej. desde la Calcepedia)
+    const item = qs.get('item');
+    if (item && getItem(item)) setSelId(item);
   }, []);
 
   const pickCat = (c: Category) => {

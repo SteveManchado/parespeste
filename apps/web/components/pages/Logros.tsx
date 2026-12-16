@@ -8,8 +8,8 @@ import { Ranking } from '@/components/Ranking';
 import { authEnabled } from '@/lib/auth';
 import { COLLECTIBLE, sockInfo } from '@/lib/calcepedia';
 import { CHALLENGES, ROMAN, challengeState, claimChallenge, type Challenge } from '@/lib/challenges';
-import { CATEGORY_LABEL, RARITY_LABEL, RARITY_ORDER, getItem, type Rarity } from '@/lib/cosmetics';
-import { SPECIAL_AT, currentStreak, updateProfile, useProfile, type Profile } from '@/lib/profile';
+import { CATEGORY_LABEL, RARITY_LABEL, RARITY_ORDER, getItem, itemsOf, rarityOf, type Item, type Rarity } from '@/lib/cosmetics';
+import { SPECIAL_AT, currentStreak, equip, owns, updateProfile, useProfile, type Profile } from '@/lib/profile';
 import { sfx } from '@/lib/sound';
 import { useT, type T } from '@/lib/i18n';
 import { Icon, ico } from '@/lib/icons';
@@ -47,19 +47,21 @@ export function Logros() {
         <h1 className="page-title">{ico(t('🏆 Ranking y retos'))}</h1>
         <nav className="chips logros-tabs" role="tablist" aria-label={t('Ranking y retos')}>
           {TABS.map((x) => (
-            <button key={x.key} type="button" role="tab" aria-selected={tab === x.key} className={`chip ${tab === x.key ? 'on' : ''}`} onClick={() => pick(x.key)}>
+            <button
+              key={x.key}
+              type="button"
+              role="tab"
+              aria-selected={tab === x.key}
+              className={`chip ${tab === x.key ? 'on' : ''}`}
+              onClick={() => pick(x.key)}
+            >
               {ico(x.icon)} {t(x.label)}
               {x.key === 'retos' && ready > 0 && <b className="nav-badge">{ready}</b>}
             </button>
           ))}
         </nav>
 
-        {tab === 'ranking' &&
-          (authEnabled ? (
-            <Ranking />
-          ) : (
-            <p className="muted panel">{t('El ranking necesita cuentas: aún no están activas')}</p>
-          ))}
+        {tab === 'ranking' && (authEnabled ? <Ranking /> : <p className="muted panel">{t('El ranking necesita cuentas: aún no están activas')}</p>)}
         {tab === 'retos' && <Retos profile={profile} t={t} />}
         {tab === 'calcepedia' && <Calcepedia profile={profile} t={t} />}
       </main>
@@ -111,19 +113,27 @@ function Retos({ profile, t }: { profile: Profile | null; t: T }) {
     <section className="retos">
       <div className="retos-stats">
         <span className="stat-tile">
-          <b>{ico('🔥')} {streak}</b>
+          <b>
+            {ico('🔥')} {streak}
+          </b>
           <small>{t('Días seguidos')}</small>
         </span>
         <span className="stat-tile">
-          <b>{ico('🥇')} {profile?.stats.firsts ?? 0}</b>
+          <b>
+            {ico('🥇')} {profile?.stats.firsts ?? 0}
+          </b>
           <small>{t('Primeros puestos')}</small>
         </span>
         <span className="stat-tile">
-          <b>{ico('🎮')} {profile?.stats.games ?? 0}</b>
+          <b>
+            {ico('🎮')} {profile?.stats.games ?? 0}
+          </b>
           <small>{t('Partidas')}</small>
         </span>
         <span className="stat-tile">
-          <b>{ico('✨')} {profile?.specials?.length ?? 0}</b>
+          <b>
+            {ico('✨')} {profile?.specials?.length ?? 0}
+          </b>
           <small>{t('Medias especiales')}</small>
         </span>
       </div>
@@ -168,8 +178,89 @@ function Retos({ profile, t }: { profile: Profile | null; t: T }) {
 // ---------------------------------------------------------------- Calcepedia
 
 type Filter = 'all' | 'seen' | 'missing' | 'special';
+type Book = 'socks' | 'peste';
 
 function Calcepedia({ profile, t }: { profile: Profile | null; t: T }) {
+  // La Peste no es un calcetín para coleccionar: tiene su propia sección con sus estilos
+  const [book, setBook] = useState<Book>('socks');
+  return (
+    <>
+      <nav className="chips calce-books" role="tablist">
+        <button type="button" role="tab" aria-selected={book === 'socks'} className={`chip ${book === 'socks' ? 'on' : ''}`} onClick={() => setBook('socks')}>
+          {ico('🧦')} {t('Calcetines')}
+        </button>
+        <button type="button" role="tab" aria-selected={book === 'peste'} className={`chip ${book === 'peste' ? 'on' : ''}`} onClick={() => setBook('peste')}>
+          {ico('🪰')} {t('La Peste')}
+        </button>
+      </nav>
+      {book === 'socks' ? <SockBook profile={profile} t={t} /> : <PesteBook profile={profile} t={t} />}
+    </>
+  );
+}
+
+/** Los estilos de La Peste: los tuyos se ponen con un toque (igual que en la tienda), los demás llevan a la tienda. */
+function PesteBook({ profile, t }: { profile: Profile | null; t: T }) {
+  const items = itemsOf('peste').sort((a, b) => RARITY_ORDER.indexOf(rarityOf(a)) - RARITY_ORDER.indexOf(rarityOf(b)));
+  const on = profile?.equipped.peste ?? 'peste:clasica';
+  const mine = (i: Item) => !!profile && owns(profile, i);
+  const have = items.filter(mine).length;
+  const put = (i: Item) => {
+    sfx.select();
+    equip(i);
+  };
+  return (
+    <section className="calcepedia">
+      <div className="calce-head panel">
+        <div>
+          <h2>{ico(t('🪰 La Peste'))}</h2>
+          <p className="muted">{t('Nadie la quiere: quien se queda con ella al final, pierde')}</p>
+          <p className="muted small calce-fav-line">
+            {ico(t('⭐ Toca uno de tus estilos para ponértelo: la primera persona que recibe cada Peste le pone su estilo'))}
+          </p>
+        </div>
+        <div className="calce-count">
+          <span className="stat-tile">
+            <b>
+              {have}/{items.length}
+            </b>
+            <small>{t('Estilos')}</small>
+          </span>
+        </div>
+      </div>
+      <div className="calce-grid">
+        {items.map((i) => {
+          const r = rarityOf(i);
+          const yours = mine(i);
+          const worn = on === i.id;
+          const body = (
+            <>
+              <span className="rarity-dot" title={t(RARITY_LABEL[r])} />
+              {worn && (
+                <span className="calce-fav" title={t('Equipado')}>
+                  {ico('⭐')}
+                </span>
+              )}
+              <CardFace kind={PESTE_ID} skin={i.key} special={false} style={{ ['--card-w' as string]: '62px' }} />
+              <b>{t(i.name)}</b>
+              <small className="muted">{worn ? ico(t('✓ Equipado')) : yours ? t('Toca para ponértela') : ico(t('🛍️ En la tienda'))}</small>
+            </>
+          );
+          return yours ? (
+            <button key={i.id} type="button" className={`calce-card r-${r} ${worn ? 'is-special' : ''}`} aria-pressed={worn} onClick={() => put(i)}>
+              {body}
+            </button>
+          ) : (
+            <Link key={i.id} href={`/tienda?c=peste&item=${i.id}`} className={`calce-card r-${r} locked-skin`}>
+              {body}
+            </Link>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+function SockBook({ profile, t }: { profile: Profile | null; t: T }) {
   const [filter, setFilter] = useState<Filter>('all');
   const [rarity, setRarity] = useState<Rarity | ''>('');
   const [open, setOpen] = useState<string | null>(null);
@@ -177,11 +268,9 @@ function Calcepedia({ profile, t }: { profile: Profile | null; t: T }) {
   const special = (k: string) => !!profile?.specials?.includes(k);
   const seen = COLLECTIBLE.filter((k) => count(k) > 0).length;
   const specials = COLLECTIBLE.filter(special).length;
-  const ids = [...COLLECTIBLE, PESTE_ID]
+  const ids = [...COLLECTIBLE]
     .filter((k) => !rarity || sockInfo(k).rarity === rarity)
-    .filter((k) =>
-      filter === 'seen' ? count(k) > 0 : filter === 'missing' ? k !== PESTE_ID && count(k) === 0 : filter === 'special' ? special(k) : true,
-    )
+    .filter((k) => (filter === 'seen' ? count(k) > 0 : filter === 'missing' ? count(k) === 0 : filter === 'special' ? special(k) : true))
     .sort((a, b) => RARITY_ORDER.indexOf(sockInfo(a).rarity) - RARITY_ORDER.indexOf(sockInfo(b).rarity));
   const sel = open ? getSock(open) : null;
   const fav = profile?.fav ?? null;
@@ -204,7 +293,9 @@ function Calcepedia({ profile, t }: { profile: Profile | null; t: T }) {
         <div>
           <h2>{ico(t('📖 Calcepedia'))}</h2>
           <p className="muted">
-            {t('Cada par que guardas queda registrado. Junta {n} pares de un calcetín para desbloquear su media especial, o gánala en los retos', { n: SPECIAL_AT })}
+            {t('Cada par que guardas queda registrado. Junta {n} pares de un calcetín para desbloquear su media especial, o gánala en los retos', {
+              n: SPECIAL_AT,
+            })}
           </p>
           <p className="muted small calce-fav-line">
             {fav
@@ -256,10 +347,15 @@ function Calcepedia({ profile, t }: { profile: Profile | null; t: T }) {
       <div className="calce-grid">
         {ids.map((k) => {
           const n = count(k);
-          const known = n > 0 || k === PESTE_ID || special(k) || fav === k;
+          const known = n > 0 || special(k) || fav === k;
           const info = sockInfo(k);
           return (
-            <button key={k} type="button" className={`calce-card r-${info.rarity} ${known ? '' : 'unknown'} ${special(k) ? 'is-special' : ''}`} onClick={() => setOpen(k)}>
+            <button
+              key={k}
+              type="button"
+              className={`calce-card r-${info.rarity} ${known ? '' : 'unknown'} ${special(k) ? 'is-special' : ''}`}
+              onClick={() => setOpen(k)}
+            >
               <span className="rarity-dot" title={t(RARITY_LABEL[info.rarity])} />
               {fresh.includes(k) && <span className="calce-new">{t('¡Nuevo!')}</span>}
               {fav === k && (
@@ -269,11 +365,14 @@ function Calcepedia({ profile, t }: { profile: Profile | null; t: T }) {
               )}
               <CardFace kind={k} special={special(k)} style={{ ['--card-w' as string]: '62px' }} />
               <b>{known ? t(getSock(k).name) : '???'}</b>
-              {k !== PESTE_ID && (
-                <small className="muted">
-                  {special(k) ? ico(t('✨ Especial')) : t('{n}/{max} pares', { n: Math.min(n, SPECIAL_AT), max: SPECIAL_AT })}
-                </small>
-              )}
+              <small className="muted">
+                {special(k)
+                  ? ico(t('✨ Especial'))
+                  : t('{n}/{max} pares', {
+                      n: Math.min(n, SPECIAL_AT),
+                      max: SPECIAL_AT,
+                    })}
+              </small>
             </button>
           );
         })}
@@ -287,32 +386,34 @@ function Calcepedia({ profile, t }: { profile: Profile | null; t: T }) {
             </button>
             <div className="calce-pair">
               <CardFace kind={open} special={false} style={{ ['--card-w' as string]: '96px' }} />
-              {open !== PESTE_ID && <CardFace kind={open} special className={special(open) ? '' : 'locked'} style={{ ['--card-w' as string]: '96px' }} />}
+              <CardFace kind={open} special className={special(open) ? '' : 'locked'} style={{ ['--card-w' as string]: '96px' }} />
             </div>
             <span className={`rarity-pill r-${sockInfo(open).rarity}`}>{t(RARITY_LABEL[sockInfo(open).rarity])}</span>
-            <h2>{count(open) > 0 || open === PESTE_ID || special(open) || fav === open ? t(sel.name) : '???'}</h2>
+            <h2>{count(open) > 0 || special(open) || fav === open ? t(sel.name) : '???'}</h2>
             <p>{t(sockInfo(open).desc)}</p>
-            {open !== PESTE_ID && (
-              <>
-                <div className="xpbar">
-                  <div style={{ width: `${Math.round((Math.min(count(open), SPECIAL_AT) / SPECIAL_AT) * 100)}%` }} />
-                </div>
-                <p className="muted small">
-                  {special(open)
-                    ? ico(t('✨ Tienes su media especial: brilla en tus cartas'))
-                    : t('Llevas {n} pares guardados. Con {max} desbloqueas su media especial', { n: count(open), max: SPECIAL_AT })}
-                </p>
-              </>
-            )}
-            {open !== PESTE_ID && (
+            <>
+              <div className="xpbar">
+                <div
+                  style={{
+                    width: `${Math.round((Math.min(count(open), SPECIAL_AT) / SPECIAL_AT) * 100)}%`,
+                  }}
+                />
+              </div>
+              <p className="muted small">
+                {special(open)
+                  ? ico(t('✨ Tienes su media especial: brilla en tus cartas'))
+                  : t('Llevas {n} pares guardados. Con {max} desbloqueas su media especial', { n: count(open), max: SPECIAL_AT })}
+              </p>
+            </>
+            {
               <div className="calce-fav-box">
                 <button type="button" className={`btn ${fav === open ? 'butter' : 'ghost'}`} aria-pressed={fav === open} onClick={() => toggleFav(open)}>
                   {ico(fav === open ? '⭐' : '☆')} {fav === open ? t('Es tu favorito') : t('Marcar como favorito')}
                 </button>
                 <small className="muted">{t('Sale en tu perfil y tiene más probabilidad de salir en tus partidas')}</small>
               </div>
-            )}
-            {open !== PESTE_ID && count(open) === 0 && (
+            }
+            {count(open) === 0 && (
               <Link href="/" className="btn small">
                 {t('¡A buscarlo!')}
               </Link>

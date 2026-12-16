@@ -1417,4 +1417,9 @@ export const PT: Record<string, string> = {
   "Efectos": "Efeitos",
   "Efecto": "Efeito",
   "Partículas sobre tus dorsos: las ven todos cuando te roban": "Partículas sobre seus versos: todos veem quando te roubam",
+  "🪰 La Peste": "🪰 A Peste",
+  "⭐ Toca uno de tus estilos para ponértelo: la primera persona que recibe cada Peste le pone su estilo": "⭐ Toque um dos seus estilos para usá-lo: a primeira pessoa que recebe cada Peste dá a ela o seu estilo",
+  "Estilos": "Estilos",
+  "Toca para ponértela": "Toque para usar",
+  "🛍️ En la tienda": "🛍️ Na loja",
 };
