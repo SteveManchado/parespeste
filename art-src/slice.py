@@ -90,11 +90,9 @@ SHEETS = [
    'marinero musica paraguas cupcake palomitas ballena flamenco oveja capibara camaleon tiburon faro bonsai patineta lavadora tren'),
   ('art-src/socks-especial-5', 'apps/web/public/art/socks-especial', False, 340,
    'vampiro yeti caballero hada ovni momia vikingo genio trofeo lavadora-oro tesoro escarabajo sol-luna cometa pegaso grifo'),
-  # especiales de las épicas y legendarias que ya existían (la celda de la Mosca dorada va vacía)
-  ('art-src/socks-especial-epic', 'apps/web/public/art/socks-especial', False, 340,
-   'dragon astronauta sirena robot ninja volcan galaxia pirata mago', 3),
-  ('art-src/socks-especial-legend', 'apps/web/public/art/socks-especial', False, 340,
-   'corona medalla fenix reloj libro - diamante arcoiris-cosmico perdido', 3),
+  # especiales de las épicas y legendarias que ya existían (El calcetín perdido no cabe: se queda sin dibujo propio)
+  ('art-src/socks-especial-viejas', 'apps/web/public/art/socks-especial', False, 340,
+   'dragon astronauta sirena robot ninja volcan galaxia pirata mago corona medalla fenix reloj libro diamante arcoiris-cosmico'),
 ]
 # los avatares van más pequeños que el resto (como en sus hojas propias)
 AVATAR_HEIGHT = 200
