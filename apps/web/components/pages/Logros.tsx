@@ -3,13 +3,14 @@
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { PESTE_ID, getSock } from '@pp/engine';
-import { CardFace, Footer, TopNav } from '@/components/bits';
+import { Avatar, CardBack, CardFace, Footer, TopNav } from '@/components/bits';
+import { FxBack } from '@/components/BackFx';
 import { Ranking } from '@/components/Ranking';
 import { authEnabled } from '@/lib/auth';
 import { COLLECTIBLE, LEGENDS, sockInfo } from '@/lib/calcepedia';
 import { CHALLENGES, ROMAN, challengeState, claimChallenge, type Challenge } from '@/lib/challenges';
-import { CATEGORY_ICON, CATEGORY_LABEL, RARITY_LABEL, RARITY_ORDER, getItem, itemsOf, rarityOf, type Item, type Rarity } from '@/lib/cosmetics';
-import { SPECIAL_AT, currentStreak, equip, owns, updateProfile, useProfile, type Profile } from '@/lib/profile';
+import { CATEGORY_ICON, CATEGORY_LABEL, RARITY_LABEL, RARITY_ORDER, getItem, itemsOf, rarityOf, titleText, type Item, type Rarity } from '@/lib/cosmetics';
+import { CHECKIN_PELUSAS, SPECIAL_AT, avatarEmoji, checkIn, checkedToday, currentStreak, equip, owns, updateProfile, useProfile, type Profile } from '@/lib/profile';
 import { sfx } from '@/lib/sound';
 import { useT, type T } from '@/lib/i18n';
 import { Icon, ico } from '@/lib/icons';
@@ -100,9 +101,124 @@ function PrizeChips({ c, t }: { c: Challenge; t: T }) {
   );
 }
 
+/** Cómo se ve un cosmético de premio (para el detalle del reto). */
+function ItemArt({ item, profile, t }: { item: Item; profile: Profile | null; t: T }) {
+  const me = avatarEmoji(profile);
+  const back = getItem(profile?.equipped.back ?? 'back:cesto')?.key ?? 'cesto';
+  switch (item.category) {
+    case 'avatar':
+      return <Avatar emoji={item.emoji ?? '🧦'} size={64} />;
+    case 'frame':
+      return <Avatar emoji={me} frame={item.key} size={64} />;
+    case 'back':
+      return <CardBack back={item.key} style={{ ['--card-w' as string]: '62px' }} />;
+    case 'efecto':
+      return <FxBack back={back} fx={item.key} width="62px" />;
+    case 'peste':
+      return <CardFace kind={PESTE_ID} skin={item.key} style={{ ['--card-w' as string]: '62px' }} />;
+    case 'fondo':
+      return <span className={`fondo-swatch prize-fondo fondo-${item.key}`} />;
+    case 'titulo':
+      return <span className="title-chip">{t(titleText(item.id) ?? item.name)}</span>;
+    default:
+      return <span className="prize-emoji">{ico(CATEGORY_ICON[item.category])}</span>;
+  }
+}
+
+/** Detalle de un reto: qué pide, cuánto llevas y cada premio dibujado. */
+function RetoDetail({ c, profile, t, onClose, onClaim }: { c: Challenge; profile: Profile | null; t: T; onClose: () => void; onClaim: () => void }) {
+  const st = challengeState(profile, c);
+  const have = profile ? Math.min(c.goal, c.progress(profile)) : 0;
+  const item = c.prize.item ? getItem(c.prize.item) : undefined;
+  useEffect(() => {
+    const esc = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    window.addEventListener('keydown', esc);
+    return () => window.removeEventListener('keydown', esc);
+  }, [onClose]);
+  return (
+    <div className="modal-backdrop" onClick={onClose}>
+      <div className={`modal panel reto-modal ${st}`} role="dialog" aria-label={`${t(c.name)} ${ROMAN[c.tier]}`} onClick={(e) => e.stopPropagation()}>
+        <button type="button" className="modal-x" onClick={onClose} aria-label={t('Cerrar')}>
+          ✕
+        </button>
+        <span className="reto-big-ico">{ico(c.icon)}</span>
+        <h2>
+          {t(c.name)} {ROMAN[c.tier]}
+        </h2>
+        <p>{t(c.goal === 1 && c.one ? c.one : c.desc, { n: c.goal })}</p>
+        <div className="xpbar">
+          <div style={{ width: `${Math.round((have / c.goal) * 100)}%` }} />
+        </div>
+        <small className="muted">
+          {have}/{c.goal}
+        </small>
+
+        <h3 className="reto-prize-title">{ico(t('🎁 Recompensa'))}</h3>
+        <div className="reto-prizes">
+          {c.prize.pelusas > 0 && (
+            <div className="reto-prize-card">
+              <span className="prize-art">
+                <Icon name="pelusa" size={52} />
+              </span>
+              <b>{c.prize.pelusas}</b>
+              <small className="muted">{t('Pelusas')}</small>
+            </div>
+          )}
+          {item && (
+            <div className={`reto-prize-card r-${rarityOf(item)}`}>
+              <span className="prize-art">
+                <ItemArt item={item} profile={profile} t={t} />
+              </span>
+              <b>{t(item.name)}</b>
+              <small className="muted">{t(CATEGORY_LABEL[item.category])}</small>
+            </div>
+          )}
+          {c.prize.sock && (
+            <div className="reto-prize-card r-legendario">
+              <span className="prize-art">
+                <CardFace kind={c.prize.sock} special={false} style={{ ['--card-w' as string]: '62px' }} />
+              </span>
+              <b>{t(getSock(c.prize.sock).name)}</b>
+              <small className="muted">{ico(t('👑 Media legendaria'))}</small>
+            </div>
+          )}
+          {c.prize.special && (
+            <div className="reto-prize-card r-epico">
+              <span className="prize-art">
+                <CardFace kind={c.prize.special} special style={{ ['--card-w' as string]: '62px' }} />
+              </span>
+              <b>{t('{name} especial', { name: t(getSock(c.prize.special).name) })}</b>
+              <small className="muted">{ico(t('✨ Media especial'))}</small>
+            </div>
+          )}
+        </div>
+
+        {st === 'ready' ? (
+          <button type="button" className="btn butter" onClick={onClaim}>
+            {ico('🎁')} {t('Reclamar')}
+          </button>
+        ) : st === 'claimed' ? (
+          <span className="tag mint">{ico(t('✓ Cobrado'))}</span>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
 function Retos({ profile, t }: { profile: Profile | null; t: T }) {
   const [flash, setFlash] = useState<string | null>(null);
+  const [detail, setDetail] = useState<Challenge | null>(null);
   const streak = currentStreak(profile);
+  const done = checkedToday(profile);
+  const days = profile?.checkin?.days ?? 0;
+  // el siguiente premio del registro diario
+  const nextCheck = CHALLENGES.find((c) => c.family === 'registro' && c.goal > days);
+  const register = () => {
+    if (!checkIn()) return;
+    sfx.pair();
+    setFlash('checkin');
+    setTimeout(() => setFlash(null), 1600);
+  };
   // por familia: el siguiente reto pendiente arriba; los cobrados al final
   const order = (c: Challenge) => ({ ready: 0, open: 1, claimed: 2 })[challengeState(profile, c)];
   const list = useMemo(() => [...CHALLENGES].sort((a, b) => order(a) - order(b)), [profile]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -116,6 +232,23 @@ function Retos({ profile, t }: { profile: Profile | null; t: T }) {
 
   return (
     <section className="retos">
+      <div className={`checkin ${done ? 'done' : ''} ${flash === 'checkin' ? 'flash' : ''}`}>
+        <span className="checkin-ico">{ico('📅')}</span>
+        <div className="checkin-body">
+          <b>{t('Registro diario')}</b>
+          <span className="muted">
+            {days === 1 ? t('Llevas 1 día registrado') : t('Llevas {n} días registrados', { n: days })}
+            {nextCheck && <> · {t('Próximo premio a los {n} días', { n: nextCheck.goal })}</>}
+          </span>
+        </div>
+        {done ? (
+          <span className="tag mint">{ico(t('✓ Hoy ya te registraste'))}</span>
+        ) : (
+          <button type="button" className="btn butter small" onClick={register}>
+            {ico('📅')} {t('Registrarme hoy')} <span className="price-chip pel">+{CHECKIN_PELUSAS}</span>
+          </button>
+        )}
+      </div>
       <div className="retos-stats">
         <span className="stat-tile">
           <b>
@@ -148,7 +281,15 @@ function Retos({ profile, t }: { profile: Profile | null; t: T }) {
           const st = challengeState(profile, c);
           const have = profile ? Math.min(c.goal, c.progress(profile)) : 0;
           return (
-            <li key={c.id} className={`reto ${st} ${flash === c.id ? 'flash' : ''}`}>
+            <li
+              key={c.id}
+              className={`reto ${st} ${flash === c.id ? 'flash' : ''}`}
+              role="button"
+              tabIndex={0}
+              aria-label={`${t(c.name)} ${ROMAN[c.tier]}`}
+              onClick={() => setDetail(c)}
+              onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), setDetail(c))}
+            >
               <span className="reto-ico">{ico(c.icon)}</span>
               <div className="reto-body">
                 <b>
@@ -165,7 +306,14 @@ function Retos({ profile, t }: { profile: Profile | null; t: T }) {
               <div className="reto-prize">
                 <PrizeChips c={c} t={t} />
                 {st === 'ready' ? (
-                  <button type="button" className="btn butter small" onClick={() => claim(c)}>
+                  <button
+                    type="button"
+                    className="btn butter small"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      claim(c);
+                    }}
+                  >
                     {ico('🎁')} {t('Reclamar')}
                   </button>
                 ) : st === 'claimed' ? (
@@ -176,6 +324,17 @@ function Retos({ profile, t }: { profile: Profile | null; t: T }) {
           );
         })}
       </ul>
+      {detail && (
+        <RetoDetail
+          c={detail}
+          profile={profile}
+          t={t}
+          onClose={() => setDetail(null)}
+          onClaim={() => {
+            claim(detail);
+          }}
+        />
+      )}
     </section>
   );
 }

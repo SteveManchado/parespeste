@@ -327,6 +327,7 @@ export const ITEMS: Item[] = [
   it('fondo', 'arcoiris', 'Arcoíris pastel', 'Todos los colores, muy suaves', pel(1500), 'brillo', { fresh: true }),
   it('fondo', 'peste', 'Nube de peste', 'Para quien se la llevó muchas veces', reto, 'retos', { fresh: true }),
   it('fondo', 'aurora', 'Aurora', 'Solo para quien juega todos los días', reto, 'retos', { fresh: true }),
+  it('fondo', 'amanecer', 'Amanecer', 'Reto: registrarte 30 días', reto, 'retos', { fresh: true }),
 
   // ---------- Títulos (salen bajo tu nombre en tu tarjeta de perfil) ----------
   tt('ninguno', 'Sin título', 'Solo tu nombre', free, 'clasicos'),
@@ -343,6 +344,7 @@ export const ITEMS: Item[] = [
   tt('cazador', 'Cazador de pares', 'Reto: guardar 500 pares', reto, 'retos'),
   tt('iman', 'Imán de pestes', 'Reto: quedarte con La Peste 10 veces', reto, 'retos'),
   tt('constante', 'Nunca falta', 'Reto: jugar 7 días seguidos', reto, 'retos'),
+  tt('puntual', 'Siempre puntual', 'Reto: registrarte 15 días', reto, 'retos'),
   tt('enciclopedia', 'Enciclopedia andante', 'Reto: registrar todos los calcetines de la Calcepedia', reto, 'retos'),
 
   // ---------- Efectos de cartas (partículas sobre los dorsos en la mesa) ----------
@@ -357,6 +359,7 @@ export const ITEMS: Item[] = [
   fx('peste', 'Nube apestosa', 'Reto: terminar 50 veces con La Peste', reto, 'retos'),
   fx('confeti', 'Confeti', 'Reto: jugar 250 partidas', reto, 'retos'),
   fx('dorado', 'Polvo de oro', 'Reto: salir primero 100 veces', reto, 'retos'),
+  fx('hojas', 'Hojas de otoño', 'Reto: registrarte 60 días', reto, 'retos'),
 
   // ---------- Lanzamiento: Pack Pijamada (premium; arte en art-src/PROMPTS-tienda.md) ----------
   it('avatar', 'sheep', 'Ovejita dormilona', 'Cuenta humanos para dormirse', prem('pijamada'), 'pijamada', { emoji: '@sheep', fresh: true }),

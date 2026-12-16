@@ -5,7 +5,7 @@
 
 import { COLLECTIBLE } from './calcepedia';
 import { getItem } from './cosmetics';
-import { currentStreak, getProfile, updateProfile, type Profile } from './profile';
+import { checkedToday, currentStreak, getProfile, updateProfile, type Profile } from './profile';
 
 export interface Prize {
   pelusas: number;
@@ -110,6 +110,20 @@ const FAMILIES: Family[] = [
     ],
   },
   {
+    id: 'registro',
+    icon: '📅',
+    name: 'Registro diario',
+    desc: 'Regístrate {n} días',
+    progress: (p) => p.checkin?.days ?? 0,
+    tiers: [
+      [3, { pelusas: 150 }],
+      [7, { pelusas: 400, special: 'tortuga' }],
+      [15, { pelusas: 700, item: 'titulo:puntual' }],
+      [30, { pelusas: 1200, item: 'fondo:amanecer' }],
+      [60, { pelusas: 3000, item: 'efecto:hojas', special: 'nube' }],
+    ],
+  },
+  {
     id: 'calce',
     icon: '📖',
     name: 'Coleccionista',
@@ -160,7 +174,7 @@ export function challengeState(p: Profile | null, c: Challenge): ChallengeState 
 }
 
 /** Retos listos para reclamar (para el aviso en la navegación). */
-export const readyCount = (p: Profile | null) => CHALLENGES.filter((c) => challengeState(p, c) === 'ready').length;
+export const readyCount = (p: Profile | null) => CHALLENGES.filter((c) => challengeState(p, c) === 'ready').length + (p && !checkedToday(p) ? 1 : 0);
 
 /** Cobra el premio de un reto cumplido. */
 export function claimChallenge(id: string): boolean {

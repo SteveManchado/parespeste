@@ -3,7 +3,8 @@
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { PESTE_ID } from '@pp/engine';
-import { getItem, itemsOf, type Category, type Item } from '@/lib/cosmetics';
+import { DEFAULT_EQUIPPED, getItem, itemsOf, rarityOf, titleText, type Category, type Item } from '@/lib/cosmetics';
+import { FxBack } from './BackFx';
 import { avatarEmoji, equip, owns, updateProfile, useProfile } from '@/lib/profile';
 import { sfx } from '@/lib/sound';
 import { Avatar, AvatarInline, CardBack } from './bits';
@@ -29,11 +30,14 @@ interface Props {
   withLook?: boolean;
 }
 
-type LookCat = Extract<Category, 'frame' | 'back' | 'peste'>;
+type LookCat = Extract<Category, 'frame' | 'back' | 'efecto' | 'peste' | 'fondo' | 'titulo'>;
 const LOOK_CATS: { cat: LookCat; label: string }[] = [
   { cat: 'frame', label: 'Marco' },
   { cat: 'back', label: 'Dorso' },
+  { cat: 'efecto', label: 'Efecto' },
   { cat: 'peste', label: 'La Peste' },
+  { cat: 'fondo', label: 'Fondo de perfil' },
+  { cat: 'titulo', label: 'Título' },
 ];
 
 /** Elegir nombre e ícono (único en la sala) antes de entrar. */
@@ -50,11 +54,10 @@ export function JoinModal({ code, taken, info, error, busy, mine, onJoin, onCanc
     if (!takenBy.has(start)) return start;
     return owned.find((i) => i.emoji && !takenBy.has(i.emoji))?.emoji ?? current;
   });
-  const [look, setLook] = useState<Record<LookCat, string>>(() => ({
-    frame: profile?.equipped.frame ?? 'frame:none',
-    back: profile?.equipped.back ?? 'back:cesto',
-    peste: profile?.equipped.peste ?? 'peste:clasica',
-  }));
+  const [look, setLook] = useState<Record<LookCat, string>>(
+    () => Object.fromEntries(LOOK_CATS.map(({ cat }) => [cat, profile?.equipped[cat] ?? DEFAULT_EQUIPPED[cat]])) as Record<LookCat, string>,
+  );
+  const [lookTab, setLookTab] = useState<LookCat>('frame');
   const lookOwned = useMemo(
     () => Object.fromEntries(LOOK_CATS.map(({ cat }) => [cat, profile ? itemsOf(cat).filter((i) => owns(profile, i)) : []])) as Record<LookCat, Item[]>,
     [profile],
@@ -154,36 +157,63 @@ export function JoinModal({ code, taken, info, error, busy, mine, onJoin, onCanc
             );
           })}
         </div>
-        {withLook &&
-          LOOK_CATS.map(({ cat, label }) => (
-            <div key={cat} className="look-row">
-              <div className="look-label">{t(label)}</div>
-              <div className="look-pick" role="radiogroup" aria-label={t(label)}>
-                {lookOwned[cat].map((i) => (
+        {withLook && (
+          <section className="look-row join-look">
+            {/* una pestaña por cosa y una cuadrícula que baja (las tiras de lado no se movían con el ratón) */}
+            <div className="closet-tabs" role="tablist" aria-label={t('Tu aspecto en la sala')}>
+              {LOOK_CATS.map(({ cat, label }) => (
+                <button
+                  key={cat}
+                  type="button"
+                  role="tab"
+                  aria-selected={lookTab === cat}
+                  className={`chip ${lookTab === cat ? 'on' : ''}`}
+                  onClick={() => setLookTab(cat)}
+                >
+                  {t(label)} <small>{lookOwned[cat].length}</small>
+                </button>
+              ))}
+            </div>
+            <div className={`look-grid look-${lookTab}`} role="radiogroup" aria-label={t(LOOK_CATS.find((x) => x.cat === lookTab)!.label)}>
+              {lookOwned[lookTab].map((i) => {
+                const on = look[lookTab] === i.id;
+                const backKey = getItem(look.back)?.key ?? 'cesto';
+                return (
                   <button
                     key={i.id}
                     type="button"
                     role="radio"
-                    aria-checked={look[cat] === i.id}
-                    className={look[cat] === i.id ? 'on' : ''}
+                    aria-checked={on}
+                    className={`look-tile r-${rarityOf(i)} ${on ? 'on' : ''}`}
                     title={t(i.name)}
                     onClick={() => {
-                      setLook((l) => ({ ...l, [cat]: i.id }));
+                      setLook((l) => ({ ...l, [lookTab]: i.id }));
                       sfx.select();
                     }}
                   >
-                    {cat === 'frame' ? (
-                      <Avatar emoji={pick} frame={i.key} size={28} />
-                    ) : cat === 'back' ? (
-                      <CardBack back={i.key} style={{ ['--card-w' as string]: '26px' }} />
-                    ) : (
-                      <Sock kind={PESTE_ID} skin={i.key} size={30} />
-                    )}
+                    <span className="look-art">
+                      {lookTab === 'frame' ? (
+                        <Avatar emoji={pick} frame={i.key} size={40} />
+                      ) : lookTab === 'back' ? (
+                        <CardBack back={i.key} style={{ ['--card-w' as string]: '36px' }} />
+                      ) : lookTab === 'efecto' ? (
+                        <FxBack back={backKey} fx={i.key} width="36px" />
+                      ) : lookTab === 'peste' ? (
+                        <Sock kind={PESTE_ID} skin={i.key} size={40} />
+                      ) : lookTab === 'fondo' ? (
+                        <span className={`fondo-swatch mini fondo-${i.key}`} />
+                      ) : (
+                        <span className={`title-chip ${i.key === 'ninguno' ? 'none' : ''}`}>{i.key === 'ninguno' ? '—' : t(titleText(i.id) ?? i.name)}</span>
+                      )}
+                    </span>
+                    {lookTab !== 'titulo' && <span className="look-name">{t(i.name)}</span>}
+                    {on && <span className="look-on">{ico('✓')}</span>}
                   </button>
-                ))}
-              </div>
+                );
+              })}
             </div>
-          ))}
+          </section>
+        )}
         <p className="muted" style={{ fontSize: '0.85rem', marginTop: 0 }}>
           {withLook ? t('¿Quieres más cosméticos? Desbloquéalos en la') : t('¿Quieres más íconos? Desbloquéalos en la')} <Link href="/tienda">{t('tienda')}</Link>
         </p>

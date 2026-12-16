@@ -14,6 +14,7 @@ const COUNT: Record<string, number> = {
   peste: 9,
   confeti: 18,
   dorado: 14,
+  hojas: 12,
 };
 
 /** Números «al azar» fijos por índice (así no cambian en cada render). */

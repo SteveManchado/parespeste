@@ -271,6 +271,8 @@ export interface PublicProfile {
   titulo?: string | null;
   /** efecto de cartas (las versiones viejas de `public_profile` no lo traen) */
   efecto?: string | null;
+  /** si tiene la versión especial de su calcetín favorito */
+  favSpecial?: boolean | null;
   xp: number;
   games: number;
   pairs: number;
@@ -289,7 +291,8 @@ export async function getPublicProfile(uid: string): Promise<PublicProfile | nul
   if (!sb) return null;
   const { data, error } = await sb.rpc('public_profile', { uid });
   if (error || !Array.isArray(data) || !data.length) return null;
-  return data[0] as PublicProfile;
+  const row = data[0] as PublicProfile & { fav_special?: boolean | null };
+  return { ...row, favSpecial: row.favSpecial ?? row.fav_special ?? null };
 }
 
 export async function requestFriend(id: string): Promise<string> {

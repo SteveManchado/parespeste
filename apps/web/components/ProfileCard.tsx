@@ -12,7 +12,7 @@ import { levelOf, useProfile } from '@/lib/profile';
 import { acceptFriend, getPublicProfile, requestFriend, useSocial, type PublicProfile } from '@/lib/social';
 import { Avatar, CardBack, CardFace } from './bits';
 import { FxBack } from './BackFx';
-import { Sock, sockName } from './Sock';
+import { sockName } from './Sock';
 
 import { Icon, ico } from '@/lib/icons';
 /**
@@ -133,6 +133,7 @@ function ProfileCard({ seed, onClose }: { seed: ProfileSeed; onClose: () => void
           pestes: local.stats.pestes,
           bio: local.bio?.trim() || null,
           fav: local.fav ?? null,
+          favSpecial: !!local.fav && !!local.specials?.includes(local.fav),
           since: remote?.since ?? null,
           state: null,
           me: true,
@@ -223,13 +224,6 @@ function ProfileCard({ seed, onClose }: { seed: ProfileSeed; onClose: () => void
         <div className="pf-style">
           <div className="pf-tile">
             <span className="pf-art">
-              <Avatar emoji={avatar} frame={frame} size={46} />
-            </span>
-            <b>{itemName('frame', frame)}</b>
-            <small className="muted">{t('Marco')}</small>
-          </div>
-          <div className="pf-tile">
-            <span className="pf-art">
               <CardBack back={back} />
             </span>
             <b>{itemName('back', back)}</b>
@@ -254,7 +248,7 @@ function ProfileCard({ seed, onClose }: { seed: ProfileSeed; onClose: () => void
           {prof?.fav && (
             <div className="pf-tile">
               <span className="pf-art">
-                <Sock kind={prof.fav} size={40} />
+                <CardFace kind={prof.fav} special={!!prof.favSpecial} style={{ ['--card-w' as string]: '40px' }} />
               </span>
               <b>{t(sockName(prof.fav))}</b>
               <small className="muted">{t('Calcetín favorito')}</small>

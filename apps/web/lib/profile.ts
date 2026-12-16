@@ -33,6 +33,8 @@ export interface Profile {
   claimed?: string[];
   /** racha de días jugando: último día (AAAA-MM-DD), días seguidos y la mejor racha */
   streak?: { last: string; days: number; best: number };
+  /** registro diario: último día que te registraste (AAAA-MM-DD) y cuántos días llevas en total */
+  checkin?: { last: string; days: number };
   /** reacciones favoritas (máx. 5): salen primero en el panel de reacciones de la sala */
   favEmotes?: string[];
   /** Perfil abierto: en el ranking se puede tocar tu ícono para ver tu ficha y agregarte. */
@@ -215,6 +217,23 @@ function nextStreak(s: Profile['streak']): NonNullable<Profile['streak']> {
   y.setDate(y.getDate() - 1);
   const days = s?.last === dayKey(y) ? s.days + 1 : 1;
   return { last: today, days, best: Math.max(days, s?.best ?? 0) };
+}
+
+/** Pelusas que da cada registro diario. */
+export const CHECKIN_PELUSAS = 20;
+
+/** Si ya te registraste hoy. */
+export const checkedToday = (p: Profile | null) => p?.checkin?.last === dayKey(new Date());
+
+/** Registro diario: suma un día (uno por día) y unas pelusas. Los retos de «Registro diario» cuentan estos días. */
+export function checkIn(): boolean {
+  if (checkedToday(getProfile())) return false;
+  updateProfile((p) => ({
+    ...p,
+    pelusas: p.pelusas + CHECKIN_PELUSAS,
+    checkin: { last: dayKey(new Date()), days: (p.checkin?.days ?? 0) + 1 },
+  }));
+  return true;
 }
 
 /** Racha actual (0 si ya se cortó: no jugaste ni hoy ni ayer). */

@@ -264,7 +264,7 @@ returns table (
   id uuid, username text, tag text, avatar text, frame text, back text, peste text, fondo text, mesa text,
   titulo text, efecto text,
   xp integer, games integer, pairs integer, firsts integer, pestes integer,
-  bio text, fav text, since timestamptz, state text, me boolean
+  bio text, fav text, fav_special boolean, since timestamptz, state text, me boolean
 )
 language sql stable security definer set search_path = public
 as $$
@@ -287,6 +287,7 @@ as $$
     coalesce((p.data->'stats'->>'pestes')::int, 0),
     nullif(left(trim(regexp_replace(coalesce(p.data->>'bio', ''), '[[:cntrl:]]+', ' ', 'g')), 140), ''),
     left(p.data->>'fav', 24),
+    coalesce(p.data->'specials' ? (p.data->>'fav'), false),
     (select u.created_at from auth.users u where u.id = p.id),
     (select case when f.accepted then 'friend' when f.a = auth.uid() then 'outgoing' else 'incoming' end
        from public.friendships f
