@@ -949,7 +949,10 @@ function LobbyView({
             <div className="setting-row">
               <label>
                 {t('Pares diferentes')}
-                <small>{s.distinct ? t('Cada calcetín sale una sola vez: partida más larga') : t('Cada calcetín trae 2 pares: partida más rápida')}</small>
+                <small>
+                  {s.distinct ? t('Cada calcetín sale una sola vez: partida más larga') : t('Cada calcetín trae 2 pares: partida más rápida')}
+                  {!s.distinctSet && ` · ${t('Automático: activado con 4 jugadores o menos')}`}
+                </small>
               </label>
               <Switch label={t('Pares diferentes')} on={!!s.distinct} onChange={(v) => isHost && send({ t: 'settings', patch: { distinct: v } })} />
             </div>

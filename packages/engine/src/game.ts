@@ -50,10 +50,15 @@ export interface Settings {
   /** Pares diferentes: cada diseño sale una sola vez (2 cartas). Si no, cada diseño trae 2 pares (4 cartas)
    *  y se usa la mitad de diseños: la partida es más rápida. */
   distinct?: boolean;
+  /** El anfitrión eligió «Pares diferentes» a mano. Si no, se ajusta solo: activado con 4 jugadores o menos
+   *  (partida corta igual) y desactivado con más (con tantos jugadores, la partida se haría muy larga). */
+  distinctSet?: boolean;
 }
 
 /** Fondo de sala al azar (cambia en cada ronda). */
 export const SCENE_RANDOM = 'azar';
+/** Hasta cuántos jugadores «Pares diferentes» viene activado (si el anfitrión no lo cambia). */
+export const DISTINCT_MAX_PLAYERS = 4;
 export const DEFAULT_SETTINGS: Settings = {
   maxPlayers: 6,
   turnSeconds: 30,
@@ -523,6 +528,7 @@ export class Game {
       this.s.spectators.push(p);
     }
     if (!this.s.hostId && !p.bot && !p.watching) this.s.hostId = p.id;
+    this.syncDistinct();
     return p;
   }
 
@@ -535,6 +541,7 @@ export class Game {
     if ((this.s.phase === 'lobby' || this.s.phase === 'over') && this.s.players.length < this.s.settings.maxPlayers) {
       this.s.spectators.splice(i, 1);
       this.s.players.push(p);
+      this.syncDistinct();
     }
     if (!this.s.hostId) this.s.hostId = p.id;
     return ok;
@@ -581,7 +588,10 @@ export class Game {
     if (patch.pairs !== undefined && PAIR_OPTIONS.includes(patch.pairs)) st.pairs = patch.pairs;
     if (patch.pauseSeconds !== undefined && PAUSE_OPTIONS.includes(patch.pauseSeconds)) st.pauseSeconds = patch.pauseSeconds;
     if (patch.randomSeats !== undefined) st.randomSeats = !!patch.randomSeats;
-    if (patch.distinct !== undefined) st.distinct = !!patch.distinct;
+    if (patch.distinct !== undefined) {
+      st.distinct = !!patch.distinct;
+      st.distinctSet = true;
+    }
     if (patch.radio !== undefined) st.radio = !!patch.radio;
     // la lista de fondos vive en la web (depende de qué dibujos hay): aquí solo se valida la forma
     if (typeof patch.scene === 'string' && /^[a-z0-9-]{1,24}$/.test(patch.scene)) st.scene = patch.scene;
@@ -648,6 +658,7 @@ export class Game {
       this.s.players = this.s.players.filter((x) => x.id !== id);
       if (this.s.hostId === id) this.passHost(id);
       this.pruneBotsIfAlone();
+      this.syncDistinct();
       return;
     }
 
@@ -717,6 +728,13 @@ export class Game {
     }
   }
 
+  /** «Pares diferentes» automático según cuántos juegan (hasta que el anfitrión lo cambie a mano). */
+  private syncDistinct() {
+    if (this.s.settings.distinctSet) return;
+    if (this.s.phase !== 'lobby' && this.s.phase !== 'over') return;
+    this.s.settings.distinct = Math.max(MIN_PLAYERS, this.s.players.length) <= DISTINCT_MAX_PLAYERS;
+  }
+
   private pruneBotsIfAlone() {
     if (!this.s.players.some((p) => !p.bot) && !this.s.spectators.some((p) => !p.bot)) {
       this.s.players = [];
@@ -739,6 +757,7 @@ export class Game {
     }
     const n = this.s.players.length;
     if (n < MIN_PLAYERS) return fail('Se necesitan al menos 2 jugadores (puedes añadir bots)');
+    this.syncDistinct();
     if (this.s.settings.randomSeats) shuffle(this.s.players, this.rand);
     const cfg = dealPlan(n, this.s.settings.pairs);
 

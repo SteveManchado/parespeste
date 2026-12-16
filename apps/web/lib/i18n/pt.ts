@@ -1609,4 +1609,5 @@ export const PT: Record<string, string> = {
   "Quitar": "Tirar",
   "Ofrecer": "Oferecer",
   "🎣 Toca el calcetín que quieres ofrecer": "🎣 Toque a meia que quer oferecer",
+  "Automático: activado con 4 jugadores o menos": "Automático: ativado com 4 jogadores ou menos",
 };

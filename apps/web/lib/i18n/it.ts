@@ -1609,4 +1609,5 @@ export const IT: Record<string, string> = {
   "Quitar": "Togli",
   "Ofrecer": "Offri",
   "🎣 Toca el calcetín que quieres ofrecer": "🎣 Tocca il calzino che vuoi offrire",
+  "Automático: activado con 4 jugadores o menos": "Automatico: attivo con 4 giocatori o meno",
 };

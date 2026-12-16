@@ -662,20 +662,42 @@ describe('radio', () => {
 });
 
 describe('mazo de pares dobles', () => {
-  it('por defecto cada diseño trae 2 pares (la mitad de diseños)', () => {
-    const { g } = setup(4);
+  it('con más de 4 jugadores, por defecto cada diseño trae 2 pares (la mitad de diseños)', () => {
+    const { g } = setup(5);
+    expect(g.s.settings.distinct).toBe(false);
     expect(g.start('p0').ok).toBe(true);
     const all = [...g.s.players.flatMap((p) => p.hand), ...g.s.pile];
     const count = new Map<string, number>();
     for (const c of all) count.set(c.kind, (count.get(c.kind) ?? 0) + 1);
     expect(count.get(PESTE_ID)).toBe(2);
-    const kinds = DECK_TABLE[4].kinds;
+    const kinds = DECK_TABLE[5].kinds;
     const designs = [...count.keys()].filter((k) => k !== PESTE_ID);
     expect(designs.length).toBe(Math.ceil(kinds / 2));
     // todos tienen 4 cartas, salvo uno con 2 si los pares son impares
     const twos = designs.filter((k) => count.get(k) === 2).length;
     expect(twos).toBe(kinds % 2);
     expect(designs.every((k) => count.get(k) === 4 || count.get(k) === 2)).toBe(true);
+  });
+
+  it('«pares diferentes» viene activado con 4 jugadores o menos y se ajusta al entrar o salir', () => {
+    const { g } = setup(4);
+    expect(g.s.settings.distinct).toBe(true);
+    g.join({ id: 'p4', name: 'P4', avatar: '🧦', cosmetics: cos });
+    expect(g.s.settings.distinct).toBe(false);
+    g.leave('p4');
+    expect(g.s.settings.distinct).toBe(true);
+  });
+
+  it('si el anfitrión lo cambia a mano, ya no se ajusta solo', () => {
+    const { g } = setup(4);
+    g.updateSettings('p0', { distinct: false });
+    g.join({ id: 'p4', name: 'P4', avatar: '🧦', cosmetics: cos });
+    g.leave('p4');
+    expect(g.s.settings.distinct).toBe(false);
+    g.updateSettings('p0', { distinct: true });
+    g.addBot('p0');
+    g.addBot('p0');
+    expect(g.s.settings.distinct).toBe(true);
   });
 
   it('con «pares diferentes» cada diseño sale una sola vez', () => {
