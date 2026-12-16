@@ -1,7 +1,7 @@
 'use client';
 
 import { BackFx } from './BackFx';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { FreePos, Layout } from '@pp/engine';
 import { CardBack } from './bits';
 
@@ -177,9 +177,19 @@ export function BacksLayout({ count, back, layout, seed, offer, aim, free, picka
   const box = useRef<HTMLDivElement>(null);
   const grab = useRef<{ i: number; dx: number; dy: number } | null>(null);
   const [drag, setDrag] = useState<{ i: number; pos: FreePos } | null>(null);
+  // al soltar, el calcetín se queda donde cayó hasta que el servidor lo confirme (si no, vuelve un instante a su sitio viejo)
+  const [held, setHeld] = useState<{ i: number; pos: FreePos } | null>(null);
   const editable = layout === 'libre' && !!onMove;
+  const same = (a?: FreePos | null, b?: FreePos | null) => !!a && !!b && Math.abs(a[0] - b[0]) < 0.002 && Math.abs(a[1] - b[1]) < 0.002;
+  useEffect(() => {
+    if (!held) return;
+    if (same(free?.[held.i], held.pos)) return setHeld(null);
+    const t = setTimeout(() => setHeld(null), 1500); // por si el servidor no responde
+    return () => clearTimeout(t);
+  }, [free, held]);
   // mientras se arrastra, ese calcetín va donde está el dedo
-  const shown = drag ? Array.from({ length: count }, (_, i) => (i === drag.i ? drag.pos : (free?.[i] ?? null))) : free;
+  const over = drag ?? held;
+  const shown = over ? Array.from({ length: count }, (_, i) => (i === over.i ? over.pos : (free?.[i] ?? null))) : free;
   const { cw, ch, height, pos, span } = computeLayout(layout, count, seed, shown, zoom);
 
   const toFree = (e: React.PointerEvent): FreePos | null => {
@@ -200,18 +210,27 @@ export function BacksLayout({ count, back, layout, seed, offer, aim, free, picka
     grab.current = { i, dx: e.clientX - r.left - (pos[i].x / 100) * r.width, dy: e.clientY - r.top - (pos[i].y / 100) * r.width };
     setDrag({ i, pos: free?.[i] ?? freeDefault(i, count) });
   };
+  // un solo dibujo por cuadro de pantalla aunque el ratón mande más eventos
+  const frame = useRef(0);
   const move = (e: React.PointerEvent) => {
     if (!grab.current) return;
     const f = toFree(e);
-    if (f) setDrag({ i: grab.current.i, pos: f });
+    if (!f) return;
+    const i = grab.current.i;
+    cancelAnimationFrame(frame.current);
+    frame.current = requestAnimationFrame(() => setDrag({ i, pos: f }));
   };
   const up = (e: React.PointerEvent) => {
     const g = grab.current;
     if (!g) return;
     const f = toFree(e);
     grab.current = null;
+    cancelAnimationFrame(frame.current);
     setDrag(null);
-    if (f) onMove!(g.i, f);
+    if (f) {
+      setHeld({ i: g.i, pos: f });
+      onMove!(g.i, f);
+    }
   };
 
   return (
@@ -223,7 +242,7 @@ export function BacksLayout({ count, back, layout, seed, offer, aim, free, picka
             key={i}
             back={back}
             // en la fila de arriba el letrero va debajo del calcetín: encima se cortaría
-            className={`${pickable ? 'pickable' : ''} ${aim === i ? 'targeted' : ''} ${offer === i ? 'offered' : ''} ${p.y - ch / 2 < 12 ? 'tag-below' : ''}`}
+            className={`${pickable ? 'pickable' : ''} ${aim === i ? 'targeted' : ''} ${offer === i ? 'offered' : ''} ${p.y - ch / 2 < 12 ? 'tag-below' : ''} ${drag?.i === i ? 'dragging' : ''}`}
             style={{
               position: 'absolute',
               left: `${p.x - cw / 2}cqw`,

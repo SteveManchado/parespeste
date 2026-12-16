@@ -12709,3 +12709,10 @@ a.calce-card small {
   background: linear-gradient(135deg, #ffe7a3, #f5c542);
   color: #5a3d00;
 }
+
+/* el calcetín que se arrastra sigue al dedo sin retraso (las demás transiciones son para los cambios de forma) */
+.backs .card.dragging {
+  transition: none;
+  cursor: grabbing;
+  filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.25));
+}
