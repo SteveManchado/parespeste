@@ -1,10 +1,13 @@
 'use client';
 
+import type { GameRecord } from './profile';
+
 import { useSyncExternalStore } from 'react';
 import PartySocket from 'partysocket';
 import { PARTY_HOST, isLocalHost } from './config';
 import { supa } from './auth';
 import { sfx } from './sound';
+import { getSettings } from './settings';
 
 // Amigos: la lista y las solicitudes viven en Supabase (tabla `friendships`, funciones en
 // supabase/schema.sql). Quién está conectado, las invitaciones y los mensajes pasan en vivo por
@@ -48,9 +51,13 @@ export interface Invite {
 
 export interface Notice {
   key: number;
-  kind: 'dm' | 'request' | 'accepted';
+  kind: 'dm' | 'request' | 'accepted' | 'online' | 'visit' | 'room';
   from: string;
   text?: string;
+  /** nombre de quien visitó tu perfil o anfitrión de la sala */
+  name?: string;
+  /** código de la sala pública nueva */
+  room?: string;
 }
 
 interface SocialState {
@@ -117,6 +124,20 @@ function notify(n: Omit<Notice, 'key'>) {
   setTimeout(() => dismissNotice(key), n.kind === 'dm' ? 6000 : 8000);
 }
 
+/** Aviso que no viene del centro social (p. ej. una sala pública nueva). */
+export const pushNotice = (n: Omit<Notice, 'key'>) => notify(n);
+
+/** Avisos activos de un tipo (Ajustes → Notificaciones). */
+const wants = (k: 'notifyRooms' | 'notifyFriends' | 'notifyVisits') => {
+  const s = getSettings();
+  return s.notify && s[k];
+};
+
+/** Abriste la ficha de alguien: se le avisa (si lo tiene activado). Una vez cada 10 minutos por persona. */
+export function sendVisit(to: string) {
+  if (to && to !== state.me) hubSend({ t: 'visit', to });
+}
+
 export function dismissNotice(key: number) {
   set({ notices: state.notices.filter((n) => n.key !== key) });
 }
@@ -145,7 +166,12 @@ function onHub(e: MessageEvent) {
     case 'presence': {
       const list = msg.list as { id: string; st: Presence }[];
       const next = msg.full ? {} : { ...state.presence };
-      for (const p of list) next[p.id] = p.st;
+      for (const p of list) {
+        // un amigo que estaba desconectado acaba de entrar (la lista completa al conectarte no avisa)
+        if (!msg.full && (state.presence[p.id] ?? 'offline') === 'offline' && p.st !== 'offline' && wants('notifyFriends') && friendById(p.id)?.state === 'friend')
+          notify({ kind: 'online', from: p.id });
+        next[p.id] = p.st;
+      }
       set({ presence: next });
       break;
     }
@@ -177,6 +203,12 @@ function onHub(e: MessageEvent) {
         notify({ kind: 'dm', from: peer, text: m.text });
         sfx.chat();
       }
+      break;
+    }
+    case 'visit': {
+      const from = String(msg.from ?? '');
+      if (!from || !wants('notifyVisits')) break;
+      void getPublicProfile(from).then((pp) => notify({ kind: 'visit', from, name: pp?.username ?? friendById(from)?.username }));
       break;
     }
     case 'offline': {
@@ -273,6 +305,8 @@ export interface PublicProfile {
   efecto?: string | null;
   /** si tiene la versión especial de su calcetín favorito */
   favSpecial?: boolean | null;
+  /** historial de partidas (solo si lo hizo público) */
+  history?: GameRecord[] | null;
   xp: number;
   games: number;
   pairs: number;

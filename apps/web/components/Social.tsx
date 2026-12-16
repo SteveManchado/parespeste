@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useAuth } from '@/lib/auth';
@@ -17,12 +17,18 @@ import {
   sendDM,
   startSocial,
   stopSocial,
+  pushNotice,
   useSocial,
   type Friend,
   type FoundPlayer,
   type Presence,
 } from '@/lib/social';
 import { Avatar } from './bits';
+import { openProfile } from './ProfileCard';
+import { useSettings } from '@/lib/settings';
+import { setupNotifications, systemNotify } from '@/lib/notify';
+import { apiUrl } from '@/lib/config';
+import type { RoomSummary } from '@pp/engine';
 import { Icon, ico } from '@/lib/icons';
 
 export const PRESENCE_LABEL: Record<Presence, string> = {
@@ -62,7 +68,82 @@ export function SocialBoot() {
     if (uid) startSocial(uid);
     else if (auth.ready) stopSocial();
   }, [uid, auth.ready]);
-  return uid ? <SocialToasts /> : null;
+  return (
+    <>
+      <SocialToasts />
+      <Notifier />
+    </>
+  );
+}
+
+/** Avisos: salas públicas nuevas y notificaciones del teléfono cuando la app está en segundo plano. */
+function Notifier() {
+  const settings = useSettings();
+  const s = useSocial();
+  const t = useT();
+  const router = useRouter();
+  const pathname = usePathname();
+  const seenNotice = useRef(0);
+
+  // service worker de avisos (solo si están activos) y tocar la notificación abre la página
+  useEffect(() => {
+    if (!settings.notify) return;
+    void setupNotifications(false);
+    const go = (e: MessageEvent) => e.data?.t === 'go' && typeof e.data.url === 'string' && router.push(e.data.url);
+    navigator.serviceWorker?.addEventListener('message', go);
+    return () => navigator.serviceWorker?.removeEventListener('message', go);
+  }, [settings.notify, router]);
+
+  // salas públicas nuevas (se mira cada 30 s; no dentro de una sala)
+  const inRoom = pathname?.startsWith('/sala/');
+  useEffect(() => {
+    if (!settings.notify || !settings.notifyRooms || inRoom) return;
+    let alive = true;
+    let known: Set<string> | null = null;
+    const look = () =>
+      fetch(apiUrl('/api/rooms'))
+        .then((r) => r.json())
+        .then((list: RoomSummary[]) => {
+          if (!alive || !Array.isArray(list)) return;
+          const open = list.filter((r) => r.phase === 'lobby' && r.players < r.max);
+          if (known) for (const r of open) if (!known.has(r.code)) pushNotice({ kind: 'room', from: '', room: r.code, name: r.host });
+          known = new Set(list.map((r) => r.code));
+        })
+        .catch(() => {});
+    look();
+    const id = setInterval(look, 30_000);
+    return () => {
+      alive = false;
+      clearInterval(id);
+    };
+  }, [settings.notify, settings.notifyRooms, inRoom]);
+
+  // cada aviso nuevo también como notificación del teléfono (si la app no está a la vista)
+  useEffect(() => {
+    const fresh = s.notices.filter((n) => n.key > seenNotice.current);
+    if (!fresh.length) return;
+    seenNotice.current = Math.max(...fresh.map((n) => n.key));
+    for (const n of fresh) {
+      const who = n.name ?? friendById(n.from)?.username ?? t('Un amigo');
+      if (n.kind === 'room') systemNotify(t('Nueva sala pública'), t('{name} abrió la sala #{code}', { name: n.name ?? '', code: n.room ?? '' }), `/sala/${n.room}`, `room-${n.room}`);
+      else if (n.kind === 'online') systemNotify(t('{name} se conectó', { name: who }), t('Invítalo a jugar'), '/amigos', `on-${n.from}`);
+      else if (n.kind === 'visit') systemNotify(t('{name} visitó tu perfil', { name: who }), t('Toca para ver su ficha'), '/amigos', `visit-${n.from}`);
+      else if (settings.notifyMessages)
+        systemNotify(who, n.kind === 'dm' ? (n.text ?? '') : n.kind === 'request' ? t('quiere ser tu amigo') : t('aceptó tu solicitud'), n.kind === 'dm' ? `/amigos?chat=${n.from}` : '/amigos');
+    }
+  }, [s.notices]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // invitaciones a jugar
+  const seenInvite = useRef(0);
+  useEffect(() => {
+    const fresh = s.invites.filter((i) => i.key > seenInvite.current);
+    if (!fresh.length) return;
+    seenInvite.current = Math.max(...fresh.map((i) => i.key));
+    if (!settings.notifyMessages) return;
+    for (const i of fresh) systemNotify(friendById(i.from)?.username ?? t('Un amigo'), t('te invita a jugar'), `/sala/${i.room}`, `inv-${i.from}`);
+  }, [s.invites]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  return null;
 }
 
 function SocialToasts() {
@@ -103,13 +184,33 @@ function SocialToasts() {
           className="social-toast"
           onClick={() => {
             dismissNotice(n.key);
-            router.push(n.kind === 'dm' ? `/amigos?chat=${n.from}` : '/amigos');
+            if (n.kind === 'room') router.push(`/sala/${n.room}`);
+            else if (n.kind === 'visit') openProfile({ name: n.name ?? '…', avatar: '🧦', account: n.from });
+            else router.push(n.kind === 'dm' ? `/amigos?chat=${n.from}` : '/amigos');
           }}
         >
-          {ico(n.kind === 'dm' ? '💬' : n.kind === 'request' ? '👋' : '🤝')}
+          {ico(n.kind === 'dm' ? '💬' : n.kind === 'request' ? '👋' : n.kind === 'online' ? '🟢' : n.kind === 'visit' ? '👀' : n.kind === 'room' ? '🚪' : '🤝')}
           <span className="grow">
-            <b>{name(n.from)}</b>{' '}
-            {n.kind === 'dm' ? <span className="dm-preview">{n.text}</span> : n.kind === 'request' ? t('quiere ser tu amigo') : t('aceptó tu solicitud')}
+            {n.kind === 'room' ? (
+              <>
+                {t('Nueva sala pública')}: <b>{n.name}</b> <small className="muted">#{n.room}</small>
+              </>
+            ) : (
+              <>
+                <b>{n.name ?? name(n.from)}</b>{' '}
+                {n.kind === 'dm' ? (
+                  <span className="dm-preview">{n.text}</span>
+                ) : n.kind === 'request' ? (
+                  t('quiere ser tu amigo')
+                ) : n.kind === 'online' ? (
+                  t('se conectó')
+                ) : n.kind === 'visit' ? (
+                  t('visitó tu perfil')
+                ) : (
+                  t('aceptó tu solicitud')
+                )}
+              </>
+            )}
           </span>
         </button>
       ))}

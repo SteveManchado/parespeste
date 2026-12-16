@@ -12853,3 +12853,248 @@ a.calce-card small {
   width: 96px;
   min-height: 72px;
 }
+
+/* ---------- FIN DE RONDA: resumen ordenado (premio, pares y retos) ---------- */
+.modal.results {
+  width: min(620px, 100%);
+}
+.modal.results .podium {
+  gap: 5px;
+  margin: 8px 0 12px;
+}
+.modal.results .podium-row {
+  padding: 5px 10px;
+}
+.modal.results > .actions {
+  position: sticky;
+  bottom: -2px;
+  margin-top: 8px;
+  padding: 10px 0 4px;
+  background: inherit;
+  background: var(--surface);
+  border-top: 2px solid var(--line);
+  z-index: 2;
+}
+.res-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.res-card {
+  padding: 10px 12px;
+  border-radius: 16px;
+  border: 2px solid var(--line);
+  background: var(--surface-2, var(--surface));
+  min-width: 0;
+}
+.res-card h3 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0 0 8px;
+  font-size: 1rem;
+}
+.res-link {
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: var(--lav-d, var(--lav));
+  text-decoration: none;
+}
+.res-loot-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.res-level {
+  display: grid;
+  gap: 4px;
+  margin-top: 8px;
+}
+.res-socks,
+.res-retos {
+  grid-column: span 1;
+}
+.res-loot:only-child,
+.res-retos {
+  grid-column: 1 / -1;
+}
+.res-sock-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.res-sock {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  font-size: 0.72rem;
+}
+.res-badge {
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--mint);
+  color: #fff;
+  font-weight: 900;
+  white-space: nowrap;
+}
+.res-badge.gold {
+  background: linear-gradient(135deg, #ffe7a3, #f5c542);
+  color: #5a3d00;
+}
+.res-retos ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.res-retos li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+}
+.res-reto-ico {
+  font-size: 1.3rem;
+}
+.res-reto-body {
+  display: grid;
+  gap: 3px;
+  font-size: 0.85rem;
+}
+.res-bar {
+  position: relative;
+  height: 8px;
+  border-radius: 99px;
+  background: var(--line);
+  overflow: hidden;
+}
+.res-bar i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+}
+.res-bar .was {
+  left: 0;
+  background: var(--lav);
+}
+.res-bar .now {
+  background: var(--mint);
+  animation: res-grow 0.9s 0.4s ease-out backwards;
+  transform-origin: left;
+}
+@keyframes res-grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+@media (max-width: 520px) {
+  .res-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ---------- HISTORIAL de partidas en la ficha ---------- */
+.pf-history {
+  margin: 4px 0 10px;
+  border: 2px solid var(--line);
+  border-radius: 14px;
+  overflow: hidden;
+}
+.pf-history-head {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  border: 0;
+  background: var(--surface-2, var(--surface));
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+.pf-history ul {
+  list-style: none;
+  margin: 0;
+  padding: 4px 8px 8px;
+  display: grid;
+  gap: 4px;
+  max-height: 260px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.pf-history li {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 6px;
+  border-radius: 10px;
+}
+.pf-history li.win {
+  background: color-mix(in srgb, #f5c542 14%, transparent);
+}
+.pf-history li.peste {
+  background: var(--tint-peste);
+}
+.pf-history li.h-more {
+  display: flex;
+  justify-content: center;
+}
+.h-pos {
+  font-size: 1.2rem;
+  text-align: center;
+}
+.h-body {
+  display: grid;
+  gap: 2px;
+  font-size: 0.85rem;
+  min-width: 0;
+}
+.h-table {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+}
+.h-seat {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 0.8rem;
+  opacity: 0.85;
+}
+.h-seat .avatar-inline {
+  width: 100%;
+  height: 100%;
+}
+.h-seat.me {
+  box-shadow: 0 0 0 2px var(--mint);
+  opacity: 1;
+}
+.h-seat.peste {
+  box-shadow: 0 0 0 2px var(--peste);
+}
+.h-meta {
+  display: grid;
+  justify-items: end;
+  font-size: 0.72rem;
+  white-space: nowrap;
+}
+
+/* ---------- AJUSTES: notificaciones ---------- */
+.notify-panel {
+  margin-top: 14px;
+}
+.notify-title {
+  margin: 0 0 6px;
+  font-size: 1.2rem;
+}
+.setting-row.sub {
+  padding-left: 14px;
+  border-left: 3px solid var(--line);
+}

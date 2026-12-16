@@ -9,6 +9,8 @@ import { setStreamMode, useStreamFlag } from '@/lib/streamHand';
 import { hush, say } from '@/lib/voice';
 
 import { ico } from '@/lib/icons';
+import { useEffect, useState } from 'react';
+import { notifySupported, setupNotifications } from '@/lib/notify';
 export default function Ajustes() {
   const s = useSettings();
   const t = useT();
@@ -101,9 +103,56 @@ export default function Ajustes() {
             />
           </div>
         </div>
+        <NotifyPanel />
         <p className="muted">{t('Los ajustes de la sala (tiempo por turno, avisos, jugadores…) los cambia el anfitrión dentro de cada sala')}</p>
       </main>
       <Footer />
     </>
+  );
+}
+
+/** Avisos con la app abierta: dentro de la app o, en segundo plano, como notificación del teléfono. */
+function NotifyPanel() {
+  const s = useSettings();
+  const t = useT();
+  const [perm, setPerm] = useState<NotificationPermission | 'unsupported' | null>(null);
+  useEffect(() => {
+    setPerm(notifySupported() ? Notification.permission : 'unsupported');
+  }, []);
+  const toggle = async (v: boolean) => {
+    setSettings({ notify: v });
+    if (v) setPerm(await setupNotifications(true));
+  };
+  const kinds: { key: 'notifyRooms' | 'notifyFriends' | 'notifyVisits' | 'notifyMessages'; label: string; help: string }[] = [
+    { key: 'notifyRooms', label: 'Salas públicas nuevas', help: 'Cuando alguien abre una sala pública con sitio libre' },
+    { key: 'notifyFriends', label: 'Amigos conectados', help: 'Cuando un amigo entra al juego' },
+    { key: 'notifyVisits', label: 'Visitas a tu perfil', help: 'Cuando alguien con cuenta abre tu ficha' },
+    { key: 'notifyMessages', label: 'Mensajes e invitaciones', help: 'Mensajes de amigos, invitaciones a jugar y solicitudes de amistad' },
+  ];
+  return (
+    <div className="panel notify-panel">
+      <h2 className="notify-title">{ico(t('🔔 Notificaciones'))}</h2>
+      <div className="setting-row">
+        <label>
+          {t('Activar avisos')}
+          <small>{t('Funcionan con la app abierta: a la vista salen dentro del juego y en segundo plano como notificación del teléfono')}</small>
+        </label>
+        <Switch label={t('Activar avisos')} on={s.notify} onChange={(v) => void toggle(v)} />
+      </div>
+      {s.notify && perm === 'denied' && <p className="hint alert small">{t('El navegador tiene bloqueadas las notificaciones de este sitio: los avisos solo saldrán dentro de la app. Puedes permitirlas en los ajustes del navegador')}</p>}
+      {s.notify && perm === 'unsupported' && (
+        <p className="muted small">{t('Este navegador no permite notificaciones: los avisos saldrán dentro de la app. En iPhone, añade el juego a tu pantalla de inicio para recibirlas')}</p>
+      )}
+      {s.notify &&
+        kinds.map((k) => (
+          <div className="setting-row sub" key={k.key}>
+            <label>
+              {t(k.label)}
+              <small>{t(k.help)}</small>
+            </label>
+            <Switch label={t(k.label)} on={s[k.key]} onChange={(v) => setSettings({ [k.key]: v })} />
+          </div>
+        ))}
+    </div>
   );
 }

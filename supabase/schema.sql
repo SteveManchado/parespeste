@@ -264,7 +264,7 @@ returns table (
   id uuid, username text, tag text, avatar text, frame text, back text, peste text, fondo text, mesa text,
   titulo text, efecto text,
   xp integer, games integer, pairs integer, firsts integer, pestes integer,
-  bio text, fav text, fav_special boolean, since timestamptz, state text, me boolean
+  bio text, fav text, fav_special boolean, history jsonb, since timestamptz, state text, me boolean
 )
 language sql stable security definer set search_path = public
 as $$
@@ -288,6 +288,8 @@ as $$
     nullif(left(trim(regexp_replace(coalesce(p.data->>'bio', ''), '[[:cntrl:]]+', ' ', 'g')), 140), ''),
     left(p.data->>'fav', 24),
     coalesce(p.data->'specials' ? (p.data->>'fav'), false),
+    -- historial de partidas: solo si lo hizo público (o es tu propia ficha)
+    case when coalesce((p.data->>'historyPublic')::boolean, false) or p.id = auth.uid() then p.data->'history' end,
     (select u.created_at from auth.users u where u.id = p.id),
     (select case when f.accepted then 'friend' when f.a = auth.uid() then 'outgoing' else 'incoming' end
        from public.friendships f

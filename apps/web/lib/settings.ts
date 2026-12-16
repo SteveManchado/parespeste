@@ -27,6 +27,13 @@ export interface ClientSettings {
   voice: boolean;
   /** Set de interfaz: 'auto' usa el de temporada si hay uno activo (lib/uiSets). */
   uiSet: string;
+  /** Avisos con la app abierta (y notificaciones del teléfono si está en segundo plano). */
+  notify: boolean;
+  notifyRooms: boolean;
+  notifyFriends: boolean;
+  notifyVisits: boolean;
+  /** mensajes, invitaciones y solicitudes de amistad como notificación del teléfono */
+  notifyMessages: boolean;
 }
 
 export const DEFAULT_CLIENT_SETTINGS: ClientSettings = {
@@ -45,6 +52,11 @@ export const DEFAULT_CLIENT_SETTINGS: ClientSettings = {
   theme: 'auto',
   voice: false,
   uiSet: 'auto',
+  notify: false,
+  notifyRooms: true,
+  notifyFriends: true,
+  notifyVisits: true,
+  notifyMessages: true,
 };
 
 const KEY = 'pp_settings_v1';

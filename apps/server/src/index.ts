@@ -835,7 +835,8 @@ type HubIn =
   | { t: 'where'; st: HubStatus }
   | { t: 'refresh'; token: string; nudge?: string }
   | { t: 'invite'; to: string; room: string }
-  | { t: 'dm'; to: string; text: string };
+  | { t: 'dm'; to: string; text: string }
+  | { t: 'visit'; to: string };
 
 const RANK: Record<HubStatus, number> = { online: 1, lobby: 2, playing: 3 };
 const MAX_TABS = 6;
@@ -979,6 +980,14 @@ export class Hub extends Server<Env> {
         if (!this.allow(`i:${me}:${msg.to}`, 4000)) return conn.send(JSON.stringify({ t: 'slow', to: msg.to }));
         const n = this.toUser(msg.to, { t: 'invite', from: me, room, at: Date.now() });
         conn.send(JSON.stringify(n ? { t: 'sent', to: msg.to } : { t: 'offline', to: msg.to }));
+        return;
+      }
+      case 'visit': {
+        // alguien abrió tu ficha: se te avisa (una vez cada 10 minutos por persona; tu cliente decide si lo muestra)
+        const to = String(msg.to ?? '');
+        if (!/^[0-9a-f-]{36}$/i.test(to) || to === me) return;
+        if (!this.allow(`v:${me}:${to}`, 10 * 60_000)) return;
+        this.toUser(to, { t: 'visit', from: me, at: Date.now() });
         return;
       }
       case 'dm': {

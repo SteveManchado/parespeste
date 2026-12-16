@@ -30,7 +30,8 @@ import { setWhere } from '@/lib/social';
 import { InviteFriendsButton } from './Social';
 import { openProfile } from './ProfileCard';
 import { BugReportButton } from './BugReport';
-import { avatarEmoji, claimReward, equippedKey, favEmotes, myEmotes, recordPairs, rewardFor, useProfile, type Reward } from '@/lib/profile';
+import { SPECIAL_AT, addHistory, avatarEmoji, claimReward, equippedKey, favEmotes, getProfile, levelOf, myEmotes, recordPairs, rewardFor, useProfile, type Reward } from '@/lib/profile';
+import { CHALLENGES, ROMAN } from '@/lib/challenges';
 import { randomBotCosmetics } from '@/lib/cosmetics';
 import { askConfirm, confirmOpen } from '@/components/Confirm';
 import { useAuth } from '@/lib/auth';
@@ -42,7 +43,7 @@ import { hush, say } from '@/lib/voice';
 import { hushRadio, radioSupported, setRadioFilter, useOnAir, useRadioRecorder } from '@/lib/radio';
 import { Rich, trServer, useT, type T } from '@/lib/i18n';
 import { burst, confetti, flyPair, pulse } from '@/lib/fx';
-import { AdSlot, Avatar, AvatarInline, CardBack, Emote, LangPicker, PopMenu, RotateButton, Seg, Switch, ThemeToggle } from './bits';
+import { AdSlot, Avatar, AvatarInline, CardBack, CardFace, Emote, LangPicker, PopMenu, RotateButton, Seg, Switch, ThemeToggle } from './bits';
 import { Hand } from './Hand';
 import { BacksLayout, LAYOUT_INFO, freeDefault } from './BacksLayout';
 import { JoinModal } from './JoinModal';
@@ -288,11 +289,56 @@ export function RoomClient({ code }: { code: string }) {
     const counts = view.players.some((p) => p.id !== me.id && !p.bot);
     const base = rewardFor(me.place, view.players.length, me.pairs, loser);
     const r = counts ? base : { ...base, xp: 0 };
+    const before = getProfile();
     if (claimReward(`${view.code}-${view.round}`, r, me.place === 1, loser, me.pairs, counts)) {
       // los pares de la ronda quedan en tu Calcepedia (las rondas solo contra bots no cuentan)
+      const kinds = [...new Set(myKinds.current)];
       const { found, specials } = counts ? recordPairs(myKinds.current) : { found: [], specials: [] };
       myKinds.current = [];
-      setReward({ ...r, botsOnly: !counts, found });
+      const after = getProfile();
+      // en qué retos avanzaste (los ya cobrados no cuentan)
+      const retos = counts
+        ? CHALLENGES.filter((c) => !before.claimed?.includes(c.id))
+            .map((c) => ({ id: c.id, from: Math.min(c.goal, c.progress(before)), to: Math.min(c.goal, c.progress(after)) }))
+            .filter((x) => x.to > x.from)
+        : [];
+      // de cada familia, solo el primer reto sin terminar (si no, «Juega 10/50/100…» salen todos a la vez)
+      const seen = new Set<string>();
+      const shown = retos.filter((x) => {
+        const fam = CHALLENGES.find((c) => c.id === x.id)!.family;
+        if (seen.has(fam)) return false;
+        seen.add(fam);
+        return true;
+      });
+      setReward({
+        ...r,
+        botsOnly: !counts,
+        found,
+        kinds,
+        specials,
+        retos: shown,
+        level: { from: levelOf(before.xp).level, to: levelOf(after.xp).level, xp: after.xp },
+      });
+      addHistory({
+        at: Date.now(),
+        code: view.code,
+        place: me.place,
+        pairs: me.pairs,
+        peste: loser,
+        bots: !counts,
+        ms: view.clock?.end ? playedMs(view.clock, null, view.clock.end) : undefined,
+        table: [...view.players]
+          .sort((a, b) => (a.place ?? 99) - (b.place ?? 99))
+          .map((p) => ({
+            name: p.name,
+            avatar: p.avatar,
+            place: p.place,
+            pairs: p.pairs,
+            peste: p.id === view.loserId || undefined,
+            me: p.id === me.id || undefined,
+            bot: p.bot || undefined,
+          })),
+      });
       for (const k of specials) toast(t('✨ ¡Desbloqueaste la media especial {sock}!', { sock: t(sockName(k)) }), 'good', 5000);
     }
   }, [view?.phase, view?.round]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -2440,6 +2486,109 @@ function DiceOverlay({ ev, view, onDone }: { ev: Extract<GameEvent, { type: 'dic
   );
 }
 
+/** Lo que te dejó la ronda: pelusas y nivel, los pares que juntaste y los retos en los que avanzaste. */
+function RoundSummary({ reward }: { reward: Reward }) {
+  const t = useT();
+  const profile = useProfile();
+  const lv = reward.level;
+  const prog = lv ? levelOf(lv.xp) : null;
+  return (
+    <div className="res-grid">
+      <section className="res-card res-loot">
+        <h3>
+          <span>{ico(t('🎁 Ganaste'))}</span>
+        </h3>
+        <div className="res-loot-row">
+          <span className="currency">{ico(t('+{n} ☁️ pelusas', { n: reward.pelusas }))}</span>
+          {!reward.botsOnly && <span className="currency">+{reward.xp} XP</span>}
+        </div>
+        {lv && prog && !reward.botsOnly && (
+          <div className="res-level">
+            <b>{lv.to > lv.from ? ico(t('⬆️ ¡Subiste a nivel {n}!', { n: lv.to })) : t('Nivel {n}', { n: lv.to })}</b>
+            <div className="xpbar">
+              <div style={{ width: `${Math.round(prog.progress * 100)}%` }} />
+            </div>
+            <small className="muted">{t('Faltan {n} XP para el siguiente nivel', { n: prog.toNext })}</small>
+          </div>
+        )}
+        {reward.botsOnly && <small className="muted">{t('Contra bots: no cuenta para el ranking ni las estadísticas')}</small>}
+      </section>
+
+      {!!reward.kinds?.length && (
+        <section className="res-card res-socks">
+          <h3>
+            <span>{ico(t('🧦 Tus pares'))}</span>
+            {!reward.botsOnly && (
+              <a className="res-link" href="/ranking?tab=calcepedia" target="_blank" rel="noopener">
+                {t('Calcepedia')} ↗
+              </a>
+            )}
+          </h3>
+          <div className="res-sock-grid">
+            {reward.kinds.map((k) => {
+              const n = profile?.socks?.[k] ?? 0;
+              const isNew = reward.found?.includes(k);
+              const shiny = reward.specials?.includes(k);
+              return (
+                <span key={k} className={`res-sock ${isNew ? 'new' : ''} ${shiny ? 'shiny' : ''}`}>
+                  <CardFace kind={k} style={{ ['--card-w' as string]: '44px' }} />
+                  {shiny ? (
+                    <small className="res-badge gold">{ico(t('✨ ¡Especial!'))}</small>
+                  ) : isNew ? (
+                    <small className="res-badge">{t('¡Nuevo!')}</small>
+                  ) : !reward.botsOnly ? (
+                    <small className="muted">
+                      {Math.min(n, SPECIAL_AT)}/{SPECIAL_AT}
+                    </small>
+                  ) : null}
+                </span>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
+      {!!reward.retos?.length && (
+        <section className="res-card res-retos">
+          <h3>
+            <span>{ico(t('🎯 Retos'))}</span>
+            <a className="res-link" href="/ranking?tab=retos" target="_blank" rel="noopener">
+              {t('Ver retos')} ↗
+            </a>
+          </h3>
+          <ul>
+            {reward.retos.map((x) => {
+              const c = CHALLENGES.find((y) => y.id === x.id)!;
+              const done = x.to >= c.goal;
+              return (
+                <li key={x.id} className={done ? 'done' : ''}>
+                  <span className="res-reto-ico">{ico(c.icon)}</span>
+                  <span className="res-reto-body">
+                    <b>
+                      {t(c.name)} {ROMAN[c.tier]}
+                    </b>
+                    <span className="res-bar">
+                      <i className="was" style={{ width: `${(x.from / c.goal) * 100}%` }} />
+                      <i className="now" style={{ left: `${(x.from / c.goal) * 100}%`, width: `${((x.to - x.from) / c.goal) * 100}%` }} />
+                    </span>
+                  </span>
+                  {done ? (
+                    <span className="tag butter">{ico(t('🎁 ¡Listo!'))}</span>
+                  ) : (
+                    <small className="muted">
+                      {x.to}/{c.goal}
+                    </small>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
+    </div>
+  );
+}
+
 function Results({ view, reward, send, onClose }: { view: PublicView; reward: Reward | null; send: Send; onClose: () => void }) {
   const profile = useProfile();
   const sorted = [...view.players].sort((a, b) => (a.place ?? 99) - (b.place ?? 99));
@@ -2486,30 +2635,7 @@ function Results({ view, reward, send, onClose }: { view: PublicView; reward: Re
             </div>
           ))}
         </div>
-        {reward && (
-          <div className="row" style={{ justifyContent: 'center', marginBottom: 10 }}>
-            <span className="currency">{ico(t('+{n} ☁️ pelusas', { n: reward.pelusas }))}</span>
-            {reward.botsOnly ? (
-              <span className="muted small">{t('Contra bots: no cuenta para el ranking ni las estadísticas')}</span>
-            ) : (
-              <span className="currency">+{reward.xp} XP</span>
-            )}
-          </div>
-        )}
-        {/* calcetines nuevos en la Calcepedia (se abre en otra pestaña para no salir de la sala) */}
-        {!!reward?.found?.length && (
-          <a className="results-calce" href="/ranking?tab=calcepedia" target="_blank" rel="noopener">
-            <span className="results-calce-socks">
-              {reward.found.slice(0, 5).map((k) => (
-                <Sock key={k} kind={k} size={30} />
-              ))}
-            </span>
-            <span>
-              <b>{ico(reward.found.length === 1 ? t('📖 ¡Nuevo en tu Calcepedia!') : t('📖 ¡{n} calcetines nuevos en tu Calcepedia!', { n: reward.found.length }))}</b>
-              <small>{t('Toca para verlos')}</small>
-            </span>
-          </a>
-        )}
+        {reward && <RoundSummary reward={reward} />}
         <AdSlot slot={process.env.NEXT_PUBLIC_AD_SLOT_RESULTS} />
         <div className="actions">
           {isHost && (

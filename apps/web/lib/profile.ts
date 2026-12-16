@@ -35,6 +35,10 @@ export interface Profile {
   streak?: { last: string; days: number; best: number };
   /** registro diario: último día que te registraste (AAAA-MM-DD) y cuántos días llevas en total */
   checkin?: { last: string; days: number };
+  /** últimas partidas jugadas (la más reciente primero, máx. HISTORY_MAX) */
+  history?: GameRecord[];
+  /** si quien abre tu ficha puede ver tu historial de partidas */
+  historyPublic?: boolean;
   /** reacciones favoritas (máx. 5): salen primero en el panel de reacciones de la sala */
   favEmotes?: string[];
   /** Perfil abierto: en el ranking se puede tocar tu ícono para ver tu ficha y agregarte. */
@@ -317,6 +321,42 @@ export interface Reward {
   botsOnly?: boolean;
   /** calcetines que entraron por primera vez a tu Calcepedia */
   found?: string[];
+  /** los calcetines que juntaste en la ronda (sin repetir) */
+  kinds?: string[];
+  /** medias especiales que desbloqueaste en la ronda */
+  specials?: string[];
+  /** retos en los que avanzaste: de cuánto a cuánto */
+  retos?: { id: string; from: number; to: number }[];
+  /** nivel antes y después de la ronda */
+  level?: { from: number; to: number; xp: number };
+}
+
+/** Una partida del historial. */
+export interface GameRecord {
+  /** cuándo terminó (ms) */
+  at: number;
+  code: string;
+  place: number | null;
+  pairs: number;
+  /** te quedaste con La Peste */
+  peste: boolean;
+  /** solo contra bots */
+  bots?: boolean;
+  /** cuánto duró (ms) */
+  ms?: number;
+  /** la mesa, en orden de puesto */
+  table: { name: string; avatar: string; place: number | null; pairs: number; peste?: boolean; me?: boolean; bot?: boolean }[];
+}
+
+export const HISTORY_MAX = 30;
+
+/** Guarda una partida en tu historial (una vez por sala y ronda). */
+export function addHistory(rec: GameRecord) {
+  updateProfile((p) => {
+    const list = p.history ?? [];
+    if (list.some((h) => h.code === rec.code && Math.abs(h.at - rec.at) < 60_000)) return p;
+    return { ...p, history: [rec, ...list].slice(0, HISTORY_MAX) };
+  });
 }
 
 export function rewardFor(place: number | null, players: number, pairs: number, loser: boolean): Reward {

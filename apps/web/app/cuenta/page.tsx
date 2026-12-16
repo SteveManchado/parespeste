@@ -85,6 +85,17 @@ function PublicProfilePanel({ p, t }: { p: Profile; t: T }) {
         </label>
         <Switch label={t('Perfil abierto')} on={!!p.open} onChange={(v) => updateProfile((x) => ({ ...x, open: v }))} />
       </div>
+      <div className="setting-row" style={{ marginBottom: 10 }}>
+        <label>
+          {t('Historial de partidas público')}
+          <small>
+            {p.historyPublic
+              ? t('Quien abra tu ficha puede ver tus últimas partidas')
+              : t('Tus partidas solo las ves tú en tu ficha')}
+          </small>
+        </label>
+        <Switch label={t('Historial de partidas público')} on={!!p.historyPublic} onChange={(v) => updateProfile((x) => ({ ...x, historyPublic: v }))} />
+      </div>
       <label className="pp-label" htmlFor="pp-bio">
         {t('Sobre mí')}
         <small className="muted">{bio.length}/140</small>
