@@ -8,9 +8,9 @@ import { PESTE_ID } from '@pp/engine';
 import { authEnabled, useAuth } from '@/lib/auth';
 import { DARK_FONDOS, getItem, titleText } from '@/lib/cosmetics';
 import { useT } from '@/lib/i18n';
-import { levelOf, useProfile, type GameRecord } from '@/lib/profile';
+import { levelOf, useProfile } from '@/lib/profile';
 import { acceptFriend, getPublicProfile, requestFriend, sendVisit, useSocial, type PublicProfile } from '@/lib/social';
-import { Avatar, AvatarInline, CardBack, CardFace } from './bits';
+import { Avatar, CardBack, CardFace } from './bits';
 import { FxBack } from './BackFx';
 import { sockName } from './Sock';
 
@@ -283,7 +283,12 @@ function ProfileCard({ seed, onClose }: { seed: ProfileSeed; onClose: () => void
           </div>
         )}
 
-        {!pv && prof?.history && prof.history.length > 0 && <History list={prof.history} me={me} isPublic={me ? !!local?.historyPublic : true} />}
+        {/* el historial se ve en su propia página, nunca desde una sala (abrirlo te sacaría de la partida) */}
+        {!pv && !inRoom && prof?.history && prof.history.length > 0 && (
+          <Link href={me ? '/historial' : `/historial?u=${prof.id}`} className="btn ghost small pf-history-link" onClick={onClose}>
+            {ico(t('📜 Historial de partidas'))} <small className="muted">{t('{n} partidas', { n: prof.history.length })}</small>
+          </Link>
+        )}
 
         <div className="pf-actions">
           {pv ? (
@@ -360,57 +365,3 @@ function RoomActions({ actions, onDone }: { actions: NonNullable<ProfileSeed['ro
   );
 }
 
-/** Historial de partidas de la ficha (plegado al abrir). */
-function History({ list, me, isPublic }: { list: GameRecord[]; me: boolean; isPublic: boolean }) {
-  const t = useT();
-  const [open, setOpen] = useState(false);
-  const [all, setAll] = useState(false);
-  const shown = all ? list : list.slice(0, 8);
-  const ago = (at: number) => {
-    const d = new Date(at);
-    return d.toLocaleDateString(t.lang, { day: 'numeric', month: 'short' }) + ' · ' + d.toLocaleTimeString(t.lang, { hour: '2-digit', minute: '2-digit' });
-  };
-  return (
-    <section className="pf-history">
-      <button type="button" className="pf-history-head" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
-        <b>{ico(t('📜 Historial de partidas'))}</b>
-        <small className="muted">
-          {me && !isPublic ? t('Solo tú lo ves') : t('{n} partidas', { n: list.length })} {open ? '▴' : '▾'}
-        </small>
-      </button>
-      {open && (
-        <ul>
-          {shown.map((g) => (
-            <li key={`${g.code}-${g.at}`} className={g.peste ? 'peste' : g.place === 1 ? 'win' : ''}>
-              <span className="h-pos">{ico(g.peste ? '🪰' : g.place === 1 ? '🥇' : g.place === 2 ? '🥈' : g.place === 3 ? '🥉' : `#${g.place ?? '–'}`)}</span>
-              <span className="h-body">
-                <b>
-                  {g.peste ? t('Se quedó con La Peste') : g.place === 1 ? t('Salió primero') : t('Puesto {n} de {m}', { n: g.place ?? '–', m: g.table.length })}
-                  {g.bots && <span className="muted small"> · {t('contra bots')}</span>}
-                </b>
-                <span className="h-table">
-                  {g.table.map((p, i) => (
-                    <span key={i} className={`h-seat ${p.me ? 'me' : ''} ${p.peste ? 'peste' : ''}`} title={`${p.name} · ${t('{n} pares', { n: p.pairs })}`}>
-                      <AvatarInline emoji={p.avatar} />
-                    </span>
-                  ))}
-                </span>
-              </span>
-              <span className="h-meta muted">
-                <small>{t('{n} pares', { n: g.pairs })}</small>
-                <small>{ago(g.at)}</small>
-              </span>
-            </li>
-          ))}
-          {list.length > 8 && !all && (
-            <li className="h-more">
-              <button type="button" className="btn ghost small" onClick={() => setAll(true)}>
-                {t('Ver todas')}
-              </button>
-            </li>
-          )}
-        </ul>
-      )}
-    </section>
-  );
-}

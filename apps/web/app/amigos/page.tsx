@@ -139,9 +139,14 @@ function AmigosInner() {
                     <span className="muted">#{tagOf(me.id)}</span>
                   </div>
                 </div>
-                <button className="btn ghost small" onClick={copyTag}>
-                  {ico(copied ? `✓ ${t('¡Copiado!')}` : `📋 ${t('Copiar')}`)}
-                </button>
+                <div className="row wrap" style={{ gap: 6 }}>
+                  <button className="btn ghost small" onClick={copyTag}>
+                    {ico(copied ? `✓ ${t('¡Copiado!')}` : `📋 ${t('Copiar')}`)}
+                  </button>
+                  <Link href="/historial" className="btn ghost small">
+                    {ico(t('📜 Tu historial'))}
+                  </Link>
+                </div>
               </div>
               <label className="friend-search">
                 <span className="sr-only">{t('Buscar jugadores')}</span>

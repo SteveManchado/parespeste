@@ -13002,94 +13002,111 @@ a.calce-card small {
   }
 }
 
-/* ---------- HISTORIAL de partidas en la ficha ---------- */
-.pf-history {
-  margin: 4px 0 10px;
-  border: 2px solid var(--line);
-  border-radius: 14px;
-  overflow: hidden;
-}
-.pf-history-head {
-  display: flex;
-  width: 100%;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 8px 12px;
-  border: 0;
-  background: var(--surface-2, var(--surface));
-  color: var(--ink);
-  font: inherit;
-  cursor: pointer;
-}
-.pf-history ul {
-  list-style: none;
-  margin: 0;
-  padding: 4px 8px 8px;
-  display: grid;
-  gap: 4px;
-  max-height: 260px;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-}
-.pf-history li {
-  display: grid;
-  grid-template-columns: 30px minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 8px;
-  padding: 5px 6px;
-  border-radius: 10px;
-}
-.pf-history li.win {
-  background: color-mix(in srgb, #f5c542 14%, transparent);
-}
-.pf-history li.peste {
-  background: var(--tint-peste);
-}
-.pf-history li.h-more {
+/* ---------- HISTORIAL de partidas (página /historial; la ficha solo lleva un botón) ---------- */
+.pf-history-link {
   display: flex;
   justify-content: center;
+  gap: 8px;
+  margin: 4px auto 10px;
 }
-.h-pos {
-  font-size: 1.2rem;
+.hist-list {
+  list-style: none;
+  margin: 12px 0 18px;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.hist-game {
+  border: 2px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+  overflow: hidden;
+}
+.hist-game.win {
+  border-color: color-mix(in srgb, #f5c542 60%, var(--line));
+}
+.hist-game.peste {
+  border-color: color-mix(in srgb, #9bb83a 60%, var(--line));
+}
+.hist-head {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 14px;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.hist-game.win .hist-head {
+  background: color-mix(in srgb, #f5c542 14%, transparent);
+}
+.hist-game.peste .hist-head {
+  background: var(--tint-peste);
+}
+.hist-pos {
+  font-size: 1.5rem;
   text-align: center;
 }
-.h-body {
+.hist-body {
   display: grid;
   gap: 2px;
-  font-size: 0.85rem;
   min-width: 0;
 }
-.h-table {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px;
-}
-.h-seat {
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
+.hist-body small {
   font-size: 0.8rem;
-  opacity: 0.85;
 }
-.h-seat .avatar-inline {
-  width: 100%;
-  height: 100%;
+.hist-detail {
+  padding: 6px 14px 12px;
+  border-top: 2px dashed var(--line);
 }
-.h-seat.me {
-  box-shadow: 0 0 0 2px var(--mint);
-  opacity: 1;
-}
-.h-seat.peste {
-  box-shadow: 0 0 0 2px var(--peste);
-}
-.h-meta {
+.hist-detail ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
   display: grid;
-  justify-items: end;
-  font-size: 0.72rem;
+  gap: 4px;
+}
+.hist-detail li {
+  display: grid;
+  grid-template-columns: 34px 28px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 10px;
+}
+.hist-detail li .avatar-inline {
+  width: 26px;
+  height: 26px;
+  vertical-align: middle;
+}
+.hist-detail li.me {
+  background: color-mix(in srgb, var(--lav, #b7a6f5) 22%, transparent);
+  font-weight: 700;
+}
+.hist-detail li.peste {
+  background: var(--tint-peste);
+}
+.hd-place {
+  text-align: center;
+  font-weight: 700;
+}
+.hd-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
+}
+.hd-info {
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+.hist-foot {
+  margin: 8px 0 0;
+  text-align: right;
 }
 
 /* ---------- AJUSTES: notificaciones ---------- */
