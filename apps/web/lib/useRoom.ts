@@ -2,7 +2,7 @@
 
 import { savedScene } from './scenes';
 import { forgetRoom, rememberRoom } from './lastRoom';
-import { receiveRadio } from './radio';
+import { receiveRadio, setRecording } from './radio';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import PartySocket from 'partysocket';
 import type { ChatMsg, ClientMsg, PublicView, RoomPeek, ServerMsg } from '@pp/engine';
@@ -117,7 +117,7 @@ export function useRoom(code: string) {
         const v = msg.view;
         trace('recv', `state ${v.phase}${v.step ? `/${v.step}` : ''} r=${v.robberId ?? '-'} v=${v.victimId ?? '-'} hand=${v.hand.length} pause=${v.pause ? 1 : 0}`);
         noteRoom(code, v);
-      } else if (msg.t !== 'chat' && msg.t !== 'emote' && msg.t !== 'radio') trace('recv', msg.t === 'error' || msg.t === 'joinError' ? `${msg.t}: ${msg.error}` : msg.t);
+      } else if (msg.t !== 'chat' && msg.t !== 'emote' && msg.t !== 'radio' && msg.t !== 'radioRec') trace('recv', msg.t === 'error' || msg.t === 'joinError' ? `${msg.t}: ${msg.error}` : msg.t);
       if (msg.t === 'state') {
         offset.current = msg.serverNow - Date.now();
         setView(msg.view);
@@ -156,7 +156,10 @@ export function useRoom(code: string) {
         setErrors((x) => [...x.slice(-3), { id, text: msg.error }]);
         setTimeout(() => setErrors((x) => x.filter((m) => m.id !== id)), 2800);
       } else if (msg.t === 'radio') {
+        setRecording(msg.from, false);
         receiveRadio(msg);
+      } else if (msg.t === 'radioRec') {
+        setRecording(msg.from, msg.on);
       } else if (msg.t === 'emote') {
         const id = ++seq.current;
         setEmotes((x) => [...x.slice(-8), { id, from: msg.from, emote: msg.emote }]);

@@ -583,6 +583,22 @@ export class Room extends Server<Env> {
         }
         return;
       }
+      case 'radioRec': {
+        // aviso de «está grabando»: el «on» va con freno; el «off» siempre pasa para que no quede el punto rojo
+        if (!g.s.settings.radio || me.bot || !g.player(pid)) return;
+        const on = msg.on === true;
+        if (on) {
+          const last = this.lastChat.get(`rr:${pid}`) ?? 0;
+          if (Date.now() - last < 600) return;
+          this.lastChat.set(`rr:${pid}`, Date.now());
+        }
+        const out = JSON.stringify({ t: 'radioRec', from: pid, on } satisfies ServerMsg);
+        for (const c of this.getConnections()) {
+          const cp = this.pids.get(c.id);
+          if (cp && cp !== pid && g.member(cp)) c.send(out);
+        }
+        return;
+      }
       case 'sit':
         res = g.sit(pid);
         if (res.ok) this.system(`${me.name} quiere jugar`);

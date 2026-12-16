@@ -44,7 +44,7 @@ import { setSettings, useSettings } from '@/lib/settings';
 import { buzz, sfx } from '@/lib/sound';
 import { availableScenes, resolveScene, saveScene, sceneProps } from '@/lib/scenes';
 import { hush, say } from '@/lib/voice';
-import { hushRadio, radioSupported, setRadioFilter, useOnAir, useRadioRecorder } from '@/lib/radio';
+import { hushRadio, radioSupported, setRadioFilter, useAirBusy, useOnAir, useRadioRecorder, useRecording } from '@/lib/radio';
 import { Rich, trServer, useT, type T } from '@/lib/i18n';
 import { burst, confetti, flyPair, pulse } from '@/lib/fx';
 import { AdSlot, Avatar, AvatarInline, CardBack, CardFace, Emote, LangPicker, PopMenu, RotateButton, Seg, Switch, ThemeToggle } from './bits';
@@ -620,6 +620,7 @@ export function RoomClient({ code }: { code: string }) {
         muted={muted}
         withChat={settings.chatOn && !(view.pause && inGame)}
         onDenied={() => toast(t('Sin permiso para el micrófono. Actívalo en el navegador para usar la radio'), undefined, 4500)}
+        onBusy={() => toast(t('Espera a que termine la nota de voz'), 'warn', 2000)}
       />
 
       {view.startAt !== null && !inGame && <Countdown view={view} send={send} serverNow={room.serverNow} />}
@@ -1076,7 +1077,10 @@ function LobbyView({
                     ✓
                   </span>
                 )}
-                <Avatar emoji={p.avatar} frame={p.cosmetics.frame} size={56} />
+                <span className="av-wrap">
+                  <Avatar emoji={p.avatar} frame={p.cosmetics.frame} size={56} />
+                  <RecDot id={p.id} me={mine} />
+                </span>
                 <span className="seat-name">
                   {p.id === view.hostId && <Icon name="crown" label={t('👑 Anfitrión')} />}
                   {p.bot && <Icon name="bot" label={t('🤖 Bot')} />}
@@ -1521,7 +1525,7 @@ export function GameView({
                   </span>
                 ))}
               </div>
-              <span className="lbl">{t('Cajón de pares')}</span>
+              <span className="lbl">{t('Tendedero de pares')}</span>
             </div>
             <button
               type="button"
@@ -1708,7 +1712,7 @@ export function MyZone({
   else if (offerMode) hint = { em: '🎣', tone: 'go', text: S(t('Toca el calcetín que quieres ofrecer')) };
   else if (prep && me?.ready) hint = { em: '⏳', text: S(t('Listo. Esperando a que los demás terminen de buscar pares…')) };
   else if (prep)
-    hint = { em: '🔎', tone: 'go', text: R('Toca **dos calcetines iguales** para guardarlos en el cajón. La Peste 🪰 no se puede guardar. Cuando acabes, pulsa **¡Listo!**') };
+    hint = { em: '🔎', tone: 'go', text: R('Toca **dos calcetines iguales** para colgarlos en el tendedero. La Peste 🪰 no se cuelga. Cuando acabes, pulsa **¡Listo!**') };
   else if (robberAct && pending) hint = { em: '🧦', tone: 'go', text: R('¡Tienes pareja! Toca los **dos calcetines iguales** para guardarlos antes de seguir') };
   else if (isRobber && view.step === 'steal') hint = { em: '🫳', tone: 'go', text: R('¡Tu turno! Elige un calcetín del cesto de **{name}**', { name: victim?.name }) };
   else if (isRobber && mustDraw)
@@ -1927,6 +1931,13 @@ function StatusLine({ t, robber, victim, stealing }: { t: T; robber: string | nu
   );
 }
 
+/** Punto rojo sobre la foto de quien está grabando una nota de voz. */
+function RecDot({ id, me }: { id: string; me: boolean }) {
+  const t = useT();
+  if (!useRecording(id, me)) return null;
+  return <span className="rec-dot" role="img" aria-label={t('Grabando nota de voz')} title={t('Grabando nota de voz')} />;
+}
+
 function Seat({
   p,
   view,
@@ -1959,7 +1970,10 @@ function Seat({
       {view.phase === 'turn' && isR && <span className="role">{ico(t('🫳 Roba'))}</span>}
       {view.phase === 'turn' && isV && <span className="role">{ico(t('😬 Le roban'))}</span>}
       {view.phase === 'prep' && p.ready && <span className="role">{ico(t('✓ Listo'))}</span>}
-      <Avatar emoji={p.avatar} frame={p.cosmetics.frame} size={44} />
+      <span className="av-wrap">
+        <Avatar emoji={p.avatar} frame={p.cosmetics.frame} size={44} />
+        <RecDot id={p.id} me={p.id === view.you} />
+      </span>
       <span className="name">
         {/* en la cuadrícula del celular sobra el «Bot » y el «(tú)»: se ocultan para que quepa el nombre */}
         {p.bot && p.name.startsWith('Bot ') ? (
@@ -2191,6 +2205,7 @@ function RadioDock({
   muted,
   withChat,
   onDenied,
+  onBusy,
 }: {
   code: string;
   view: PublicView;
@@ -2198,6 +2213,7 @@ function RadioDock({
   muted: string[];
   withChat: boolean;
   onDenied: () => void;
+  onBusy: () => void;
 }) {
   const t = useT();
   const on = !!view.settings.radio;
@@ -2218,7 +2234,8 @@ function RadioDock({
   }, [on, deaf, muted]);
   useEffect(() => () => hushRadio(), []);
 
-  const { state, startedAt, start, stop } = useRadioRecorder(send, onDenied);
+  const { state, startedAt, start, stop } = useRadioRecorder(send, onDenied, onBusy);
+  const busy = useAirBusy() && state === 'idle';
   const canTalk = on && iPlay && radioSupported();
   useEffect(() => {
     if (!canTalk) stop();
@@ -2265,7 +2282,13 @@ function RadioDock({
 
   if (!on) return null;
   const label =
-    state === 'rec' ? t('Suelta para enviar') : state === 'asking' ? t('Abriendo el micrófono…') : t('Mantén pulsado para hablar');
+    state === 'rec'
+      ? t('Suelta para enviar')
+      : state === 'asking'
+        ? t('Abriendo el micrófono…')
+        : busy
+          ? t('Espera a que termine la nota de voz')
+          : t('Mantén pulsado para hablar');
   return (
     <>
       {who && (
@@ -2292,7 +2315,8 @@ function RadioDock({
         {canTalk && (
           <button
             type="button"
-            className={`radio-fab ${state}`}
+            className={`radio-fab ${state} ${busy ? 'busy' : ''}`}
+            aria-disabled={busy}
             title={label}
             aria-label={label}
             onPointerDown={(e) => {
@@ -2304,7 +2328,7 @@ function RadioDock({
             onPointerCancel={stop}
             onContextMenu={(e) => e.preventDefault()}
           >
-            {state === 'rec' ? <span className="radio-left">{left}</span> : '🎙️'}
+            {state === 'rec' ? <span className="radio-left">{left}</span> : busy ? '⏳' : '🎙️'}
           </button>
         )}
       </div>

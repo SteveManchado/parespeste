@@ -33,6 +33,8 @@ export type ClientMsg =
   | { t: 'emote'; emote: string }
   /** Radio: un mensaje de voz ya grabado (audio en base64, como mucho RADIO_MAX_MS). */
   | { t: 'radio'; audio: string; mime: string; ms: number }
+  /** Radio: empiezo o dejo de grabar (los demás ven un punto rojo en tu foto). */
+  | { t: 'radioRec'; on: boolean }
   | { t: 'leave' }
   /** Reporte de fallo: el servidor guarda la partida completa con este id (el jugador no la ve). */
   | { t: 'bugReport'; id: string };
@@ -53,6 +55,7 @@ export type ServerMsg =
   | { t: 'error'; error: string }
   | { t: 'emote'; from: string; emote: string }
   | { t: 'radio'; from: string; audio: string; mime: string; ms: number }
+  | { t: 'radioRec'; from: string; on: boolean }
   | { t: 'peek'; room: RoomPeek }
   | { t: 'joinError'; error: string }
   /** Tu cuenta entró a esta sala desde otro dispositivo: ese ocupa tu lugar y este queda fuera. */

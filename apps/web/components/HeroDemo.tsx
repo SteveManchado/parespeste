@@ -14,7 +14,7 @@ import { Icon, ico } from '@/lib/icons';
 const STEPS = [
   '👉 Te toca: róbale un calcetín a tu vecino',
   '👀 ¡Es igual a uno tuyo!',
-  '✨ Par guardado en el cajón',
+  '✨ Par colgado en el tendedero',
   '🪰 Que al final no te quede La Peste',
 ] as const;
 const STEP_MS = 2400;
@@ -69,7 +69,7 @@ export function HeroDemo({ socks }: { socks: { socks: string[]; peste: string } 
         <span className="hd-label top">{t('Tu vecino')}</span>
         <span className="hd-label low">{t('Tú')}</span>
         <div className="hd-line">
-          <span>{t('Cajón de pares')}</span>
+          <span>{t('Tendedero de pares')}</span>
         </div>
 
         {(['r1', 'r2', 'r3'] as const).map((id) => (

@@ -34,7 +34,7 @@ export function Rules() {
         <ul>
           {li([
             'Todos reciben los mismos calcetines. Los que sobran van a la **lavadora** 🫧',
-            'Todos buscan a la vez: toca **dos calcetines iguales** para guardarlos en el cajón',
+            'Todos buscan a la vez: toca **dos calcetines iguales** para colgarlos en el tendedero',
             'Cuando no te queden pares, pulsa **¡Listo!**',
           ])}
         </ul>

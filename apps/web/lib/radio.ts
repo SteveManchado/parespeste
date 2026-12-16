@@ -40,7 +40,7 @@ export type RadioState = 'idle' | 'asking' | 'rec' | 'sending';
  * Grabadora del botón 🎙️. start() al apretar, stop() al soltar (o a los 10 s).
  * onDenied: el navegador no dio permiso para el micrófono.
  */
-export function useRadioRecorder(send: (m: ClientMsg) => void, onDenied: () => void) {
+export function useRadioRecorder(send: (m: ClientMsg) => void, onDenied: () => void, onBusy: () => void) {
   const [state, setState] = useState<RadioState>('idle');
   const [startedAt, setStartedAt] = useState(0);
   const rec = useRef<MediaRecorder | null>(null);
@@ -56,6 +56,11 @@ export function useRadioRecorder(send: (m: ClientMsg) => void, onDenied: () => v
 
   const start = useCallback(async () => {
     if (held.current || rec.current) return;
+    // mientras suena la nota de otra persona no se graba: así nadie habla encima
+    if (airBusy()) {
+      onBusy();
+      return;
+    }
     held.current = true;
     setState('asking');
     let stream: MediaStream;
@@ -81,6 +86,8 @@ export function useRadioRecorder(send: (m: ClientMsg) => void, onDenied: () => v
     r.onstop = async () => {
       stream.getTracks().forEach((tr) => tr.stop()); // se apaga el micrófono (y el aviso del navegador)
       rec.current = null;
+      setRecording(SELF, false);
+      send({ t: 'radioRec', on: false });
       const ms = Math.min(Date.now() - t0, RADIO_MAX_MS);
       if (ms < MIN_MS || !parts.length) {
         setState('idle');
@@ -98,10 +105,12 @@ export function useRadioRecorder(send: (m: ClientMsg) => void, onDenied: () => v
     };
     rec.current = r;
     r.start();
+    setRecording(SELF, true);
+    send({ t: 'radioRec', on: true });
     setStartedAt(t0);
     setState('rec');
     timer.current = setTimeout(stop, RADIO_MAX_MS);
-  }, [send, stop, onDenied]);
+  }, [send, stop, onDenied, onBusy]);
 
   // al salir de la sala no se queda nada grabando
   useEffect(() => stop, [stop]);
@@ -118,6 +127,56 @@ let onAir: string | null = null;
 let accept: (from: string) => boolean = () => true;
 const subs = new Set<() => void>();
 const emit = () => subs.forEach((f) => f());
+const subscribe = (f: () => void) => {
+  subs.add(f);
+  return () => {
+    subs.delete(f);
+  };
+};
+let busyUntil = 0;
+let busyTimer: ReturnType<typeof setTimeout> | null = null;
+
+/** Suena (o está por sonar) una nota de voz: mientras tanto no se puede grabar. */
+export const airBusy = () => !!onAir || queue.length > 0 || Date.now() < busyUntil;
+
+/** Para el botón 🎙️: true mientras suena una nota. */
+export function useAirBusy(): boolean {
+  return useSyncExternalStore(subscribe, airBusy, () => false);
+}
+
+// ---------- quién está grabando (punto rojo en su foto) ----------
+
+/** Tú mismo (la grabadora no sabe tu id). */
+const SELF = '__me__';
+const NONE: string[] = [];
+let recs: string[] = NONE;
+const recTimers = new Map<string, ReturnType<typeof setTimeout>>();
+
+/** Alguien empezó o dejó de grabar; si nunca llega el «dejó», el punto se apaga solo. */
+export function setRecording(from: string, on: boolean) {
+  const old = recTimers.get(from);
+  if (old) clearTimeout(old);
+  recTimers.delete(from);
+  const has = recs.includes(from);
+  if (on) {
+    recTimers.set(
+      from,
+      setTimeout(() => setRecording(from, false), RADIO_MAX_MS + 2000),
+    );
+    if (has) return;
+    recs = [...recs, from];
+  } else {
+    if (!has) return;
+    recs = recs.filter((x) => x !== from);
+  }
+  emit();
+}
+
+/** ¿Está grabando esta persona? (me: es tu propio asiento) */
+export function useRecording(id: string, me: boolean): boolean {
+  const list = useSyncExternalStore(subscribe, () => recs, () => NONE);
+  return list.includes(id) || (me && list.includes(SELF));
+}
 
 /** Quién se oye (lo decide la sala: silenciados, radio apagada…). */
 export function setRadioFilter(fn: (from: string) => boolean) {
@@ -125,6 +184,12 @@ export function setRadioFilter(fn: (from: string) => boolean) {
 }
 
 export function receiveRadio(c: Clip) {
+  // la sala está «al aire» mientras suena esta nota (aunque tú no la oigas): nadie más graba encima
+  const now = Date.now();
+  busyUntil = Math.max(busyUntil, now) + c.ms + 300;
+  if (busyTimer) clearTimeout(busyTimer);
+  busyTimer = setTimeout(emit, busyUntil - now + 50);
+  emit();
   if (!accept(c.from)) return;
   if (queue.length >= 4) return; // no se acumula: el que llega tarde se pierde
   queue.push(c);
@@ -160,6 +225,9 @@ function next() {
 /** Calla la radio ya (al apagarla o al salir de la sala). */
 export function hushRadio() {
   queue = [];
+  recTimers.forEach((x) => clearTimeout(x));
+  recTimers.clear();
+  recs = NONE;
   if (playing) {
     playing.onended = null;
     playing.onerror = null;
@@ -172,12 +240,5 @@ export function hushRadio() {
 
 /** Id de quien está sonando ahora (o null). */
 export function useOnAir(): string | null {
-  return useSyncExternalStore(
-    (f) => {
-      subs.add(f);
-      return () => subs.delete(f);
-    },
-    () => onAir,
-    () => null,
-  );
+  return useSyncExternalStore(subscribe, () => onAir, () => null);
 }

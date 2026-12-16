@@ -119,42 +119,42 @@ async function botsPrep(c: Ctx) {
 
 const STEPS: Step[] = [
   {
-    title: '🎓 Tu primera partida',
-    text: 'Tú contra **Lana** y **Hilo**. Sin prisa: nada pasa hasta que pulses el botón',
+    title: '👋 ¡Hola! Pasa a la lavandería',
+    text: 'Aquí nadie quiere los calcetines apestosos. Vas a jugar contra **Lana** y **Hilo**, dos bots con mucha paciencia: nada pasa hasta que pulses el botón',
     at: 'mid',
-    next: 'Empezar',
+    next: '¡Vamos!',
   },
   {
-    title: '🎯 Objetivo',
-    text: 'Quédate sin calcetines. Hay **2 Pestes** 🪰 que nunca se guardan: quien termine con una, pierde',
+    title: '🎯 La meta',
+    text: 'Quédate sin calcetines. Ojo con las **2 Pestes** 🪰: nunca hacen par y quien termine con una, pierde (y huele fatal)',
     at: 'mid',
     next: 'Siguiente',
   },
   {
-    title: '👥 Rivales',
-    text: 'Ves **cuántos** calcetines tiene cada uno, pero no cuáles',
+    title: '👥 Tus rivales',
+    text: 'Ves **cuántos** calcetines tiene cada uno, pero no cuáles. Nada de espiar',
     focus: 'seats',
     at: 'bottom',
     next: 'Siguiente',
   },
   {
-    title: '🫧 Lavadora y cajón',
-    text: 'La **lavadora** tiene calcetines de sobra. En el **cajón** cuelgan los pares guardados',
+    title: '🫧 Lavadora y tendedero',
+    text: 'La **lavadora** tiene calcetines de sobra. En el **tendedero** se cuelgan los pares que juntas',
     focus: 'washer drawer',
     at: 'bottom',
     next: 'Siguiente',
   },
   {
     title: '🧦 Junta un par',
-    text: 'Toca dos calcetines **iguales**',
+    text: 'Toca dos calcetines **iguales** de tu cesto',
     focus: 'hand',
     at: 'top',
     allow: ['pair'],
     done: (g) => mine(g).pairs >= 1,
   },
   {
-    title: '🧦 ¡Bien! Otro más',
-    text: 'Queda otro par en tu cesto',
+    title: '🧦 ¡Eso! Otro más',
+    text: 'Hay otro par escondido en tu cesto. ¿Lo ves?',
     focus: 'hand',
     at: 'top',
     allow: ['pair'],
@@ -162,14 +162,14 @@ const STEPS: Step[] = [
   },
   {
     title: '🪰 La Peste',
-    text: 'No se puede guardar. Tu plan: que **te la roben**',
+    text: 'Esta no se cuelga nunca. Tu plan secreto: que **te la roben** 😈',
     focus: 'peste',
     at: 'top',
     next: 'Siguiente',
   },
   {
     title: '🙈 Esconder',
-    text: 'Tapa tus calcetines por si alguien mira tu pantalla. Pulsa **Esconder**',
+    text: '¿Alguien mira tu pantalla? Pulsa **Esconder** y tus calcetines se tapan',
     focus: 'hide',
     at: 'top',
     done: (_g, d) => d.cover,
@@ -183,14 +183,14 @@ const STEPS: Step[] = [
   },
   {
     title: '🧺 Auto',
-    text: 'Guarda tus pares solo. Hoy lo dejamos apagado para que practiques',
+    text: 'Cuelga tus pares solo. Hoy lo dejamos apagado para que practiques',
     focus: 'auto',
     at: 'top',
     next: 'Siguiente',
   },
   {
     title: '✓ ¡Listo!',
-    text: 'Ya no tienes pares: pulsa **¡Listo!**',
+    text: 'No te quedan pares: pulsa **¡Listo!**',
     focus: 'act',
     at: 'top',
     allow: ['ready'],
@@ -199,14 +199,14 @@ const STEPS: Step[] = [
   },
   {
     title: '🔄 Turnos',
-    text: 'Empieza quien tiene **menos** calcetines: Hilo. Cada uno roba a un vecino y luego **le roban a él**',
+    text: 'Empieza quien tiene **menos** calcetines: Hilo. Cada uno le roba a un vecino y después **le roban a él**',
     focus: 'seats status',
     at: 'bottom',
     next: 'Siguiente',
   },
   {
     title: '👀 Turno de Hilo',
-    text: 'Le roba a Lana. Mira a cuál apunta',
+    text: 'Le roba a Lana. Mira cómo duda antes de elegir',
     focus: 'steal',
     at: 'bottom',
     next: 'Ver qué hace Hilo ▶',
@@ -220,7 +220,7 @@ const STEPS: Step[] = [
   },
   {
     title: '✨ Hilo hizo par',
-    text: 'Lo que robó tenía pareja: la guarda y no usa la lavadora',
+    text: 'Lo que robó tenía pareja: lo cuelga y no necesita la lavadora',
     focus: 'drawer',
     at: 'bottom',
     next: 'Que termine su turno ▶',
@@ -228,7 +228,7 @@ const STEPS: Step[] = [
   },
   {
     title: '🫳 Tu turno',
-    text: 'Roba un calcetín a **Hilo**. En el celular: toca para apuntar y otra vez para robar',
+    text: 'Róbale un calcetín a **Hilo**. En el celular: toca para apuntar y otra vez para robar',
     focus: 'steal',
     at: 'bottom',
     allow: ['aim', 'steal'],
@@ -236,7 +236,7 @@ const STEPS: Step[] = [
   },
   {
     title: '🫧 Sin pareja',
-    text: 'No te sirvió: saca uno de la **lavadora**',
+    text: 'Mala suerte, no te sirvió. Saca uno de la **lavadora**',
     focus: 'washer act',
     at: 'top',
     allow: ['draw'],
@@ -244,7 +244,7 @@ const STEPS: Step[] = [
   },
   {
     title: '🎉 ¡Pareja!',
-    text: 'Guárdala tocando los dos',
+    text: '¡La lavadora te quiere! Cuélgala tocando los dos',
     focus: 'hand',
     at: 'top',
     allow: ['pair'],
@@ -266,7 +266,7 @@ const STEPS: Step[] = [
   },
   {
     title: '🎣 Ofrecer',
-    text: 'Pulsa **Ofrecer** y toca **La Peste**: quien te robe la verá marcada',
+    text: 'Pulsa **Ofrecer** y toca **La Peste**: quien te robe la verá marcada. ¿Caerá?',
     focus: 'offer peste',
     at: 'top',
     allow: ['offer'],
@@ -274,7 +274,7 @@ const STEPS: Step[] = [
   },
   {
     title: '✓ Terminar turno',
-    text: '💡 Tu rutina: roba, guarda pares, baraja y ofrece. Ahora pulsa **Terminar turno**',
+    text: '💡 Tu rutina: roba, cuelga pares, baraja y ofrece. Ahora pulsa **Terminar turno**',
     focus: 'act',
     at: 'top',
     allow: ['end'],
@@ -282,7 +282,7 @@ const STEPS: Step[] = [
   },
   {
     title: '😬 Lana te roba',
-    text: 'Solo ve los dorsos. ¿Se llevará La Peste?',
+    text: 'Solo ve los dorsos. ¿Se llevará La Peste? 🤞',
     focus: 'steal',
     at: 'top',
     next: 'Ver qué hace Lana ▶',
@@ -290,7 +290,7 @@ const STEPS: Step[] = [
   },
   {
     title: '🥳 ¡Picó!',
-    text: 'Lana tiene La Peste. No le hace par, así que saca de la lavadora',
+    text: 'Lana se llevó La Peste. No le hace par, así que saca de la lavadora',
     focus: 'washer',
     at: 'bottom',
     next: 'Que termine su turno ▶',
@@ -305,7 +305,7 @@ const STEPS: Step[] = [
   },
   {
     title: '🏁 Ahora tú',
-    text: 'Partida libre: puedes ganar o perder. En el turno de un bot, pulsa **▶**',
+    text: 'Ahora sin ayuda: puedes ganar o perder. En el turno de un bot, pulsa **▶**. ¡Suerte!',
     at: 'mid',
     next: '¡A jugar!',
   },
@@ -620,7 +620,7 @@ export function Tutorial() {
       <>
         <h3>{ico(lost ? t('🪰 Te quedaste con La Peste') : me.place === 1 ? t('🏆 ¡Ganaste!') : t('🎉 ¡Te salvaste!'))}</h3>
         <p>
-          <Rich text={lost ? t('Esta vez perdiste, pero ya sabes jugar') : t('**{name}** se quedó con La Peste. Ya sabes jugar', { name: loser?.name ?? '' })} />
+          <Rich text={lost ? t('Esta vez te tocó oler mal, pero ya sabes jugar') : t('**{name}** se quedó con La Peste. ¡Ya sabes jugar!', { name: loser?.name ?? '' })} />
         </p>
         <ol className="tuto-places">
           {[...view.players]
