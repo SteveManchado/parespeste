@@ -6,9 +6,9 @@ import { PESTE_ID, getSock } from '@pp/engine';
 import { CardFace, Footer, TopNav } from '@/components/bits';
 import { Ranking } from '@/components/Ranking';
 import { authEnabled } from '@/lib/auth';
-import { COLLECTIBLE, sockInfo } from '@/lib/calcepedia';
+import { COLLECTIBLE, LEGENDS, sockInfo } from '@/lib/calcepedia';
 import { CHALLENGES, ROMAN, challengeState, claimChallenge, type Challenge } from '@/lib/challenges';
-import { CATEGORY_LABEL, RARITY_LABEL, RARITY_ORDER, getItem, itemsOf, rarityOf, type Item, type Rarity } from '@/lib/cosmetics';
+import { CATEGORY_ICON, CATEGORY_LABEL, RARITY_LABEL, RARITY_ORDER, getItem, itemsOf, rarityOf, type Item, type Rarity } from '@/lib/cosmetics';
 import { SPECIAL_AT, currentStreak, equip, owns, updateProfile, useProfile, type Profile } from '@/lib/profile';
 import { sfx } from '@/lib/sound';
 import { useT, type T } from '@/lib/i18n';
@@ -83,7 +83,12 @@ function PrizeChips({ c, t }: { c: Challenge; t: T }) {
       )}
       {item && (
         <span className="price-chip prize" title={t(CATEGORY_LABEL[item.category])}>
-          {ico(item.category === 'titulo' ? '🏷️' : '🖼️')} {t(item.name)}
+          {ico(CATEGORY_ICON[item.category])} {t(item.name)}
+        </span>
+      )}
+      {c.prize.sock && (
+        <span className="price-chip prize legend-chip">
+          {ico('👑')} {t(getSock(c.prize.sock).name)}
         </span>
       )}
       {c.prize.special && (
@@ -268,7 +273,12 @@ function SockBook({ profile, t }: { profile: Profile | null; t: T }) {
   const special = (k: string) => !!profile?.specials?.includes(k);
   const seen = COLLECTIBLE.filter((k) => count(k) > 0).length;
   const specials = COLLECTIBLE.filter(special).length;
-  const ids = [...COLLECTIBLE]
+  // legendarias: se ganan con retos (y desde ahí pueden salir en tus partidas)
+  const won = (k: string) => !!profile?.legends?.includes(k);
+  const isLegend = (k: string) => LEGENDS.includes(k);
+  const howTo = (k: string) => CHALLENGES.find((c) => c.prize.sock === k);
+  const legends = LEGENDS.filter(won).length;
+  const ids = [...COLLECTIBLE, ...LEGENDS]
     .filter((k) => !rarity || sockInfo(k).rarity === rarity)
     .filter((k) => (filter === 'seen' ? count(k) > 0 : filter === 'missing' ? count(k) === 0 : filter === 'special' ? special(k) : true))
     .sort((a, b) => RARITY_ORDER.indexOf(sockInfo(a).rarity) - RARITY_ORDER.indexOf(sockInfo(b).rarity));
@@ -316,6 +326,12 @@ function SockBook({ profile, t }: { profile: Profile | null; t: T }) {
             </b>
             <small>{t('Especiales')}</small>
           </span>
+          <span className="stat-tile">
+            <b>
+              {ico('👑')} {legends}/{LEGENDS.length}
+            </b>
+            <small>{t('Legendarias')}</small>
+          </span>
         </div>
       </div>
 
@@ -347,7 +363,7 @@ function SockBook({ profile, t }: { profile: Profile | null; t: T }) {
       <div className="calce-grid">
         {ids.map((k) => {
           const n = count(k);
-          const known = n > 0 || special(k) || fav === k;
+          const known = n > 0 || special(k) || fav === k || won(k);
           const info = sockInfo(k);
           return (
             <button
@@ -366,12 +382,14 @@ function SockBook({ profile, t }: { profile: Profile | null; t: T }) {
               <CardFace kind={k} special={special(k)} style={{ ['--card-w' as string]: '62px' }} />
               <b>{known ? t(getSock(k).name) : '???'}</b>
               <small className="muted">
-                {special(k)
-                  ? ico(t('✨ Especial'))
-                  : t('{n}/{max} pares', {
-                      n: Math.min(n, SPECIAL_AT),
-                      max: SPECIAL_AT,
-                    })}
+                {isLegend(k) && !won(k)
+                  ? ico(t('🏆 Premio de reto'))
+                  : special(k)
+                    ? ico(t('✨ Especial'))
+                    : t('{n}/{max} pares', {
+                        n: Math.min(n, SPECIAL_AT),
+                        max: SPECIAL_AT,
+                      })}
               </small>
             </button>
           );
@@ -389,8 +407,24 @@ function SockBook({ profile, t }: { profile: Profile | null; t: T }) {
               <CardFace kind={open} special className={special(open) ? '' : 'locked'} style={{ ['--card-w' as string]: '96px' }} />
             </div>
             <span className={`rarity-pill r-${sockInfo(open).rarity}`}>{t(RARITY_LABEL[sockInfo(open).rarity])}</span>
-            <h2>{count(open) > 0 || special(open) || fav === open ? t(sel.name) : '???'}</h2>
+            <h2>{count(open) > 0 || special(open) || fav === open || won(open) ? t(sel.name) : '???'}</h2>
             <p>{t(sockInfo(open).desc)}</p>
+            {isLegend(open) && (
+              <p className="calce-legend">
+                {won(open)
+                  ? ico(t('👑 Es tuya: puede salir en el mazo de tus partidas'))
+                  : ico(
+                      t('🏆 Se gana con el reto «{name}»: {desc}', {
+                        name: `${t(howTo(open)?.name ?? '')} ${ROMAN[howTo(open)?.tier ?? 0]}`,
+                        desc: howTo(open)
+                          ? howTo(open)!.goal === 1 && howTo(open)!.one
+                            ? t(howTo(open)!.one!)
+                            : t(howTo(open)!.desc, { n: howTo(open)!.goal })
+                          : '',
+                      }),
+                    )}
+              </p>
+            )}
             <>
               <div className="xpbar">
                 <div
@@ -405,15 +439,15 @@ function SockBook({ profile, t }: { profile: Profile | null; t: T }) {
                   : t('Llevas {n} pares guardados. Con {max} desbloqueas su media especial', { n: count(open), max: SPECIAL_AT })}
               </p>
             </>
-            {
+            {(!isLegend(open) || won(open)) && (
               <div className="calce-fav-box">
                 <button type="button" className={`btn ${fav === open ? 'butter' : 'ghost'}`} aria-pressed={fav === open} onClick={() => toggleFav(open)}>
                   {ico(fav === open ? '⭐' : '☆')} {fav === open ? t('Es tu favorito') : t('Marcar como favorito')}
                 </button>
                 <small className="muted">{t('Sale en tu perfil y tiene más probabilidad de salir en tus partidas')}</small>
               </div>
-            }
-            {count(open) === 0 && (
+            )}
+            {count(open) === 0 && !isLegend(open) && (
               <Link href="/" className="btn small">
                 {t('¡A buscarlo!')}
               </Link>

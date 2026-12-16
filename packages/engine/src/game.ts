@@ -1,4 +1,4 @@
-import { PESTE_ID, SOCKS, getSock } from './socks';
+import { EPIC_SOCKS, LEGEND_SOCKS, PESTE_ID, SOCKS, getSock } from './socks';
 
 // ---------- Tipos ----------
 
@@ -124,14 +124,41 @@ export function dealPlan(players: number, pairs = 0): { hand: number; kinds: num
  *  diseños, para que siempre salgan calcetines al azar (y se puedan descubrir nuevos). */
 /** Probabilidad de que el favorito de un jugador entre en el mazo. */
 export const FAV_CHANCE = 0.5;
+/** Peso de las épicas al sortear el mazo (las demás pesan 1): salen bastante menos. */
+export const EPIC_WEIGHT = 0.3;
+/** Peso de una legendaria que alguien de la mesa ya ganó. */
+export const LEGEND_WEIGHT = 0.4;
 
-export function deckKinds(pairs: number, distinct: boolean, rand: () => number = Math.random, favs: string[] = []): string[] {
-  const valid = new Set(SOCKS.map((s) => s.id));
+/** Diseño de cada par del mazo (sin La Peste). Con pares dobles, cada diseño se repite en 2 pares
+ *  (si el número de pares es impar, uno sale una sola vez).
+ *  Favoritos: cada uno tiene la mitad de probabilidad de entrar, y como mucho ocupan la mitad de los
+ *  diseños, para que siempre salgan calcetines al azar (y se puedan descubrir nuevos).
+ *  El resto se sortea con peso: las épicas salen menos y las legendarias solo si alguien de la mesa
+ *  ya la ganó (`legends`). */
+export function deckKinds(
+  pairs: number,
+  distinct: boolean,
+  rand: () => number = Math.random,
+  favs: string[] = [],
+  legends: string[] = [],
+): string[] {
+  const owned = new Set(legends);
+  const pool: [string, number][] = [
+    ...SOCKS.map((s) => [s.id, 1] as [string, number]),
+    ...EPIC_SOCKS.map((s) => [s.id, EPIC_WEIGHT] as [string, number]),
+    ...LEGEND_SOCKS.filter((s) => owned.has(s.id)).map((s) => [s.id, LEGEND_WEIGHT] as [string, number]),
+  ];
+  const valid = new Set(pool.map(([id]) => id));
   const slots = distinct ? pairs : Math.ceil(pairs / 2);
   const chosen = shuffle([...new Set(favs.filter((f) => valid.has(f)))], rand)
     .filter(() => rand() < FAV_CHANCE)
     .slice(0, Math.floor(slots / 2));
-  const rest = shuffle(SOCKS.map((s) => s.id).filter((id) => !chosen.includes(id)), rand);
+  // sorteo con peso (cada uno saca una «llave» y se ordena: los de más peso tienden a quedar antes)
+  const rest = pool
+    .filter(([id]) => !chosen.includes(id))
+    .map(([id, w]) => [id, -Math.log(1 - rand()) / w] as const)
+    .sort((x, y) => x[1] - y[1])
+    .map(([id]) => id);
   const ids = [...chosen, ...rest];
   if (distinct) return ids.slice(0, pairs);
   const designs = ids.slice(0, Math.ceil(pairs / 2));
@@ -151,8 +178,10 @@ export interface PlayerInfo {
   account?: string | null;
   /** Entra solo a mirar: queda como espectador y no se sienta en la siguiente ronda. */
   watch?: boolean;
-  /** Su calcetín favorito: el mazo lo incluye siempre que se pueda. */
+  /** Su calcetín favorito: tiene más probabilidad de entrar al mazo. */
   fav?: string;
+  /** Medias legendarias que ganó: pueden salir en el mazo de su mesa. */
+  legends?: string[];
 }
 
 export interface PlayerState extends PlayerInfo {
@@ -445,6 +474,7 @@ export class Game {
       existing.cosmetics = info.cosmetics ?? existing.cosmetics;
       if (info.layout && LAYOUTS.includes(info.layout)) existing.layout = info.layout;
       existing.fav = info.fav;
+      existing.legends = info.legends;
       if (existing.auto && !existing.bot) existing.auto = false;
       existing.timeouts = 0;
       if (!this.s.hostId) this.s.hostId = existing.id;
@@ -456,6 +486,7 @@ export class Game {
       avatar: info.avatar || '🧦',
       cosmetics: info.cosmetics,
       fav: info.fav,
+      legends: info.legends,
       bot: !!info.bot,
       connected: true,
       hand: [],
@@ -704,8 +735,10 @@ export class Game {
     const cfg = dealPlan(n, this.s.settings.pairs);
 
     const deck: Card[] = [];
-    const favs = this.s.players.filter((p) => !p.bot && p.fav).map((p) => p.fav!);
-    for (const k of [...deckKinds(cfg.kinds, !!this.s.settings.distinct, this.rand, favs), PESTE_ID]) {
+    const humans = this.s.players.filter((p) => !p.bot);
+    const favs = humans.filter((p) => p.fav).map((p) => p.fav!);
+    const legends = humans.flatMap((p) => p.legends ?? []);
+    for (const k of [...deckKinds(cfg.kinds, !!this.s.settings.distinct, this.rand, favs, legends), PESTE_ID]) {
       deck.push(this.card(k), this.card(k));
     }
     shuffle(deck, this.rand);

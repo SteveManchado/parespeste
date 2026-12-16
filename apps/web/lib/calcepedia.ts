@@ -2,7 +2,7 @@
 // Cada calcetín tiene una versión especial que se desbloquea juntando SPECIAL_AT pares
 // suyos o como premio de algunos retos (ver challenges.ts). Se ve en tus cartas.
 
-import { PESTE_ID, SOCKS } from '@pp/engine';
+import { EPIC_SOCKS, LEGEND_SOCKS, PESTE_ID, SOCKS } from '@pp/engine';
 import type { Rarity } from './cosmetics';
 
 export interface SockInfo {
@@ -42,10 +42,34 @@ export const SOCK_INFO: Record<string, SockInfo> = {
   nube: { rarity: 'raro', desc: 'Tan suave que flota' },
   tortuga: { rarity: 'comun', desc: 'Llega tarde, pero siempre llega' },
   cactus: { rarity: 'raro', desc: 'No lo abraces' },
+  // épicas: salen en el mazo, pero menos
+  dragon: { rarity: 'epico', desc: 'Calienta el cajón cuando estornuda' },
+  astronauta: { rarity: 'epico', desc: 'Flota en el cesto sin gravedad' },
+  sirena: { rarity: 'epico', desc: 'Solo se lava con agua salada' },
+  robot: { rarity: 'epico', desc: 'Se dobla solo, pero hace ruido' },
+  ninja: { rarity: 'epico', desc: 'Desaparece antes de que lo busques' },
+  volcan: { rarity: 'epico', desc: 'Sale de la secadora echando humo' },
+  galaxia: { rarity: 'epico', desc: 'Hay un universo entero en el talón' },
+  pirata: { rarity: 'epico', desc: 'Esconde un tesoro en la punta' },
+  mago: { rarity: 'epico', desc: 'Hace aparecer a su pareja… a veces' },
+  // legendarias: se ganan con retos
+  corona: { rarity: 'legendario', desc: 'Solo para la realeza de la lavandería' },
+  medalla: { rarity: 'legendario', desc: 'Brilla más que el primer puesto' },
+  fenix: { rarity: 'legendario', desc: 'Renace de cada centrifugado' },
+  reloj: { rarity: 'legendario', desc: 'Cuenta los días que no faltas' },
+  libro: { rarity: 'legendario', desc: 'Lleva escritos todos los calcetines que conoces' },
+  'mosca-dorada': { rarity: 'legendario', desc: 'La reina de todas las moscas' },
+  diamante: { rarity: 'legendario', desc: 'Duro como tus pares guardados' },
+  'arcoiris-cosmico': { rarity: 'legendario', desc: 'Un arcoíris que llega hasta las estrellas' },
+  perdido: { rarity: 'legendario', desc: 'Lo buscaste en cada lavado… y aquí estaba' },
   [PESTE_ID]: { rarity: 'legendario', desc: 'Nadie la quiere: quien se queda con ella al final, pierde' },
 };
 
-/** Los calcetines que se coleccionan (La Peste no cuenta: no se guarda en pares). */
-export const COLLECTIBLE = SOCKS.map((s) => s.id);
+/** Los calcetines del mazo que se coleccionan (La Peste no cuenta: no se guarda en pares). */
+export const COLLECTIBLE = [...SOCKS, ...EPIC_SOCKS].map((s) => s.id);
+/** Las legendarias: se ganan con retos y no cuentan para «registrarlos todos». */
+export const LEGENDS = LEGEND_SOCKS.map((s) => s.id);
+/** Las que tienen dibujo especial propio (public/art/socks-especial). */
+export const SPECIAL_ART = new Set(SOCKS.map((s) => s.id));
 
 export const sockInfo = (id: string): SockInfo => SOCK_INFO[id] ?? { rarity: 'comun', desc: '' };

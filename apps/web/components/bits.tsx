@@ -80,7 +80,7 @@ export function CardFace({
       style={{ ['--sock' as string]: SOCK_TINT[kind] ?? s.base, ...style }}
       {...other}
     >
-      <Sock kind={kind} skin={skin} />
+      <Sock kind={kind} skin={skin} special={shiny} />
       {peste && lock && (
         <span className="peste-lock" title={t('La Peste no se puede guardar: pásasela a alguien')} aria-label={t('La Peste no se puede guardar: pásasela a alguien')}>
           ✕

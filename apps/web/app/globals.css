@@ -12697,3 +12697,15 @@ a.calce-card small {
 a.calce-card small {
   opacity: 0.7;
 }
+
+/* ---------- MEDIAS LEGENDARIAS ---------- */
+.calce-legend {
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: color-mix(in srgb, #f5c542 18%, var(--surface));
+  font-weight: 700;
+}
+.price-chip.legend-chip {
+  background: linear-gradient(135deg, #ffe7a3, #f5c542);
+  color: #5a3d00;
+}

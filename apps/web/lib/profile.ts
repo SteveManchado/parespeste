@@ -25,6 +25,8 @@ export interface Profile {
   socks?: Record<string, number>;
   /** calcetines con su versión especial desbloqueada (por id) */
   specials?: string[];
+  /** medias legendarias ganadas en retos (pueden salir en el mazo de tus partidas) */
+  legends?: string[];
   /** calcetines registrados por primera vez que aún no viste en la Calcepedia */
   calceNew?: string[];
   /** retos cuyo premio ya reclamaste */

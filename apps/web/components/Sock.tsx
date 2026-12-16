@@ -1,13 +1,19 @@
 import { getSock, PESTE_ID } from '@pp/engine';
 import { useT } from '@/lib/i18n';
 import { PESTE_ART } from '@/lib/art';
+import { SPECIAL_ART } from '@/lib/calcepedia';
 
 // Dibujos ilustrados (public/art). Se generan con art-src/slice.py a partir de las hojas 4x4.
 
-export function Sock({ kind, skin = 'clasica', size }: { kind: string; skin?: string; size?: number }) {
+export function Sock({ kind, skin = 'clasica', size, special }: { kind: string; skin?: string; size?: number; special?: boolean }) {
   const t = useT(); // con el hook (no tr) el texto coincide con el del servidor al hidratar
   const s = getSock(kind);
-  const src = kind === PESTE_ID && PESTE_ART.has(skin) ? `/art/peste/${skin}.webp` : `/art/socks/${s.id}.webp`;
+  const src =
+    kind === PESTE_ID && PESTE_ART.has(skin)
+      ? `/art/peste/${skin}.webp`
+      : special && SPECIAL_ART.has(s.id)
+        ? `/art/socks-especial/${s.id}.webp` // la versión especial tiene dibujo propio (bordado dorado)
+        : `/art/socks/${s.id}.webp`;
   return (
     // eslint-disable-next-line @next/next/no-img-element
     <img

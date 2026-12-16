@@ -420,7 +420,9 @@ export class Room extends Server<Env> {
     }
     // su calcetín favorito (el motor solo usa los que existen)
     const fav = typeof msg.fav === 'string' && /^[a-z0-9-]{1,24}$/.test(msg.fav) ? msg.fav : undefined;
-    const p = g.join({ id: pid, name, avatar, cosmetics: cleanCosmetics(msg.cosmetics), layout, watch: isNew && msg.watch === true, fav });
+    // sus medias legendarias (el motor solo usa las que existen)
+    const legends = Array.isArray(msg.legends) ? msg.legends.filter((x): x is string => typeof x === 'string' && /^[a-z0-9-]{1,24}$/.test(x)).slice(0, 12) : undefined;
+    const p = g.join({ id: pid, name, avatar, cosmetics: cleanCosmetics(msg.cosmetics), layout, watch: isNew && msg.watch === true, fav, legends });
     // enlazada a su cuenta (para ver su perfil y agregarlo)
     p.account = account;
     if (isNew) {

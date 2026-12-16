@@ -5,6 +5,8 @@ puño arriba, talón y punta abajo **a la izquierda**, con contorno ciruela grue
 un motivo grande en el centro y motivos pequeños repartidos. Todo lo nuevo debe verse igual para
 convivir en la misma mano.
 
+> **Hecho:** las 4 hojas ya están cortadas y en el juego (`python art-src/slice.py socks-especial socks-epic socks-legend`).
+
 Cuando me pases las hojas, las corto, quito el verde, las guardo en `webp` y las conecto a la
 Calcepedia (nombre, rareza y descripción) y a los retos.
 
@@ -81,14 +83,14 @@ These are LEGENDARY rarity socks: luxurious, with gold thread embroidery on the 
 | Celda | id | Nombre | Cómo se gana |
 |:-:|---|---|---|
 | 1 | `corona` | Corona real | Reto «Al podio» final (salir primero 25 veces) |
-| 2 | `medalla` | Medalla de oro | Reto «Al podio» II |
-| 3 | `fenix` | Fénix | Ganar una partida después de haber tenido La Peste |
+| 2 | `medalla` | Medalla de oro | Reto «Al podio» II (salir primero 5 veces) |
+| 3 | `fenix` | Fénix | Reto «Cliente frecuente» II (50 partidas) |
 | 4 | `reloj` | Reloj de arena | Reto «Racha» (7 días seguidos) |
-| 5 | `libro` | Libro de calcetines | Registrar todas las comunes de la Calcepedia |
-| 6 | `mosca-dorada` | Mosca dorada | Reto «Imán de pestes» final |
+| 5 | `libro` | Libro de calcetines | Reto «Coleccionista» II (20 calcetines registrados) |
+| 6 | `mosca-dorada` | Mosca dorada | Reto «Imán de pestes» IV (50 veces con La Peste) |
 | 7 | `diamante` | Diamante | Reto «Juntapares» final (500 pares) |
-| 8 | `arcoiris-cosmico` | Arcoíris cósmico | Conseguir 10 medias especiales |
-| 9 | `perdido` | El calcetín perdido | Completar toda la Calcepedia |
+| 8 | `arcoiris-cosmico` | Arcoíris cósmico | Reto «Medias especiales» II (5 especiales) |
+| 9 | `perdido` | El calcetín perdido | Reto «Coleccionista» III (los 40 del mazo) |
 
 ---
 

@@ -67,7 +67,33 @@ export const SOCKS: SockDef[] = [
   { id: 'cactus', name: 'Cactus', base: '#4f9d69', accent: '#f6e7a7', pattern: 'vstripes', motif: '🌵' },
 ];
 
-const BY_ID = new Map<string, SockDef>([...SOCKS.map((s) => [s.id, s] as const), [PESTE_ID, PESTE]]);
+/** Épicas: salen en el mazo, pero menos que las demás (ver EPIC_WEIGHT en game.ts). */
+export const EPIC_SOCKS: SockDef[] = [
+  { id: 'dragon', name: 'Dragoncito', base: '#8fd6b4', accent: '#ff9a8a', pattern: 'waves', motif: '🐉' },
+  { id: 'astronauta', name: 'Astronauta', base: '#eef0f7', accent: '#8d93d8', pattern: 'stars', motif: '👩‍🚀' },
+  { id: 'sirena', name: 'Sirena', base: '#c7b6f0', accent: '#8fe0d2', pattern: 'waves', motif: '🧜' },
+  { id: 'robot', name: 'Robot', base: '#b8c7d6', accent: '#f2cf6a', pattern: 'checks', motif: '🤖' },
+  { id: 'ninja', name: 'Ninja', base: '#2d3550', accent: '#d94b4b', pattern: 'plain', motif: '🥷' },
+  { id: 'volcan', name: 'Volcán', base: '#4a4544', accent: '#ff7a2e', pattern: 'zigzag', motif: '🌋' },
+  { id: 'galaxia', name: 'Galaxia', base: '#4b3a8f', accent: '#c59bff', pattern: 'stars', motif: '🪐' },
+  { id: 'pirata', name: 'Pirata', base: '#f6e3cf', accent: '#d9473f', pattern: 'stripes', motif: '🏴‍☠️' },
+  { id: 'mago', name: 'Mago', base: '#3f3a86', accent: '#f2cf6a', pattern: 'stars', motif: '🧙' },
+];
+
+/** Legendarias: se ganan con retos; desde ahí pueden salir en el mazo de quien las tiene. */
+export const LEGEND_SOCKS: SockDef[] = [
+  { id: 'corona', name: 'Corona real', base: '#a3262f', accent: '#f5c542', pattern: 'plain', motif: '👑' },
+  { id: 'medalla', name: 'Medalla de oro', base: '#2b3a6b', accent: '#f5c542', pattern: 'plain', motif: '🥇' },
+  { id: 'fenix', name: 'Fénix', base: '#f08a2c', accent: '#ffd36e', pattern: 'waves', motif: '🐦‍🔥' },
+  { id: 'reloj', name: 'Reloj de arena', base: '#eadcbc', accent: '#c99a3c', pattern: 'dots', motif: '⏳' },
+  { id: 'libro', name: 'Libro de calcetines', base: '#f6eedc', accent: '#c99a3c', pattern: 'plain', motif: '📖' },
+  { id: 'mosca-dorada', name: 'Mosca dorada', base: '#8db45a', accent: '#f5c542', pattern: 'waves', motif: '🪰' },
+  { id: 'diamante', name: 'Diamante', base: '#cfe9f7', accent: '#f5c542', pattern: 'checks', motif: '💎' },
+  { id: 'arcoiris-cosmico', name: 'Arcoíris cósmico', base: '#232445', accent: '#ff9ad5', pattern: 'stars', motif: '🌈' },
+  { id: 'perdido', name: 'El calcetín perdido', base: '#dbe6f5', accent: '#b9a3ff', pattern: 'plain', motif: '❓' },
+];
+
+const BY_ID = new Map<string, SockDef>([...[...SOCKS, ...EPIC_SOCKS, ...LEGEND_SOCKS].map((s) => [s.id, s] as const), [PESTE_ID, PESTE]]);
 
 export function getSock(id: string): SockDef {
   return BY_ID.get(id) ?? PESTE;

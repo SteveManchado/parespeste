@@ -1,7 +1,7 @@
 import type { Cosmetics, Layout, PublicView, Phase, Settings } from './game';
 
 export type ClientMsg =
-  | { t: 'hello'; name: string; avatar: string; cosmetics: Cosmetics; layout?: Layout; pub?: boolean; scene?: string; token?: string; watch?: boolean; fav?: string }
+  | { t: 'hello'; name: string; avatar: string; cosmetics: Cosmetics; layout?: Layout; pub?: boolean; scene?: string; token?: string; watch?: boolean; fav?: string; legends?: string[] }
   | { t: 'sit' }
   | { t: 'settings'; patch: Partial<Settings> }
   /** cosmetics: estilos al azar que elige quien lo añade (el cliente conoce el catálogo) */

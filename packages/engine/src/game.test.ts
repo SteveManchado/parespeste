@@ -767,3 +767,32 @@ describe('calcetín favorito', () => {
     expect(new Set(kinds).size).toBe(10);
   });
 });
+
+describe('épicas y legendarias en el mazo', () => {
+  it('las épicas salen, pero menos que las normales', () => {
+    let epic = 0;
+    let normal = 0;
+    for (let seed = 1; seed <= 400; seed++) {
+      const kinds = new Set(deckKinds(10, true, rng(seed)));
+      if (kinds.has('dragon')) epic++;
+      if (kinds.has('fresita')) normal++;
+    }
+    expect(epic).toBeGreaterThan(10);
+    expect(epic).toBeLessThan(normal);
+  });
+
+  it('una legendaria solo sale si alguien de la mesa la ganó', () => {
+    let without = 0;
+    let withIt = 0;
+    for (let seed = 1; seed <= 300; seed++) {
+      if (deckKinds(10, true, rng(seed)).includes('corona')) without++;
+      if (deckKinds(10, true, rng(seed), [], ['corona']).includes('corona')) withIt++;
+    }
+    expect(without).toBe(0);
+    expect(withIt).toBeGreaterThan(5);
+  });
+
+  it('una legendaria ajena no se cuela como favorito', () => {
+    for (let seed = 1; seed <= 50; seed++) expect(deckKinds(10, true, rng(seed), ['perdido'])).not.toContain('perdido');
+  });
+});

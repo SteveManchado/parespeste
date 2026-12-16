@@ -77,6 +77,7 @@ export function useRoom(code: string) {
         watch: new URLSearchParams(window.location.search).get('ver') === '1',
         // tu calcetín favorito (estrella en la Calcepedia): el mazo lo incluye si se puede
         fav: p.fav,
+        legends: p.legends,
         token,
       } satisfies ClientMsg),
     );

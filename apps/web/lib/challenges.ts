@@ -13,6 +13,8 @@ export interface Prize {
   item?: string;
   /** versión especial de un calcetín (id del calcetín) */
   special?: string;
+  /** media legendaria (id del calcetín): entra a tu Calcepedia y puede salir en tus partidas */
+  sock?: string;
 }
 
 export interface Challenge {
@@ -52,8 +54,8 @@ const FAMILIES: Family[] = [
     progress: (p) => p.stats.firsts,
     tiers: [
       [1, { pelusas: 100 }],
-      [5, { pelusas: 250, special: 'cohete' }],
-      [25, { pelusas: 800, item: 'titulo:campeon' }],
+      [5, { pelusas: 250, special: 'cohete', sock: 'medalla' }],
+      [25, { pelusas: 800, item: 'titulo:campeon', sock: 'corona' }],
       [100, { pelusas: 2000, item: 'efecto:dorado', special: 'unicornio' }],
     ],
   },
@@ -65,7 +67,7 @@ const FAMILIES: Family[] = [
     progress: (p) => p.stats.games,
     tiers: [
       [10, { pelusas: 150 }],
-      [50, { pelusas: 400, special: 'gamer' }],
+      [50, { pelusas: 400, special: 'gamer', sock: 'fenix' }],
       [100, { pelusas: 600, item: 'titulo:incansable' }],
       [250, { pelusas: 1000, item: 'efecto:confeti' }],
     ],
@@ -79,7 +81,7 @@ const FAMILIES: Family[] = [
     tiers: [
       [50, { pelusas: 150 }],
       [200, { pelusas: 400, special: 'pulpo' }],
-      [500, { pelusas: 800, item: 'titulo:cazador' }],
+      [500, { pelusas: 800, item: 'titulo:cazador', sock: 'diamante' }],
     ],
   },
   {
@@ -92,7 +94,7 @@ const FAMILIES: Family[] = [
       [3, { pelusas: 100 }],
       [10, { pelusas: 300, item: 'titulo:iman' }],
       [25, { pelusas: 600, item: 'fondo:peste' }],
-      [50, { pelusas: 1000, item: 'efecto:peste' }],
+      [50, { pelusas: 1000, item: 'efecto:peste', sock: 'mosca-dorada' }],
     ],
   },
   {
@@ -103,7 +105,7 @@ const FAMILIES: Family[] = [
     progress: (p) => Math.max(p.streak?.best ?? 0, currentStreak(p)),
     tiers: [
       [3, { pelusas: 200 }],
-      [7, { pelusas: 500, item: 'titulo:constante', special: 'arcoiris' }],
+      [7, { pelusas: 500, item: 'titulo:constante', special: 'arcoiris', sock: 'reloj' }],
       [30, { pelusas: 1500, item: 'fondo:aurora' }],
     ],
   },
@@ -115,8 +117,8 @@ const FAMILIES: Family[] = [
     progress: (p) => COLLECTIBLE.filter((k) => (p.socks?.[k] ?? 0) > 0).length,
     tiers: [
       [10, { pelusas: 200 }],
-      [20, { pelusas: 400 }],
-      [COLLECTIBLE.length, { pelusas: 1000, item: 'titulo:enciclopedia', special: 'fantasma' }],
+      [20, { pelusas: 400, sock: 'libro' }],
+      [COLLECTIBLE.length, { pelusas: 1000, item: 'titulo:enciclopedia', special: 'fantasma', sock: 'perdido' }],
     ],
   },
   {
@@ -128,7 +130,7 @@ const FAMILIES: Family[] = [
     progress: (p) => (p.specials ?? []).length,
     tiers: [
       [1, { pelusas: 300 }],
-      [5, { pelusas: 800 }],
+      [5, { pelusas: 800, sock: 'arcoiris-cosmico' }],
       [15, { pelusas: 2000 }],
     ],
   },
@@ -169,6 +171,7 @@ export function claimChallenge(id: string): boolean {
     pelusas: p.pelusas + c.prize.pelusas,
     owned: c.prize.item && getItem(c.prize.item) && !p.owned.includes(c.prize.item) ? [...p.owned, c.prize.item] : p.owned,
     specials: c.prize.special && !(p.specials ?? []).includes(c.prize.special) ? [...(p.specials ?? []), c.prize.special] : p.specials,
+    legends: c.prize.sock && !(p.legends ?? []).includes(c.prize.sock) ? [...(p.legends ?? []), c.prize.sock] : p.legends,
     claimed: [...(p.claimed ?? []), c.id],
   }));
   return true;

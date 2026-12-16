@@ -61,12 +61,24 @@ SHEETS = [
   ('art-src/pijamada-1', 'apps/web/public/art', False, 340,
    'avatars/sheep avatars/teddy avatars/pillow avatars/pjcat avatars/slipper avatars/cocoa avatars/lamp avatars/sleepy '
    'backs/pijama backs/plumas backs/edredon frames/almohadas frames/luces frames/ovejas peste/pijama peste/dormida'),
+  # ---- medias nuevas (prompts en art-src/PROMPTS-medias.md); todas con la punta a la izquierda ----
+  # versión especial de las 31 (la celda de La Peste va vacía)
+  ('art-src/socks-especial-1', 'apps/web/public/art/socks-especial', False, 340,
+   '- fresita aguacate gatito pizza estrellado arcoiris abuelo futbolero navideno calabaza dino corazones cohete pinguino lunes'),
+  ('art-src/socks-especial-2', 'apps/web/public/art/socks-especial', True, 340,
+   'rana pina fantasma pulpo hongo taco gamer unicornio abeja sandia panda rock donut nube tortuga cactus'),
+  # épicas y legendarias: hojas de 3×3
+  ('art-src/socks-epic', 'apps/web/public/art/socks', True, 340,
+   'dragon astronauta sirena robot ninja volcan galaxia pirata mago', 3),
+  ('art-src/socks-legend', 'apps/web/public/art/socks', True, 340,
+   'corona medalla fenix reloj libro mosca-dorada diamante arcoiris-cosmico perdido', 3),
 ]
 # los avatares van más pequeños que el resto (como en sus hojas propias)
 AVATAR_HEIGHT = 200
 
 # celdas sueltas que miran al revés y hay que voltear
-FLIP_CELLS = {'peste/zombi', 'peste/radiactiva'}
+# (peste/dormida además lleva la burbuja «zzz» devuelta a su lectura normal: ver el commit que la giró)
+FLIP_CELLS = {'peste/dormida'}
 
 def key(img):
     a = np.asarray(img.convert('RGB')).astype(np.float32)
@@ -103,7 +115,8 @@ def find(path):
 
 import sys
 ONLY = sys.argv[1:]  # opcional: cortar solo estas hojas, p. ej. «python art-src/slice.py reacciones-2»
-for path, outdir, flip, height, names in SHEETS:
+for path, outdir, flip, height, names, *grid in SHEETS:
+    n = grid[0] if grid else 4
     if ONLY and not any(o in path for o in ONLY):
         continue
     path = find(path)
@@ -111,11 +124,11 @@ for path, outdir, flip, height, names in SHEETS:
         continue
     sheet = Image.open(path)
     W, H = sheet.size
-    cw, ch = W / 4, H / 4
+    cw, ch = W / n, H / n
     for i, name in enumerate(names.split()):
         if name == '-':
             continue
-        c, rw = i % 4, i // 4
+        c, rw = i % n, i // n
         cell = sheet.crop((round(c * cw), round(rw * ch), round((c + 1) * cw), round((rw + 1) * ch)))
         im = key(cell)
         if flip or name in FLIP_CELLS:
@@ -168,3 +181,18 @@ _old = open('apps/web/lib/artManifest.ts', encoding='utf8').read() if os.path.ex
 lines += _re.findall(r'export const SCENES_(?:DAY|NIGHT) = .*', _old)
 open('apps/web/lib/artManifest.ts', 'w', encoding='utf8', newline='\n').write('\n'.join(lines) + '\n')
 print('manifest ok')
+
+# ---- legendarias: el halo de luz se mezcló con el verde del fondo; se vuelve dorado ----
+if not ONLY or any('legend' in o for o in ONLY):
+    for name in 'corona medalla fenix reloj libro mosca-dorada diamante arcoiris-cosmico perdido'.split():
+        p = f'apps/web/public/art/socks/{name}.webp'
+        if not os.path.exists(p):
+            continue
+        a = np.asarray(Image.open(p).convert('RGBA')).astype(np.float32)
+        r, g, b, al = a[..., 0], a[..., 1], a[..., 2], a[..., 3]
+        lime = (g >= r - 6) & (g > b + 25) & (al < 255)
+        gold = np.array([255, 226, 140], np.float32)
+        k = np.clip((g - b - 25) / 40, 0, 1)[..., None] * lime[..., None]
+        a[..., :3] = a[..., :3] * (1 - k) + gold * k
+        Image.fromarray(a.clip(0, 255).astype(np.uint8), 'RGBA').save(p, 'WEBP', quality=86, method=6)
+    print('halos dorados ok')
