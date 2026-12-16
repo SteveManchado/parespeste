@@ -10,7 +10,7 @@ import { authEnabled } from '@/lib/auth';
 import { COLLECTIBLE, LEGENDS, sockInfo, specialAt, specialTier } from '@/lib/calcepedia';
 import { LegendUnlock, SpecialUnlock } from '@/components/Unlock';
 import { CHALLENGES, ROMAN, challengeState, claimChallenge, prizeItems, type Challenge } from '@/lib/challenges';
-import { CATEGORY_ICON, CATEGORY_LABEL, RARITY_LABEL, RARITY_ORDER, getItem, itemsOf, rarityOf, titleText, type Item, type Rarity } from '@/lib/cosmetics';
+import { CATEGORY_ICON, CATEGORY_LABEL, RARITY_LABEL, RARITY_ORDER, getItem, itemsOf, rarityOf, titleText, type Item, type Rarity, hasArt } from '@/lib/cosmetics';
 import { CHECKIN_PELUSAS, avatarEmoji, checkIn, checkedToday, currentStreak, equip, owns, updateProfile, useProfile, type Profile } from '@/lib/profile';
 import { sfx } from '@/lib/sound';
 import { useT, type T } from '@/lib/i18n';
@@ -75,7 +75,7 @@ export function Logros() {
 // ---------------------------------------------------------------- Retos
 
 function PrizeChips({ c, t }: { c: Challenge; t: T }) {
-  const items = prizeItems(c.prize).map((id) => getItem(id)).filter((x): x is Item => !!x);
+  const items = prizeItems(c.prize).map((id) => getItem(id)).filter((x): x is Item => !!x && hasArt(x));
   return (
     <span className="prize-chips">
       {c.prize.pelusas > 0 && (
@@ -130,7 +130,7 @@ function ItemArt({ item, profile, t }: { item: Item; profile: Profile | null; t:
 function RetoDetail({ c, profile, t, onClose, onClaim }: { c: Challenge; profile: Profile | null; t: T; onClose: () => void; onClaim: () => void }) {
   const st = challengeState(profile, c);
   const have = profile ? Math.min(c.goal, c.progress(profile)) : 0;
-  const items = prizeItems(c.prize).map((id) => getItem(id)).filter((x): x is Item => !!x);
+  const items = prizeItems(c.prize).map((id) => getItem(id)).filter((x): x is Item => !!x && hasArt(x));
   useEffect(() => {
     const esc = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
     window.addEventListener('keydown', esc);

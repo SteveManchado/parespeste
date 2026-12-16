@@ -13646,3 +13646,62 @@ a.calce-card small {
   color: var(--ink-soft);
   line-height: 1.15;
 }
+
+/* ---------- Marcos que giran (solo los que se ven parejos todo alrededor) ---------- */
+.frame-img:is(.fr-galaxia, .fr-gemas, .fr-neon, .fr-rayo, .fr-hielo, .fr-estrellas, .fr-moscas, .fr-ovejas, .fr-luces),
+/* colección de lujo: se dibujan parejos todo alrededor para poder girar (ver art-src/PROMPTS-lujo.md) */
+.frame-img:is(.fr-aro-oro, .fr-diamantes, .fr-perlas, .fr-zafiros, .fr-rubies, .fr-esmeraldas, .fr-sol, .fr-mandala, .fr-planetas, .fr-copos, .fr-vortice, .fr-leyenda) {
+  animation: frame-spin var(--spin, 30s) linear infinite;
+}
+.frame-img.fr-galaxia {
+  --spin: 22s;
+}
+.frame-img.fr-gemas {
+  --spin: 28s;
+}
+/* el neón y el rayo van rápido, con energía */
+.frame-img.fr-neon {
+  --spin: 9s;
+}
+.frame-img.fr-rayo {
+  --spin: 7s;
+}
+.frame-img.fr-hielo {
+  --spin: 40s;
+}
+.frame-img.fr-estrellas {
+  --spin: 24s;
+}
+/* las moscas vuelan en círculos (al revés que el resto) */
+.frame-img.fr-moscas {
+  --spin: 12s;
+  animation-direction: reverse;
+}
+.frame-img.fr-ovejas {
+  --spin: 18s;
+}
+.frame-img.fr-luces {
+  --spin: 34s;
+}
+.frame-img.fr-sol {
+  --spin: 40s;
+}
+.frame-img.fr-planetas {
+  --spin: 26s;
+}
+.frame-img.fr-vortice {
+  --spin: 10s;
+}
+.frame-img.fr-diamantes {
+  --spin: 20s;
+}
+@keyframes frame-spin {
+  to {
+    rotate: 360deg;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .frame-img {
+    animation: none !important;
+  }
+}

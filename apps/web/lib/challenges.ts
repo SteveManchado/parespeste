@@ -62,8 +62,9 @@ const FAMILIES: Family[] = [
       [5, { pelusas: 250, special: 'cohete', sock: 'medalla' }],
       [25, { pelusas: 800, item: 'titulo:campeon', sock: 'corona' }],
       [100, { pelusas: 2000, item: 'efecto:dorado', special: 'unicornio' }],
-      [250, { pelusas: 4000, item: 'efecto:rayos', items: ['titulo:rey-podio'] }],
-      [500, { pelusas: 8000, item: 'fondo:podio' }],
+      [250, { pelusas: 4000, item: 'efecto:rayos', items: ['titulo:rey-podio', 'frame:laurel'] }],
+      [500, { pelusas: 8000, item: 'fondo:podio', items: ['back:corona-real'] }],
+      [1000, { pelusas: 15000, item: 'frame:corona-real' }],
     ],
   },
   {
@@ -78,6 +79,7 @@ const FAMILIES: Family[] = [
       [100, { pelusas: 600, item: 'titulo:incansable' }],
       [250, { pelusas: 1000, item: 'efecto:confeti' }],
       [500, { pelusas: 3000, item: 'fondo:tendedero', items: ['titulo:fiel'] }],
+      [1000, { pelusas: 8000, item: 'back:leyenda', items: ['frame:leyenda'] }],
     ],
   },
   {
@@ -91,6 +93,7 @@ const FAMILIES: Family[] = [
       [200, { pelusas: 400, special: 'pulpo' }],
       [500, { pelusas: 800, item: 'titulo:cazador', sock: 'diamante' }],
       [1000, { pelusas: 2500, item: 'efecto:calcetines', items: ['titulo:mil-pares'] }],
+      [2000, { pelusas: 6000, item: 'back:dragon-oro' }],
     ],
   },
   {
@@ -118,6 +121,7 @@ const FAMILIES: Family[] = [
       [7, { pelusas: 500, item: 'titulo:constante', special: 'arcoiris', sock: 'reloj' }],
       [30, { pelusas: 1500, item: 'fondo:aurora' }],
       [60, { pelusas: 4000, item: 'efecto:llama' }],
+      [100, { pelusas: 8000, item: 'back:fenix', items: ['frame:fenix'] }],
     ],
   },
   {
@@ -132,7 +136,7 @@ const FAMILIES: Family[] = [
       [15, { pelusas: 700, item: 'titulo:puntual' }],
       [30, { pelusas: 1200, item: 'fondo:amanecer' }],
       [60, { pelusas: 3000, item: 'efecto:hojas', special: 'nube' }],
-      [100, { pelusas: 6000, item: 'fondo:eterno', items: ['titulo:centenario'] }],
+      [100, { pelusas: 6000, item: 'fondo:eterno', items: ['titulo:centenario', 'back:constelacion'] }],
     ],
   },
   {
@@ -157,7 +161,7 @@ const FAMILIES: Family[] = [
     tiers: [
       [1, { pelusas: 300 }],
       [5, { pelusas: 800, sock: 'arcoiris-cosmico' }],
-      [15, { pelusas: 2000 }],
+      [15, { pelusas: 2000, item: 'frame:vortice' }],
       [30, { pelusas: 4000, item: 'efecto:prisma', items: ['titulo:brillante'] }],
     ],
   },

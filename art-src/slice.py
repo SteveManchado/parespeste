@@ -55,6 +55,11 @@ SHEETS = [
    'navidad halloween corazones pascua caramelo arcade vaporwave safari marinero jabon dinos tesoro luna aurora vitral diamante'),
   ('art-src/marcos-1', 'apps/web/public/art/frames', False, 340,
    'flores baston donut nubes estrellas fuego hielo rayo pixel calcetines moscas corazones gemas cactus galaxia dragon'),
+  # ---- colección de lujo (prompts en art-src/PROMPTS-lujo.md): fondo magenta ----
+  ('art-src/dorsos-lujo', 'apps/web/public/art/backs', False, 340,
+   'obsidiana marmol terciopelo zafiro esmeralda rubi perla prisma engranajes porcelana holografico dragon-oro corona-real constelacion fenix leyenda'),
+  ('art-src/marcos-lujo', 'apps/web/public/art/frames', False, 340,
+   'aro-oro diamantes perlas zafiros rubies esmeraldas sol mandala planetas copos vortice leyenda laurel corona-real fenix reloj'),
   ('art-src/pestes-1', 'apps/web/public/art/peste', False, 340,
    'pirata vampiro fantasma arcoiris hielo fuego pixel robot momia navidad calabaza galaxia chicle pantano disco cristal'),
   # ---- lanzamiento Pack Pijamada: hoja mixta (cada celda dice su carpeta) ----
@@ -83,11 +88,23 @@ FLIP_CELLS = {'peste/dormida'}
 def key(img):
     a = np.asarray(img.convert('RGB')).astype(np.float32)
     r, g, b = a[..., 0], a[..., 1], a[..., 2]
-    spill = g - np.maximum(r, b)              # cuánto «más verde» que el resto
-    alpha = np.clip(1 - (spill - 40) / 90, 0, 1)   # >130: fondo; <40: objeto
-    # quitar el halo verde de los bordes
-    g2 = np.where(spill > 0, np.minimum(g, np.maximum(r, b) + 10), g)
-    out = np.dstack([r, g2, b, alpha * 255]).clip(0, 255).astype(np.uint8)
+    # fondo magenta (#FF00FF) en vez de verde: se nota en las esquinas (las hojas de lujo lo usan)
+    k = max(4, min(a.shape[0], a.shape[1]) // 40)
+    corners = np.concatenate([a[:k, :k].reshape(-1, 3), a[:k, -k:].reshape(-1, 3), a[-k:, :k].reshape(-1, 3), a[-k:, -k:].reshape(-1, 3)])
+    cr, cg, cb = corners.mean(axis=0)
+    if cr > 170 and cb > 170 and cg < 100:
+        spill = np.minimum(r, b) - g          # cuánto «más magenta» que el resto
+        # más estricto que con el verde: los rosas y lilas del dibujo se quedan opacos
+        alpha = np.clip(1 - (spill - 100) / 90, 0, 1)
+        # quitar el halo magenta solo en el borde
+        cut = np.clip(spill - 100, 0, None)
+        out = np.dstack([r - cut, g, b - cut, alpha * 255]).clip(0, 255).astype(np.uint8)
+    else:
+        spill = g - np.maximum(r, b)              # cuánto «más verde» que el resto
+        alpha = np.clip(1 - (spill - 40) / 90, 0, 1)   # >130: fondo; <40: objeto
+        # quitar el halo verde de los bordes
+        g2 = np.where(spill > 0, np.minimum(g, np.maximum(r, b) + 10), g)
+        out = np.dstack([r, g2, b, alpha * 255]).clip(0, 255).astype(np.uint8)
     im = Image.fromarray(out, 'RGBA')
     # suavizar el borde del alfa un pelín
     al = im.getchannel('A').filter(ImageFilter.MinFilter(3)).filter(ImageFilter.GaussianBlur(0.7))
