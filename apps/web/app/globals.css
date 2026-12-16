@@ -6759,121 +6759,6 @@ body:has(.react-pop) .chat-pops {
   font-size: 0.78rem;
   opacity: 0.75;
 }
-.tuto {
-  margin-top: 14px;
-}
-.tuto-dots {
-  display: flex;
-  justify-content: center;
-  gap: 6px;
-  margin-bottom: 12px;
-}
-.tuto-dots span {
-  width: 10px;
-  height: 10px;
-  border-radius: 99px;
-  background: var(--surface-2);
-  border: 2px solid var(--line, rgba(59, 47, 74, 0.2));
-  transition: width 0.25s;
-}
-.tuto-dots span.past {
-  background: var(--mint, #8fe3c0);
-}
-.tuto-dots span.on {
-  width: 26px;
-  background: var(--coral, #ff8a7a);
-}
-.tuto-card {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-.tuto-text {
-  margin: 0;
-  font-size: 1.05rem;
-}
-.tuto-rival,
-.tuto-mine {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-}
-.tuto .tuto-hand {
-  min-height: 0;
-  padding: 16px 2px 4px;
-}
-.tuto .card {
-  cursor: default;
-}
-.tuto .card.selectable {
-  cursor: pointer;
-}
-.tuto-aim {
-  animation: tuto-bob 1.2s ease-in-out infinite;
-}
-.tuto-aim:nth-child(2) {
-  animation-delay: 0.2s;
-}
-.tuto-aim:nth-child(3) {
-  animation-delay: 0.4s;
-}
-@keyframes tuto-bob {
-  50% {
-    transform: translateY(-5px);
-  }
-}
-.tuto-table {
-  display: flex;
-  justify-content: center;
-  align-items: flex-end;
-  gap: 26px;
-}
-.tuto-drawer,
-.tuto-washer {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-  font-weight: 700;
-}
-.tuto-washer {
-  background: none;
-  border: 2px dashed transparent;
-  border-radius: 14px;
-  padding: 4px 8px;
-  color: inherit;
-  font: inherit;
-  cursor: default;
-}
-.tuto-washer.hot {
-  border-color: var(--coral, #ff8a7a);
-  cursor: pointer;
-  animation: tuto-bob 1s ease-in-out infinite;
-}
-.tuto-note {
-  margin: 0;
-  min-height: 1.4em;
-  text-align: center;
-  font-weight: 700;
-  opacity: 0;
-  transition: opacity 0.2s;
-}
-.tuto-note.show {
-  opacity: 1;
-}
-.tuto-nav .btn:disabled {
-  opacity: 0.45;
-}
-.reduced .tuto-aim,
-.reduced .tuto-washer.hot {
-  animation: none;
-}
-.tuto-card > .row {
-  flex-wrap: nowrap;
-  gap: 8px;
-}
-
 /* ================= Tiras que se deslizan de lado =================
    Nunca se deslizan también hacia abajo (un botón que late o una etiqueta no deben abrir
    un segundo scroll que las haga más altas), y el borde que tiene más contenido se
@@ -10290,205 +10175,7 @@ body:has(.table.stage) .toasts {
   }
 }
 
-/* ===== Tutorial con las piezas de la partida (tendedero, lavadora, cesto) ===== */
-.tuto-info,
-.tuto-play {
-  display: contents;
-}
-.tuto-table {
-  align-items: flex-end;
-  gap: 18px;
-}
-/* tendedero corto: 5 pinzas medidas sobre el dibujo, como en la partida en vertical */
-.tuto-line {
-  position: relative;
-  width: min(300px, 70%);
-  aspect-ratio: 2.14;
-  container-type: size;
-  background: var(--art-tendedero-corto) center top / 100% auto no-repeat;
-  margin-bottom: 1.1em;
-}
-.tuto-line .line-pairs {
-  position: absolute;
-  inset: 15cqw 14.1% 0;
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  justify-items: center;
-  align-items: start;
-}
-.tuto-line .hung {
-  display: inline-flex;
-  margin-top: calc(var(--sag, 0) * 1cqw);
-  transform-origin: top center;
-  animation: hang-swing 2.6s ease-in-out infinite alternate;
-}
-.tuto-line .hung:nth-child(2),
-.tuto-line .hung:nth-child(4) { --sag: 1.67; }
-.tuto-line .hung:nth-child(3) { --sag: 2.08; }
-.tuto-line .hung:nth-child(2n) {
-  animation-delay: -1.3s;
-}
-.tuto-line .hung .sock {
-  width: auto;
-  height: 30cqh;
-  max-width: 9cqw;
-  margin-top: -4px;
-}
-.tuto-line .lbl {
-  position: absolute;
-  left: 50%;
-  top: 100%;
-  transform: translateX(-50%);
-  white-space: nowrap;
-  font-weight: 800;
-  opacity: 0.75;
-}
-.tuto-washer .art-washer {
-  display: block;
-  width: 92px;
-}
-.reduced .tuto-line .hung {
-  animation: none;
-}
-/* cesto de mimbre alrededor de los calcetines (el tuyo y el del vecino) */
-.tuto .tuto-hand.tuto-basket {
-  --k: 0.22;
-  border: 14px solid transparent;
-  border-image: var(--art-cesto) 100 / calc(100px * var(--k)) / 0 round;
-  background: var(--art-forro) 0 0 / 128px repeat;
-  background-clip: padding-box;
-  border-radius: calc(70px * var(--k));
-  padding: 14px 10px 8px;
-  max-width: 100%;
-}
 
-/* celular acostado: explicación a la izquierda, mesa a la derecha; todo cabe sin desplazarse */
-@media (orientation: landscape) and (max-height: 520px) {
-  .tuto {
-    margin-top: 4px;
-    --card-w: clamp(38px, 11.5vh, 48px);
-  }
-  .tuto-dots {
-    margin-bottom: 6px;
-  }
-  .tuto-card {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
-    grid-template-rows: 1fr auto auto;
-    grid-template-areas: 'info play' 'note play' 'nav play';
-    gap: 8px 18px;
-    padding: 12px 16px;
-  }
-  .tuto-info {
-    grid-area: info;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    min-width: 0;
-  }
-  .tuto-info h2 {
-    font-size: 1.1rem;
-  }
-  .tuto-text {
-    font-size: 0.9rem;
-  }
-  .tuto-play {
-    grid-area: play;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    min-width: 0;
-  }
-  .tuto-note {
-    grid-area: note;
-    text-align: left;
-    font-size: 0.85rem;
-  }
-  .tuto-card > .tuto-nav,
-  .tuto-card > .actions {
-    grid-area: nav;
-  }
-  /* último paso: los botones van a la derecha, donde no hay mesa */
-  .tuto-play:empty {
-    display: none;
-  }
-  .tuto-card > .actions {
-    grid-area: play;
-    grid-row: 1 / -1;
-    flex-direction: column;
-    align-items: stretch;
-    justify-content: center;
-    margin: 0 auto;
-    gap: 8px;
-  }
-  .tuto-card > .actions .btn {
-    padding: 8px 12px;
-    font-size: 0.85rem;
-  }
-  .tuto-nav .btn {
-    padding: 8px 14px;
-  }
-  .tuto .tuto-hand {
-    padding-top: 10px;
-  }
-  .tuto .tuto-hand.tuto-basket {
-    --k: 0.16;
-    border-width: 10px;
-    padding: 8px 6px 4px;
-  }
-  .tuto-rival .tag,
-  .tuto-mine .tag {
-    font-size: 0.72rem;
-  }
-  .tuto-line {
-    width: 170px;
-    margin-bottom: 0.9em;
-  }
-  .tuto-line .lbl {
-    font-size: 0.72rem;
-  }
-  .tuto-washer .art-washer {
-    width: 64px;
-  }
-  .tuto-washer small {
-    font-size: 0.72rem;
-  }
-  .tuto > .muted.small {
-    display: none;
-  }
-  /* robando: el cesto del vecino al lado del tendedero, el tuyo debajo */
-  .tuto-play:has(> .tuto-rival) {
-    display: grid;
-    grid-template-columns: auto auto;
-    grid-template-areas: 'rival table' 'mine mine';
-    justify-content: center;
-    align-items: center;
-    gap: 4px 12px;
-  }
-  .tuto-play > .tuto-rival {
-    grid-area: rival;
-  }
-  .tuto-play > .tuto-table {
-    grid-area: table;
-  }
-  .tuto-play > .tuto-mine {
-    grid-area: mine;
-  }
-  .tuto-play > .center {
-    grid-column: 1 / -1;
-  }
-  .tuto-play:has(> .tuto-rival) .tuto-table {
-    gap: 8px;
-  }
-  .tuto-play:has(> .tuto-rival) .tuto-line {
-    width: 140px;
-  }
-  .tuto-play:has(> .tuto-rival) .tuto-washer .art-washer {
-    width: 52px;
-  }
-}
 
 /* celular vertical con 7–8 jugadores: 4 fichas por fila. El nombre va en su propia línea a todo
    lo ancho (avatar y contadores arriba): se leen ~10 letras en lugar de 4 */
@@ -13820,19 +13507,31 @@ a.calce-card small {
   }
 }
 /* lo que explica cada paso brilla */
-.tuto[data-focus~='seats'] .seats,
-.tuto[data-focus~='status'] .center-zone .status-big,
-.tuto[data-focus~='washer'] .washer,
-.tuto[data-focus~='drawer'] .clothesline,
-.tuto[data-focus~='steal'] .steal-layer .backs-slot,
-.tuto[data-focus~='hand'] .my-area .hand,
-.tuto[data-focus~='tools'] .hand-tools,
-.tuto[data-focus~='act'] .main-act .btn,
-.tuto[data-focus~='peste'] .my-area .hand [data-kind='peste'] {
+.tuto-game[data-focus~='seats'] .seats,
+.tuto-game[data-focus~='status'] .center-zone .status-big,
+.tuto-game[data-focus~='washer'] .washer,
+.tuto-game[data-focus~='drawer'] .clothesline,
+.tuto-game[data-focus~='steal'] .steal-layer .backs-slot,
+.tuto-game[data-focus~='hand'] .my-area .hand,
+.tuto-game[data-focus~='hide'] .hand-tools .tool:nth-child(1),
+.tuto-game[data-focus~='peek'] .hand-tools .tool:nth-child(2),
+.tuto-game[data-focus~='auto'] .hand-tools .tool:nth-child(3),
+.tuto-game[data-focus~='shuffle'] .hand-tools .tool:nth-child(4),
+.tuto-game[data-focus~='offer'] .hand-tools .tool:nth-child(5),
+.tuto-game[data-focus~='act'] .main-act .btn,
+.tuto-game[data-focus~='peste'] .my-area .hand [data-kind='peste'] {
   outline: 3px solid #ffc83d;
   outline-offset: 4px;
   border-radius: 14px;
   animation: tuto-glow 1.4s ease-in-out infinite;
+}
+/* con «Cómo me ven» abierto, el cuadro de ayuda no tapa la ventana */
+body:has(.hand-preview) .tuto-coach {
+  display: none;
+}
+/* mientras te guía, la pista de abajo sobra: una sola indicación a la vez */
+.tuto-game.guided .my-area .hint {
+  visibility: hidden;
 }
 @keyframes tuto-glow {
   50% {

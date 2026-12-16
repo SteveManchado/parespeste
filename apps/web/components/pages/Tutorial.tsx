@@ -1,8 +1,9 @@
 'use client';
 
 // Tutorial: una partida de verdad contra dos bots, con el reparto siempre igual y explicada paso a paso.
-// Los bots no juegan solos: esperan a que pulses el botón del cuadro de ayuda. Al final, las últimas
-// rondas las juegas tú libremente (se puede ganar o perder). No hay tiempo de turno.
+// Cada paso es corto y pide una sola cosa. Los bots no juegan solos: esperan a que pulses el botón
+// del cuadro de ayuda y se toman su tiempo (dudan antes de robar). Al final, las últimas rondas las
+// juegas tú libremente (se puede ganar o perder). No hay tiempo de turno.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
@@ -14,7 +15,7 @@ import { Avatar } from '@/components/bits';
 import { Rich, trServer, useT } from '@/lib/i18n';
 import { Icon, ico } from '@/lib/icons';
 import { avatarEmoji, equippedKey, getProfile } from '@/lib/profile';
-import { setSettings, useSettings } from '@/lib/settings';
+import { getSettings, setSettings, useSettings } from '@/lib/settings';
 import { resolveScene, sceneProps } from '@/lib/scenes';
 import { sfx } from '@/lib/sound';
 import { hush, say } from '@/lib/voice';
@@ -26,6 +27,14 @@ interface Ctx {
   g: Game;
   refresh: () => void;
   wait: (ms: number) => Promise<void>;
+}
+
+/** Lo que hiciste en el paso actual (para los pasos que piden tocar un botón). */
+interface Did {
+  /** jugadas y gestos de este paso: 'shuffle', 'layout', 'peek-open', 'peek-close'… */
+  did: Set<string>;
+  /** «Esconder» encendido */
+  cover: boolean;
 }
 
 type Where = 'top' | 'mid' | 'bottom';
@@ -44,7 +53,7 @@ interface Step {
   /** Lo que pasa al llegar al paso. */
   enter?: (c: Ctx) => Promise<void>;
   /** El paso se completa solo en cuanto pasa esto. */
-  done?: (g: Game) => boolean;
+  done?: (g: Game, d: Did) => boolean;
   /** Qué jugadas se pueden hacer en este paso (mover o barajar tu cesto se puede siempre). */
   allow?: ClientMsg['t'][];
 }
@@ -54,28 +63,44 @@ const FREE_MOVES: ClientMsg['t'][] = ['reorder', 'shuffle', 'layout', 'arrange']
 
 const mine = (g: Game) => g.player(ME)!;
 
-/** El bot apunta (para que se vea a cuál) y luego roba. */
-async function botSteal(c: Ctx, id: string, pick?: (hand: Card[], offer: string | null) => number) {
+/** Calcetines distintos al elegido, al azar: a los que el bot apunta mientras se decide. */
+function decoys(n: number, pick: number, many: number): number[] {
+  const rest = Array.from({ length: n }, (_, i) => i).filter((i) => i !== pick);
+  for (let i = rest.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [rest[i], rest[j]] = [rest[j], rest[i]];
+  }
+  return rest.slice(0, many);
+}
+
+/** El bot duda: apunta a uno, cambia de idea, apunta a otro… y roba. */
+async function botSteal(c: Ctx, id: string, pick?: (hand: Card[], offer: string | null) => number, doubts = 2) {
   const { g } = c;
   const v = g.player(g.s.victimId);
   if (!v || g.s.phase !== 'turn' || g.s.robberId !== id || g.s.step !== 'steal') return;
   let i = pick ? pick(v.hand, v.offer) : -1;
   if (i < 0 || i >= v.hand.length) i = Math.floor(Math.random() * v.hand.length);
+  await c.wait(700);
+  for (const d of decoys(v.hand.length, i, doubts)) {
+    g.aimAt(id, d);
+    c.refresh();
+    await c.wait(1000);
+  }
   g.aimAt(id, i);
   c.refresh();
   await c.wait(1300);
   g.steal(id, i);
   c.refresh();
-  await c.wait(1100);
+  await c.wait(1300);
 }
 
-/** Termina el turno del bot: guarda pares, saca de la lavadora si toca y pasa. */
+/** Termina el turno del bot, sin prisa: guarda pares, saca de la lavadora si toca y pasa. */
 async function botFinish(c: Ctx, id: string) {
   const { g } = c;
   for (let k = 0; k < 20 && g.s.phase === 'turn' && g.s.robberId === id && g.s.step === 'act'; k++) {
     if (!g.autoStep(id)) break;
     c.refresh();
-    await c.wait(1100);
+    await c.wait(1400);
   }
 }
 
@@ -87,7 +112,7 @@ async function botsPrep(c: Ctx) {
       if (!p || p.ready || c.g.s.phase !== 'prep') break;
       c.g.autoStep(id);
       c.refresh();
-      await c.wait(600);
+      await c.wait(700);
     }
   }
 }
@@ -95,80 +120,94 @@ async function botsPrep(c: Ctx) {
 const STEPS: Step[] = [
   {
     title: '🎓 Tu primera partida',
-    text: 'Juegas contra dos bots: **Lana** y **Hilo**. Aquí no hay prisa: nadie mueve hasta que pulses el botón de este cuadro. Puedes salir cuando quieras con la puerta de arriba',
+    text: 'Tú contra **Lana** y **Hilo**. Sin prisa: nada pasa hasta que pulses el botón',
     at: 'mid',
     next: 'Empezar',
   },
   {
-    title: '🎯 El objetivo',
-    text: 'Todos los calcetines vienen en **pares**, menos **La Peste** 🪰: en cada ronda hay **2 Pestes** y ninguna se puede guardar, ni siquiera juntas. Gana quien se queda sin calcetines. Quien termina con La Peste, **pierde**',
+    title: '🎯 Objetivo',
+    text: 'Quédate sin calcetines. Hay **2 Pestes** 🪰 que nunca se guardan: quien termine con una, pierde',
     at: 'mid',
     next: 'Siguiente',
   },
   {
-    title: '👥 Los demás jugadores',
-    text: 'Aquí arriba están Lana y Hilo. No ves sus calcetines, pero sí **cuántos tienen** y cuántos pares guardaron',
+    title: '👥 Rivales',
+    text: 'Ves **cuántos** calcetines tiene cada uno, pero no cuáles',
     focus: 'seats',
     at: 'bottom',
     next: 'Siguiente',
   },
   {
-    title: '🫧 La lavadora y el cajón',
-    text: 'En el centro está la **lavadora**, con los calcetines que sobraron al repartir, y el **cajón de pares**, donde cuelgan los últimos pares que se guardaron',
+    title: '🫧 Lavadora y cajón',
+    text: 'La **lavadora** tiene calcetines de sobra. En el **cajón** cuelgan los pares guardados',
     focus: 'washer drawer',
     at: 'bottom',
     next: 'Siguiente',
   },
   {
-    title: '🧺 Tu cesto',
-    text: 'Abajo está tu **cesto**: solo tú ves tus calcetines. Al empezar, todos buscan sus pares a la vez, sin turnos',
-    focus: 'hand',
-    at: 'top',
-    next: 'Siguiente',
-  },
-  {
-    title: '🧦 Guarda un par',
-    text: 'Toca un calcetín y después **su pareja** (el mismo dibujo). Así se guarda en el cajón',
+    title: '🧦 Junta un par',
+    text: 'Toca dos calcetines **iguales**',
     focus: 'hand',
     at: 'top',
     allow: ['pair'],
     done: (g) => mine(g).pairs >= 1,
   },
   {
-    title: '🧦 Otro más',
-    text: '¡Bien! Hay otro par escondido en tu cesto: búscalo y guárdalo',
+    title: '🧦 ¡Bien! Otro más',
+    text: 'Queda otro par en tu cesto',
     focus: 'hand',
     at: 'top',
     allow: ['pair'],
     done: (g) => mine(g).pairs >= 2,
   },
   {
-    title: '🪰 Esta es La Peste',
-    text: 'Te tocó una de las **2 Pestes**. No se puede guardar, ni siquiera con la otra Peste: tu plan es que **alguien te la robe**. Nadie sabe que la tienes 🤫',
+    title: '🪰 La Peste',
+    text: 'No se puede guardar. Tu plan: que **te la roben**',
     focus: 'peste',
     at: 'top',
     next: 'Siguiente',
   },
   {
+    title: '🙈 Esconder',
+    text: 'Tapa tus calcetines por si alguien mira tu pantalla. Pulsa **Esconder**',
+    focus: 'hide',
+    at: 'top',
+    done: (_g, d) => d.cover,
+  },
+  {
+    title: '🙈 Esconder',
+    text: 'Púlsalo otra vez para volver a verlos',
+    focus: 'hide',
+    at: 'top',
+    done: (_g, d) => !d.cover,
+  },
+  {
+    title: '🧺 Auto',
+    text: 'Guarda tus pares solo. Hoy lo dejamos apagado para que practiques',
+    focus: 'auto',
+    at: 'top',
+    next: 'Siguiente',
+  },
+  {
     title: '✓ ¡Listo!',
-    text: 'Mientras tanto, Lana y Hilo guardan sus pares: cuando terminan aparece **✓ Listo** sobre ellos. Como a ti ya no te quedan pares, pulsa **¡Listo!**',
-    focus: 'act seats',
-    at: 'mid',
+    text: 'Ya no tienes pares: pulsa **¡Listo!**',
+    focus: 'act',
+    at: 'top',
     allow: ['ready'],
     enter: botsPrep,
     done: (g) => g.s.phase === 'turn',
   },
   {
-    title: '🔄 Empiezan los turnos',
-    text: 'Empieza quien tiene **menos calcetines**: Hilo. Le roba al vecino que tenga más: Lana. Después, **quien robó pasa a ser robado** por su otro vecino, y así en cadena. Si hay empate, se tiran dados',
+    title: '🔄 Turnos',
+    text: 'Empieza quien tiene **menos** calcetines: Hilo. Cada uno roba a un vecino y luego **le roban a él**',
     focus: 'seats status',
     at: 'bottom',
     next: 'Siguiente',
   },
   {
-    title: '👀 Mira a los demás',
-    text: 'Le toca a Hilo. Sobre los jugadores ves **🫳 Roba** y **😬 Le roban**. En el centro aparece el cesto de Lana boca abajo: fíjate a cuál apunta Hilo',
-    focus: 'seats steal',
+    title: '👀 Turno de Hilo',
+    text: 'Le roba a Lana. Mira a cuál apunta',
+    focus: 'steal',
     at: 'bottom',
     next: 'Ver qué hace Hilo ▶',
     act: async (c) => {
@@ -176,97 +215,97 @@ const STEPS: Step[] = [
       // hizo par: lo guarda
       c.g.autoStep(HILO);
       c.refresh();
-      await c.wait(700);
+      await c.wait(900);
     },
   },
   {
     title: '✨ Hilo hizo par',
-    text: 'El calcetín que robó **tenía pareja** en su cesto, así que la guardó: mira el cajón. Como hizo par, no necesita la lavadora y termina su turno',
+    text: 'Lo que robó tenía pareja: la guarda y no usa la lavadora',
     focus: 'drawer',
     at: 'bottom',
     next: 'Que termine su turno ▶',
     act: (c) => botFinish(c, HILO),
   },
   {
-    title: '🫳 ¡Te toca!',
-    text: 'Ahora robas tú a **Hilo**: elige uno de sus calcetines boca abajo. En el computador haz clic; en el celular toca una vez para apuntar y otra para robar',
+    title: '🫳 Tu turno',
+    text: 'Roba un calcetín a **Hilo**. En el celular: toca para apuntar y otra vez para robar',
     focus: 'steal',
     at: 'bottom',
     allow: ['aim', 'steal'],
     done: (g) => g.s.robberId === ME && g.s.step === 'act',
   },
   {
-    title: '🫧 No hizo par',
-    text: 'El calcetín que robaste (marcado **¡Nuevo!**) no tiene pareja en tu cesto. Cuando pasa eso, sacas uno de la **lavadora**: pulsa **Sacar de la lavadora** o toca la lavadora',
+    title: '🫧 Sin pareja',
+    text: 'No te sirvió: saca uno de la **lavadora**',
     focus: 'washer act',
     at: 'top',
     allow: ['draw'],
     done: (g) => g.s.drew,
   },
   {
-    title: '🎉 ¡Suerte!',
-    text: 'Lo que salió de la lavadora **sí tiene pareja** en tu cesto: guárdalo tocando los dos',
+    title: '🎉 ¡Pareja!',
+    text: 'Guárdala tocando los dos',
     focus: 'hand',
     at: 'top',
     allow: ['pair'],
     done: (g) => !findPair(mine(g).hand),
   },
   {
-    title: '✓ Termina tu turno',
-    text: 'Ya no tienes pares: pulsa **Terminar turno**. En una partida normal cada turno tiene tiempo; si se acaba, se juega solo por ti',
+    title: '🔀 Barajar',
+    text: '💡 Antes de terminar, revuelve tu cesto para despistar. Pulsa **Barajar**',
+    focus: 'shuffle',
+    at: 'top',
+    done: (_g, d) => d.did.has('shuffle'),
+  },
+  {
+    title: '👁️ Cómo me ven',
+    text: 'Así ve tu cesto quien te roba. Ábrelo, cambia la forma si quieres y ciérralo',
+    focus: 'peek',
+    at: 'top',
+    done: (_g, d) => d.did.has('peek-close'),
+  },
+  {
+    title: '🎣 Ofrecer',
+    text: 'Pulsa **Ofrecer** y toca **La Peste**: quien te robe la verá marcada',
+    focus: 'offer peste',
+    at: 'top',
+    allow: ['offer'],
+    done: (g) => mine(g).hand.find((c) => c.id === mine(g).offer)?.kind === PESTE_ID,
+  },
+  {
+    title: '✓ Terminar turno',
+    text: '💡 Tu rutina: roba, guarda pares, baraja y ofrece. Ahora pulsa **Terminar turno**',
     focus: 'act',
     at: 'top',
     allow: ['end'],
     done: (g) => g.s.robberId !== ME,
   },
   {
-    title: '😬 Ahora te roban a ti',
-    text: 'Tú le robaste a Hilo; ahora tu otro vecino, **Lana, te roba a ti**. Lana solo ve los dorsos de tus calcetines, igual que tú viste los de Hilo. Mientras elige, puedes despistarla',
-    focus: 'seats steal',
-    at: 'bottom',
-    next: 'Siguiente',
-  },
-  {
-    title: '🧰 Tus herramientas',
-    text: '**Esconder** tapa tus calcetines por si alguien mira tu pantalla. **Cómo me ven** muestra tu cesto como lo ve quien te roba y te deja cambiar su forma. **Auto** guarda tus pares solo. **Barajar** revuelve tu cesto. **Ofrecer** 🎣 marca un calcetín para tentar a quien te roba',
-    focus: 'tools',
-    at: 'top',
-    next: 'Siguiente',
-  },
-  {
-    title: '🎣 Ofrécele La Peste',
-    text: 'Toca **La Peste** en tu cesto: Lana la verá marcada como ofrecida. ¿Será una trampa o un regalo? Ella no lo sabe',
-    focus: 'peste',
-    at: 'top',
-    allow: ['offer'],
-    done: (g) => mine(g).hand.find((c) => c.id === mine(g).offer)?.kind === PESTE_ID,
-  },
-  {
-    title: '🤞 ¿Picará?',
-    text: 'Quien te roba puede llevarse el ofrecido o cualquier otro. Veamos qué hace Lana',
+    title: '😬 Lana te roba',
+    text: 'Solo ve los dorsos. ¿Se llevará La Peste?',
     focus: 'steal',
     at: 'top',
     next: 'Ver qué hace Lana ▶',
-    act: (c) => botSteal(c, LANA, (hand, offer) => hand.findIndex((x) => x.id === offer)),
+    act: (c) => botSteal(c, LANA, (hand, offer) => hand.findIndex((x) => x.id === offer), 3),
   },
   {
     title: '🥳 ¡Picó!',
-    text: 'Lana se llevó La Peste: ahora la tiene ella, aunque se la puede pasar a otro. Como La Peste no hace par, Lana tiene que **sacar de la lavadora**',
+    text: 'Lana tiene La Peste. No le hace par, así que saca de la lavadora',
     focus: 'washer',
     at: 'bottom',
     next: 'Que termine su turno ▶',
     act: (c) => botFinish(c, LANA),
   },
   {
-    title: '📖 Cómo leer la partida',
-    text: 'Mientras juegan los demás, fíjate en **quién roba a quién** y en cuántos calcetines le quedan a cada uno. Si alguien se lleva La Peste, sabes dónde está… hasta que se la roben. Ojo: la otra Peste sigue escondida en la lavadora',
+    title: '📖 Sigue la partida',
+    text: 'Mira **quién roba a quién**: así sabes quién tiene La Peste. La otra sigue en la lavadora',
     focus: 'seats',
     at: 'bottom',
     next: 'Siguiente',
   },
   {
-    title: '🏁 Ahora juegas tú',
-    text: 'Desde aquí la partida es de verdad: los bots roban al azar y puedes ganar o perder. Cuando le toque a un bot, pulsa **▶** para ver su jugada',
+    title: '🏁 Ahora tú',
+    text: 'Partida libre: puedes ganar o perder. En el turno de un bot, pulsa **▶**',
     at: 'mid',
     next: '¡A jugar!',
   },
@@ -286,6 +325,14 @@ export function Tutorial() {
   const [fresh, setFresh] = useState<Set<string>>(new Set());
   const [fx, setFx] = useState<{ id: number; from: string; emote: string }[]>([]);
   const [toasts, setToasts] = useState<{ id: number; text: string; kind?: 'good' | 'warn' }[]>([]);
+  /** lo que hiciste en este paso (y un contador para volver a comprobarlo) */
+  const did = useRef<Set<string>>(new Set());
+  const [didTick, setDidTick] = useState(0);
+  const mark = useCallback((what: string) => {
+    if (did.current.has(what)) return;
+    did.current.add(what);
+    setDidTick((n) => n + 1);
+  }, []);
   const alive = useRef(true);
   const lastSeq = useRef(0);
   const toastSeq = useRef(0);
@@ -320,21 +367,24 @@ export function Tutorial() {
       cosmetics: { back: equippedKey(p, 'back'), frame: equippedKey(p, 'frame'), peste: equippedKey(p, 'peste'), fondo: equippedKey(p, 'fondo'), efecto: equippedKey(p, 'efecto') },
     });
     lastSeq.current = 0;
+    did.current = new Set();
     setFresh(new Set());
     setStep(0);
     setBusy(false);
     setSmall(false);
+    setSettings({ cover: false, autoPairs: false });
     refresh();
   }, [refresh, t]);
 
   useEffect(() => {
     alive.current = true;
-    // el tutorial enseña a guardar pares a mano
-    setSettings({ autoPairs: false });
+    // tus calcetines siempre a la vista y los pares a mano; al salir, «Esconder» vuelve a como lo tenías
+    const hadCover = getSettings().cover;
     reset();
     return () => {
       alive.current = false;
       hush();
+      setSettings({ cover: hadCover });
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -397,6 +447,7 @@ export function Tutorial() {
   const cur = free ? null : STEPS[step];
 
   const go = useCallback((n: number) => {
+    did.current = new Set();
     setSmall(false);
     setStep(n);
   }, []);
@@ -410,15 +461,27 @@ export function Tutorial() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [step]);
 
+  // «Cómo me ven»: se nota cuando abres la ventana y cuando la cierras
+  const watchPeek = !!cur?.focus?.includes('peek');
+  useEffect(() => {
+    if (!watchPeek) return;
+    const id = setInterval(() => {
+      const open = !!document.querySelector('.hand-preview');
+      if (open) mark('peek-open');
+      else if (did.current.has('peek-open')) mark('peek-close');
+    }, 250);
+    return () => clearInterval(id);
+  }, [watchPeek, mark]);
+
   // el paso se completa solo al hacer lo que pide
   useEffect(() => {
     const g = gRef.current;
     if (!g || !cur?.done || busy) return;
-    if (cur.done(g)) {
-      const id = setTimeout(() => go(step + 1), 500);
+    if (cur.done(g, { did: did.current, cover: settings.cover })) {
+      const id = setTimeout(() => go(step + 1), 600);
       return () => clearTimeout(id);
     }
-  }, [view, cur, busy, step, go]);
+  }, [view, cur, busy, step, go, settings.cover, didTick]);
 
   // narrador: lee cada paso
   useEffect(() => {
@@ -483,10 +546,10 @@ export function Tutorial() {
       if (r && !r.ok && r.error) {
         sfx.nope();
         toast(trServer(t, r.error), 'warn');
-      }
+      } else mark(m.t);
       refresh();
     },
-    [busy, free, cur, refresh, t, toast],
+    [busy, free, cur, refresh, t, toast, mark],
   );
 
   const runAct = async (act?: (c: Ctx) => Promise<void>, then?: () => void) => {
@@ -504,7 +567,7 @@ export function Tutorial() {
 
   // en la parte libre: el turno de un bot se ve al pulsar ▶ (si ya saliste, siguen solos)
   const botTurn = useCallback(async (c: Ctx, id: string) => {
-    await botSteal(c, id, (hand, offer) => (offer && Math.random() < 0.5 ? hand.findIndex((x) => x.id === offer) : -1));
+    await botSteal(c, id, (hand, offer) => (offer && Math.random() < 0.5 ? hand.findIndex((x) => x.id === offer) : -1), 1);
     await botFinish(c, id);
   }, []);
   const g = gRef.current;
@@ -557,13 +620,7 @@ export function Tutorial() {
       <>
         <h3>{ico(lost ? t('🪰 Te quedaste con La Peste') : me.place === 1 ? t('🏆 ¡Ganaste!') : t('🎉 ¡Te salvaste!'))}</h3>
         <p>
-          <Rich
-            text={
-              lost
-                ? t('Esta vez perdiste, pero ya sabes jugar. En las partidas de verdad cada turno tiene tiempo y puedes jugar con amigos o contra bots')
-                : t('**{name}** se quedó con La Peste. Ya sabes jugar: en las partidas de verdad cada turno tiene tiempo y puedes jugar con amigos o contra bots', { name: loser?.name ?? '' })
-            }
-          />
+          <Rich text={lost ? t('Esta vez perdiste, pero ya sabes jugar') : t('**{name}** se quedó con La Peste. Ya sabes jugar', { name: loser?.name ?? '' })} />
         </p>
         <ol className="tuto-places">
           {[...view.players]
@@ -588,6 +645,8 @@ export function Tutorial() {
       </>
     );
   } else if (free) {
+    const myAct = view.robberId === ME && view.step === 'act';
+    const mustDraw = myAct && !!view.stolen && !view.stolen.matched && !view.drew && view.pileCount > 0;
     if (botPlays && robber && victim) {
       const onMe = victim.id === ME;
       // si te roban a ti, el cuadro no tapa tu cesto (puedes ofrecer o cambiar la forma)
@@ -595,7 +654,6 @@ export function Tutorial() {
       box = (
         <>
           <h3>{ico(onMe ? t('😬 {a} te roba a ti', { a: robber.name }) : t('👀 {a} le roba a {b}', { a: robber.name, b: victim.name }))}</h3>
-          {onMe && !busy && <p>{t('Antes de que robe puedes ofrecer un calcetín o cambiar la forma de tu cesto')}</p>}
           {me.out && <p>{t('Ya saliste: mira cómo termina')}</p>}
           {!me.out && (
             <div className="tuto-btns">
@@ -606,6 +664,10 @@ export function Tutorial() {
           )}
         </>
       );
+    } else if (myAct && !mustDraw && !findPair(view.hand)) {
+      // tu turno ya resuelto: el recordatorio de la rutina
+      at = 'top';
+      box = <h3>{ico(t('💡 Baraja y ofrece antes de terminar'))}</h3>;
     } else box = null;
   } else if (cur) {
     box = (
@@ -630,10 +692,10 @@ export function Tutorial() {
 
   // celular acostado: el cuadro va a un costado; a la derecha si lo que se explica son los jugadores (van a la izquierda)
   const focus = over || free ? '' : (cur?.focus ?? '');
-  const side = over ? '' : /seats/.test(focus) && !/act|tools/.test(focus) ? 'side-right' : 'side-left';
+  const side = over ? '' : /seats/.test(focus) && !/act|hide|peek|auto|shuffle|offer/.test(focus) ? 'side-right' : 'side-left';
 
   return (
-    <div className="table stage tuto" data-focus={focus} {...scene}>
+    <div className={`table stage tuto-game ${free || over ? '' : 'guided'}`} data-focus={focus} {...scene}>
       <div className="toasts" aria-live="polite">
         {toasts.map((x) => (
           <div key={x.id} className={`toast ${x.kind ?? ''}`}>
