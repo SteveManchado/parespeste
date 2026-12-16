@@ -631,6 +631,12 @@ function SockBook({ profile, t }: { profile: Profile | null; t: T }) {
                         max: specialAt(k),
                       })}
               </small>
+              {/* cuánto falta para su media especial */}
+              {!special(k) && !(isLegend(k) && !won(k)) && (
+                <span className="calce-bar" aria-hidden>
+                  <i style={{ width: `${Math.round((Math.min(n, specialAt(k)) / specialAt(k)) * 100)}%` }} />
+                </span>
+              )}
             </button>
           );
         })}

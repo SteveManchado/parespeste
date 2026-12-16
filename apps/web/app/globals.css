@@ -11834,6 +11834,23 @@ body:has(.table.stage) .toasts {
   margin: 0 0 8px;
   font-size: 1rem;
 }
+/* barrita de cada calcetín: cuánto falta para su media especial */
+.calce-bar {
+  display: block;
+  width: 78%;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--seg);
+  overflow: hidden;
+}
+.calce-bar > i {
+  display: block;
+  height: 100%;
+  min-width: 0;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--mint), var(--rc, var(--lav)));
+  transition: width 0.4s;
+}
 .calce-empty {
   text-align: center;
   padding: 24px 0;
