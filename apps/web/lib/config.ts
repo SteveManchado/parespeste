@@ -20,7 +20,12 @@ export const SUPABASE_ANON_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || 's
 // Google AdSense: el ID de editor es público (también está en v3d1.com/ads.txt).
 // Solo se carga en producción para no generar visitas inválidas al probar en local.
 export const ADSENSE_PUB = 'ca-pub-4325671609150427';
-export const ADSENSE_CLIENT = process.env.NEXT_PUBLIC_ADSENSE_CLIENT || (isProd ? ADSENSE_PUB : '');
+/**
+ * Interruptor general de anuncios. Apagados por ahora: el sitio está en el plan gratis de Vercel,
+ * que no permite uso comercial. Para volver a mostrarlos, ponlo en true (y pasa a Vercel Pro).
+ */
+export const ADS_ON = false;
+export const ADSENSE_CLIENT = ADS_ON ? process.env.NEXT_PUBLIC_ADSENSE_CLIENT || (isProd ? ADSENSE_PUB : '') : '';
 
 export function isLocalHost(host: string) {
   return /^(localhost|127\.0\.0\.1|\[::1\]|192\.168\.|10\.)/.test(host);

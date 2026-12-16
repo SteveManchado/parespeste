@@ -1943,4 +1943,5 @@ export const EN: Record<string, string> = {
   "Todos buscan a la vez: toca **dos calcetines iguales** para colgarlos en el tendedero": "Everyone looks at the same time: tap **two matching socks** to hang them on the clothesline",
   "Espera a que termine la nota de voz": "Wait for the voice note to finish",
   "Grabando nota de voz": "Recording a voice note",
+  "Por ahora el juego no muestra anuncios ni usa cookies de publicidad": "For now the game shows no ads and uses no advertising cookies",
 };

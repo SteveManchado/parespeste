@@ -3,12 +3,12 @@
 import { Rich, useLang, useT } from '@/lib/i18n';
 import Link from 'next/link';
 import { ConsentLink } from '@/components/bits';
-import { LEGAL_COUNTRY, LEGAL_OWNER, STUDIO } from '@/lib/config';
+import { ADS_ON, LEGAL_COUNTRY, LEGAL_OWNER, STUDIO } from '@/lib/config';
 
 import { Icon, ico } from '@/lib/icons';
 
 /** Fecha de la última revisión de los textos legales: cámbiala al editarlos. */
-const LEGAL_UPDATED = '2026-12-15';
+const LEGAL_UPDATED = '2026-12-16';
 
 /** «Última actualización: 15 de diciembre de 2026», con el formato de fecha de cada idioma. */
 function Updated() {
@@ -34,6 +34,9 @@ export function Privacy() {
         <li>{t('Puedes pedir que borremos tu cuenta y tus datos escribiéndonos desde la página de contacto')}</li>
       </ul>
       <h2>{t('Publicidad y cookies')}</h2>
+      {!ADS_ON && <p>{t('Por ahora el juego no muestra anuncios ni usa cookies de publicidad')}</p>}
+      {ADS_ON && (
+      <>
       <p>
         {t('Usamos Google AdSense para mostrar anuncios. Google y sus socios pueden usar cookies para mostrar anuncios basados en tus visitas a este y otros sitios')}{' '}
         <a href="https://adssettings.google.com" target="_blank" rel="noreferrer">
@@ -50,6 +53,8 @@ export function Privacy() {
       <p>
         <ConsentLink className="btn ghost small" />
       </p>
+      </>
+      )}
       <p>
         {t('Además, el juego guarda en tu navegador tus ajustes (idioma, tema, sonido) y tu progreso de invitado. Eso es necesario para que funcione y no se usa para publicidad')}
       </p>
