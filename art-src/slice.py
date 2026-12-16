@@ -96,8 +96,15 @@ def key(img):
         spill = np.minimum(r, b) - g          # cuánto «más magenta» que el resto
         # más estricto que con el verde: los rosas y lilas del dibujo se quedan opacos
         alpha = np.clip(1 - (spill - 100) / 90, 0, 1)
-        # quitar el halo magenta solo en el borde
-        cut = np.clip(spill - 100, 0, None)
+        # junto al fondo (y en los huecos chicos, p. ej. entre diamantes) se corta más fuerte:
+        # ahí un tono magenta es halo, no dibujo; los morados de dentro no se tocan
+        from scipy import ndimage
+        hue = np.abs(r - b) < 70                      # magenta, no violeta ni rojo
+        near = ndimage.binary_dilation(spill > 100, iterations=7)
+        edge = near & hue
+        alpha = np.where(edge, np.minimum(alpha, np.clip(1 - (spill - 45) / 55, 0, 1)), alpha)
+        thr = np.where(near, 25, 100)
+        cut = np.clip(spill - thr, 0, None)
         out = np.dstack([r - cut, g, b - cut, alpha * 255]).clip(0, 255).astype(np.uint8)
     else:
         spill = g - np.maximum(r, b)              # cuánto «más verde» que el resto
