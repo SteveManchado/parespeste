@@ -289,11 +289,11 @@ export function RoomClient({ code }: { code: string }) {
     const base = rewardFor(me.place, view.players.length, me.pairs, loser);
     const r = counts ? base : { ...base, xp: 0 };
     if (claimReward(`${view.code}-${view.round}`, r, me.place === 1, loser, me.pairs, counts)) {
-      setReward({ ...r, botsOnly: !counts });
       // los pares de la ronda quedan en tu Calcepedia (las rondas solo contra bots no cuentan)
-      const got = counts ? recordPairs(myKinds.current) : [];
+      const { found, specials } = counts ? recordPairs(myKinds.current) : { found: [], specials: [] };
       myKinds.current = [];
-      for (const k of got) toast(t('✨ ¡Desbloqueaste la media especial {sock}!', { sock: t(sockName(k)) }), 'good', 5000);
+      setReward({ ...r, botsOnly: !counts, found });
+      for (const k of specials) toast(t('✨ ¡Desbloqueaste la media especial {sock}!', { sock: t(sockName(k)) }), 'good', 5000);
     }
   }, [view?.phase, view?.round]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -1423,6 +1423,7 @@ function GameView({
               <BacksLayout
                 count={victim.count}
                 back={victim.cosmetics.back}
+                fx={victim.cosmetics.efecto}
                 layout={victim.layout}
                 seed={victim.layoutSeed}
                 offer={victim.offer}
@@ -1945,6 +1946,7 @@ function HandPreview({ me, hand, send, hot, onClose }: { me: PublicPlayer; hand:
           <BacksLayout
             count={me.count}
             back={me.cosmetics.back}
+            fx={me.cosmetics.efecto}
             layout={me.layout}
             seed={me.layoutSeed}
             offer={me.offer}
@@ -2492,6 +2494,20 @@ function Results({ view, reward, send, onClose }: { view: PublicView; reward: Re
               <span className="currency">+{reward.xp} XP</span>
             )}
           </div>
+        )}
+        {/* calcetines nuevos en la Calcepedia (se abre en otra pestaña para no salir de la sala) */}
+        {!!reward?.found?.length && (
+          <a className="results-calce" href="/ranking?tab=calcepedia" target="_blank" rel="noopener">
+            <span className="results-calce-socks">
+              {reward.found.slice(0, 5).map((k) => (
+                <Sock key={k} kind={k} size={30} />
+              ))}
+            </span>
+            <span>
+              <b>{ico(reward.found.length === 1 ? t('📖 ¡Nuevo en tu Calcepedia!') : t('📖 ¡{n} calcetines nuevos en tu Calcepedia!', { n: reward.found.length }))}</b>
+              <small>{t('Toca para verlos')}</small>
+            </span>
+          </a>
         )}
         <AdSlot slot={process.env.NEXT_PUBLIC_AD_SLOT_RESULTS} />
         <div className="actions">

@@ -1,5 +1,6 @@
 'use client';
 
+import { FxBack } from '@/components/BackFx';
 import { useEffect, useState } from 'react';
 import { PESTE_ID } from '@pp/engine';
 import { Avatar, CardBack, CardFace, Emote } from '@/components/bits';
@@ -19,6 +20,7 @@ const SLOTS: { cat: Slot; label: string }[] = [
   { cat: 'peste', label: 'La Peste' },
   { cat: 'fondo', label: 'Fondo de perfil' },
   { cat: 'titulo', label: 'Título' },
+  { cat: 'efecto', label: 'Efecto' },
 ];
 type Tab = Slot | 'emotes';
 type Order = 'precio' | 'rareza' | 'nombre' | 'coleccion';
@@ -92,6 +94,8 @@ export function Wardrobe({ onClose }: { onClose: () => void }) {
         return <Sock kind={PESTE_ID} skin={i.key} size={46} />;
       case 'fondo':
         return <span className={`fondo-swatch mini fondo-${i.key}`} />;
+      case 'efecto':
+        return <FxBack back={worn('back').key} fx={i.key} width="40px" />;
       case 'titulo':
         return <span className={`title-chip ${i.key === 'ninguno' ? 'none' : ''}`}>{i.key === 'ninguno' ? '—' : t(i.name)}</span>;
     }
@@ -113,7 +117,7 @@ export function Wardrobe({ onClose }: { onClose: () => void }) {
             {titleText(worn('titulo').id) && <span className="pf-title">{t(titleText(worn('titulo').id)!)}</span>}
           </div>
           <div className="stage-cards">
-            <CardBack back={worn('back').key} style={{ ['--card-w' as string]: '52px' }} />
+            <FxBack back={worn('back').key} fx={worn('efecto').key} width="52px" />
             <CardFace kind={PESTE_ID} skin={worn('peste').key} style={{ ['--card-w' as string]: '52px' }} />
           </div>
         </div>

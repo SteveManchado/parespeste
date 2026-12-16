@@ -1,5 +1,6 @@
 'use client';
 
+import { BackFx } from './BackFx';
 import { useRef, useState } from 'react';
 import type { FreePos, Layout } from '@pp/engine';
 import { CardBack } from './bits';
@@ -167,10 +168,12 @@ interface Props {
   zoom?: number;
   /** Forma libre: el dueño arrastra sus calcetines y aquí se avisa dónde soltó uno. */
   onMove?: (i: number, pos: FreePos) => void;
+  /** Efecto de cartas del dueño (partículas sobre sus dorsos). */
+  fx?: string;
 }
 
 /** Los calcetines de alguien boca abajo, colocados según la forma que eligió. */
-export function BacksLayout({ count, back, layout, seed, offer, aim, free, pickable, aimLabel, offerLabel, onAim, onPick, maxWidth = 620, zoom = 1, onMove }: Props) {
+export function BacksLayout({ count, back, layout, seed, offer, aim, free, pickable, aimLabel, offerLabel, onAim, onPick, maxWidth = 620, zoom = 1, onMove, fx }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const grab = useRef<{ i: number; dx: number; dy: number } | null>(null);
   const [drag, setDrag] = useState<{ i: number; pos: FreePos } | null>(null);
@@ -213,7 +216,8 @@ export function BacksLayout({ count, back, layout, seed, offer, aim, free, picka
 
   return (
     <div className={`backs-wrap ${editable ? 'editable' : ''}`} style={{ maxWidth, ['--bh' as string]: height }} onMouseLeave={() => onAim?.(null)}>
-      <div className="backs" ref={box} style={{ height: `${height}cqw` }}>
+      <div className={`backs fx-on-${fx ?? 'ninguno'}`} ref={box} style={{ height: `${height}cqw` }}>
+        <BackFx fx={fx} />
         {pos.map((p, i) => (
           <CardBack
             key={i}

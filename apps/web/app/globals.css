@@ -12213,7 +12213,7 @@ body:has(.table.stage) .toasts {
 
 /* tienda: 7 categorías (con Títulos): en una fila, o 4 + 3 */
 .shop-tabs {
-  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-template-columns: repeat(8, minmax(0, 1fr));
 }
 @media (max-width: 1100px) {
   .shop-tabs {
@@ -12266,4 +12266,415 @@ body:has(.table.stage) .toasts {
   place-items: center;
   font-size: 1.6rem;
   opacity: 0.5;
+}
+
+/* ---------- CALCEPEDIA a la vista: inicio, resultados y «¡Nuevo!» ---------- */
+.home-duo {
+  display: grid;
+  grid-template-columns: 1.3fr 1fr;
+  gap: 14px;
+}
+@media (max-width: 760px) {
+  .home-duo {
+    grid-template-columns: 1fr;
+  }
+}
+.calce-tease {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  color: var(--ink);
+  text-decoration: none;
+  transition: transform 0.15s;
+}
+.calce-tease:hover {
+  transform: translateY(-2px);
+}
+.calce-tease-socks {
+  position: relative;
+  flex: 0 0 120px;
+  height: 84px;
+}
+.calce-tease-socks > span {
+  position: absolute;
+  left: calc(var(--i) * 13px);
+  top: calc(16px - var(--i) * 2px);
+  transform: rotate(calc(-18deg + var(--i) * 6deg));
+  transform-origin: 50% 100%;
+}
+.calce-tease-socks img,
+.results-calce-socks img {
+  width: 44px;
+  height: auto;
+}
+.results-calce-socks img {
+  width: 30px;
+}
+/* por descubrir: en gris, para que den ganas de encontrarlos */
+.calce-tease-socks > span.unknown img {
+  filter: grayscale(1) brightness(0.8);
+  opacity: 0.55;
+}
+.calce-tease-txt {
+  display: grid;
+  gap: 5px;
+  flex: 1;
+}
+.calce-tease-txt > b {
+  font-family: var(--font-display);
+  font-size: 1.3rem;
+}
+.calce-tease .xpbar {
+  height: 10px;
+}
+.nav-badge.inline {
+  position: static;
+  margin-left: 8px;
+  padding: 1px 8px;
+  width: auto;
+}
+.results-calce {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 auto 12px;
+  padding: 8px 14px;
+  max-width: 420px;
+  border-radius: 16px;
+  border: 2px solid var(--butter, #f3c24d);
+  background: color-mix(in srgb, var(--butter, #f3c24d) 18%, var(--surface));
+  color: var(--ink);
+  text-decoration: none;
+  animation: pop-in 0.4s ease-out;
+}
+.results-calce > span:last-child {
+  display: grid;
+  gap: 2px;
+}
+.results-calce-socks {
+  display: flex;
+}
+.results-calce-socks > * + * {
+  margin-left: -10px;
+}
+.calce-new {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  z-index: 1;
+  padding: 1px 7px;
+  border-radius: 99px;
+  background: var(--coral, #ff6b6b);
+  color: #fff;
+  font-size: 0.68rem;
+  font-weight: 800;
+}
+
+/* ---------- EFECTOS DE CARTAS: partículas sobre los dorsos en la mesa ---------- */
+.fx-stage {
+  position: relative;
+  display: inline-block;
+}
+.back-fx {
+  position: absolute;
+  inset: -6%;
+  z-index: 60;
+  pointer-events: none;
+  overflow: hidden;
+  border-radius: 12px;
+}
+.backs > .back-fx {
+  --k: 1.7;
+}
+.back-fx i {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  display: block;
+  width: calc(8px * var(--s) * var(--k, 1));
+  height: calc(8px * var(--s) * var(--k, 1));
+  animation: var(--t) linear var(--d) infinite;
+}
+/* burbujas: pompas de jabón que suben */
+.fx-burbujas i {
+  top: 105%;
+  width: calc(12px * var(--s) * var(--k, 1));
+  height: calc(12px * var(--s) * var(--k, 1));
+  border-radius: 50%;
+  background: radial-gradient(circle at 32% 30%, #fff 0 18%, rgba(190, 235, 255, 0.35) 30%, rgba(160, 210, 255, 0.15) 70%);
+  border: 1.5px solid rgba(255, 255, 255, 0.85);
+  animation-name: fx-rise;
+}
+/* destellos: estrellitas de 4 puntas que parpadean */
+.fx-destellos i,
+.fx-dorado i {
+  width: calc(11px * var(--s) * var(--k, 1));
+  height: calc(11px * var(--s) * var(--k, 1));
+  background: #fff6c2;
+  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+  filter: drop-shadow(0 0 3px #ffe17a);
+  animation-name: fx-twinkle;
+  animation-timing-function: ease-in-out;
+}
+.fx-dorado i {
+  background: #ffd24a;
+}
+.fx-dorado i:nth-child(3n) {
+  width: calc(5px * var(--s) * var(--k, 1));
+  height: calc(5px * var(--s) * var(--k, 1));
+  clip-path: none;
+  border-radius: 50%;
+  top: -5%;
+  animation-name: fx-fall;
+}
+/* corazones que suben meciéndose */
+.fx-corazones i {
+  top: 105%;
+  width: calc(12px * var(--s) * var(--k, 1));
+  height: calc(11px * var(--s) * var(--k, 1));
+  background: #ff7aa8;
+  clip-path: path('M6 11 C-2 5 1 -1 6 3 C11 -1 14 5 6 11 Z');
+  animation-name: fx-rise-sway;
+}
+.fx-corazones i:nth-child(odd) {
+  background: #ffb3cf;
+}
+/* nieve que cae */
+.fx-nieve i {
+  top: -6%;
+  width: calc(6px * var(--s) * var(--k, 1));
+  height: calc(6px * var(--s) * var(--k, 1));
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 4px rgba(255, 255, 255, 0.9);
+  animation-name: fx-fall-sway;
+}
+/* brasas: chispas naranjas que suben */
+.fx-brasas i {
+  top: 104%;
+  width: calc(5px * var(--s) * var(--k, 1));
+  height: calc(5px * var(--s) * var(--k, 1));
+  border-radius: 50%;
+  background: #ffb347;
+  box-shadow:
+    0 0 6px #ff7a1a,
+    0 0 12px rgba(255, 90, 30, 0.6);
+  animation-name: fx-rise-fade;
+}
+/* estrellas fugaces cruzando en diagonal */
+.fx-estrellas i {
+  top: calc(var(--y) * 0.5 - 10%);
+  left: calc(var(--x) - 30%);
+  width: calc(46px * var(--s) * var(--k, 1));
+  height: 2.5px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, transparent, #fff6c2 70%, #fff);
+  filter: drop-shadow(0 0 3px #ffe17a);
+  transform: rotate(28deg);
+  transform-origin: 100% 50%;
+  animation-name: fx-shoot;
+  animation-duration: calc(var(--t) * 0.9);
+}
+/* nube apestosa: bolitas verdes borrosas que suben y se deshacen */
+.fx-peste i {
+  top: 100%;
+  width: calc(22px * var(--s) * var(--k, 1));
+  height: calc(22px * var(--s) * var(--k, 1));
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(150, 210, 70, 0.75), rgba(120, 180, 60, 0) 70%);
+  animation-name: fx-stink;
+}
+/* confeti de colores que cae girando */
+.fx-confeti i {
+  top: -6%;
+  width: calc(6px * var(--s) * var(--k, 1));
+  height: calc(10px * var(--s) * var(--k, 1));
+  border-radius: 1px;
+  background: hsl(var(--h) 90% 65%);
+  animation-name: fx-confetti;
+}
+/* aura de los dorsos */
+.fx-on-arcoiris .card.back {
+  animation: fx-aura 3s linear infinite;
+}
+.fx-on-dorado .card.back {
+  box-shadow:
+    0 0 0 2px #ffd24a,
+    0 0 14px rgba(255, 200, 60, 0.7);
+}
+.fx-on-brasas .card.back {
+  box-shadow: 0 0 12px rgba(255, 120, 40, 0.55);
+}
+.fx-on-peste .card.back {
+  box-shadow: 0 0 12px rgba(140, 200, 60, 0.6);
+}
+@keyframes fx-rise {
+  from {
+    top: 105%;
+    transform: scale(0.6);
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  to {
+    top: -12%;
+    transform: scale(1);
+    opacity: 0.2;
+  }
+}
+@keyframes fx-rise-sway {
+  0% {
+    top: 105%;
+    transform: translateX(0) scale(0.5);
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  50% {
+    transform: translateX(10px) scale(1);
+  }
+  100% {
+    top: -12%;
+    transform: translateX(-6px) scale(0.9);
+    opacity: 0;
+  }
+}
+@keyframes fx-rise-fade {
+  0% {
+    top: 104%;
+    transform: translateX(0);
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  100% {
+    top: 0%;
+    transform: translateX(8px) scale(0.3);
+    opacity: 0;
+  }
+}
+@keyframes fx-fall {
+  from {
+    top: -6%;
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  to {
+    top: 105%;
+    opacity: 0;
+  }
+}
+@keyframes fx-fall-sway {
+  0% {
+    top: -6%;
+    transform: translateX(0);
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  50% {
+    transform: translateX(8px);
+  }
+  100% {
+    top: 105%;
+    transform: translateX(-4px);
+    opacity: 0;
+  }
+}
+@keyframes fx-twinkle {
+  0%,
+  100% {
+    transform: scale(0) rotate(0);
+    opacity: 0;
+  }
+  50% {
+    transform: scale(1) rotate(45deg);
+    opacity: 1;
+  }
+}
+@keyframes fx-shoot {
+  0% {
+    margin-left: 0;
+    margin-top: 0;
+    opacity: 0;
+  }
+  8% {
+    opacity: 1;
+  }
+  35%,
+  100% {
+    margin-left: 70%;
+    margin-top: 38%;
+    opacity: 0;
+  }
+}
+@keyframes fx-stink {
+  0% {
+    top: 100%;
+    transform: scale(0.4);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.9;
+  }
+  100% {
+    top: 5%;
+    transform: translateX(10px) scale(1.6);
+    opacity: 0;
+  }
+}
+@keyframes fx-confetti {
+  0% {
+    top: -6%;
+    transform: translateX(0) rotate(0);
+    opacity: 0;
+  }
+  8% {
+    opacity: 1;
+  }
+  100% {
+    top: 105%;
+    transform: translateX(14px) rotate(540deg);
+    opacity: 0.2;
+  }
+}
+@keyframes fx-aura {
+  0% {
+    box-shadow: 0 0 12px 2px #ff7a7a;
+  }
+  25% {
+    box-shadow: 0 0 12px 2px #ffd36e;
+  }
+  50% {
+    box-shadow: 0 0 12px 2px #4fc4a6;
+  }
+  75% {
+    box-shadow: 0 0 12px 2px #7ad1ff;
+  }
+  100% {
+    box-shadow: 0 0 12px 2px #b9a3ff;
+  }
+}
+/* con «reducir movimiento» las partículas se quedan quietas (el efecto se sigue viendo) */
+@media (prefers-reduced-motion: reduce) {
+  .back-fx i {
+    top: var(--y) !important;
+    animation: none !important;
+    opacity: 0.85;
+  }
+  .fx-estrellas i {
+    top: calc(var(--y) * 0.6) !important;
+  }
+  .fx-on-arcoiris .card.back {
+    animation: none;
+    box-shadow:
+      0 0 10px 2px #ff7a7a,
+      0 0 18px 4px #7ad1ff;
+  }
 }

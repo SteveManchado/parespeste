@@ -1,5 +1,6 @@
 'use client';
 
+import { FxBack } from '@/components/BackFx';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { PESTE_ID } from '@pp/engine';
@@ -37,7 +38,7 @@ import { openProfile } from '@/components/ProfileCard';
 
 import { Icon, ico } from '@/lib/icons';
 import { AVATAR_ART } from '@/lib/art';
-const CATS: Category[] = ['avatar', 'back', 'frame', 'peste', 'fondo', 'titulo', 'emotes'];
+const CATS: Category[] = ['avatar', 'back', 'frame', 'peste', 'fondo', 'titulo', 'efecto', 'emotes'];
 type Own = 'all' | 'mine' | 'afford' | 'locked';
 type Sort = 'cheap' | 'set' | 'name' | 'new';
 type Slot = keyof typeof DEFAULT_EQUIPPED;
@@ -59,7 +60,7 @@ const norm = (s: string) =>
     .replace(/[̀-ͯ]/g, '');
 
 /** me: tu ícono puesto (los marcos se ven con tu cara, no con uno de ejemplo). */
-function Preview({ item, size = 'md', me = '🐱' }: { item: Item; size?: 'sm' | 'md' | 'lg'; me?: string }) {
+function Preview({ item, size = 'md', me = '🐱', back = 'cesto' }: { item: Item; size?: 'sm' | 'md' | 'lg'; me?: string; back?: string }) {
   const big = size === 'lg';
   const sm = size === 'sm';
   const cardW = big ? '74px' : sm ? '30px' : '56px';
@@ -76,6 +77,9 @@ function Preview({ item, size = 'md', me = '🐱' }: { item: Item; size?: 'sm' |
       return <span className={`fondo-swatch fondo-${item.key} ${sm ? 'mini' : ''}`} />;
     case 'titulo':
       return <TitleChip item={item} big={big} />;
+    case 'efecto':
+      // con tu dorso puesto
+      return <FxBack back={back} fx={item.key} width={cardW} />;
     case 'emotes': {
       // en miniatura solo caben 4 (en una cuadrícula de 2×2)
       const all = item.desc.split(' ');
@@ -219,6 +223,7 @@ export function Tienda() {
     peste: tryOn('peste').key,
     fondo: tryOn('fondo').key,
     titulo: tryOn('titulo').id,
+    efecto: tryOn('efecto').key,
   };
   /** Tu tarjeta de presentación con lo que llevas (o lo que te estás probando, o lo de un paquete). */
   const showCard = (over: Partial<Record<Slot, Item>> = {}) => {
@@ -512,7 +517,7 @@ export function Tienda() {
                           {item.fresh && !have && <span className="badge-new">{t('Nuevo')}</span>}
                           <span className="rarity-dot" title={t(RARITY_LABEL[r])} />
                           <span className="preview">
-                            <Preview item={item} me={look.avatar} />
+                            <Preview item={item} me={look.avatar} back={look.back} />
                           </span>
                           <span className="name">{t(item.name)}</span>
                           <PriceChip item={item} have={have} on={on} profile={profile} t={t} />
@@ -554,7 +559,7 @@ export function Tienda() {
                     <span className="stage-name">{profile?.name ?? '…'}</span>
                   </div>
                   <div className="stage-cards">
-                    <CardBack back={look.back} style={{ ['--card-w' as string]: '58px' }} />
+                    <FxBack back={look.back} fx={look.efecto} width="58px" />
                     <CardFace kind={PESTE_ID} skin={look.peste} style={{ ['--card-w' as string]: '58px' }} />
                   </div>
                 </>
@@ -613,7 +618,7 @@ export function Tienda() {
                     <div className="bundle-items">
                       {items.map((i) => (
                         <span key={i.id} className="bundle-thumb" title={t(i.name)}>
-                          <Preview item={i} size="sm" me={look.avatar} />
+                          <Preview item={i} size="sm" me={look.avatar} back={look.back} />
                         </span>
                       ))}
                     </div>

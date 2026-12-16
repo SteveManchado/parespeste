@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Game, DECK_TABLE, DICE_MS, MAX_PAUSES, PAIR_OPTIONS, PESTE_ID, START_COUNTDOWN_MS, STEAL_WAIT_MS, dealPlan, findPair } from './index';
+import { Game, DECK_TABLE, DICE_MS, MAX_PAUSES, PAIR_OPTIONS, PESTE_ID, START_COUNTDOWN_MS, STEAL_WAIT_MS, dealPlan, deckKinds, findPair } from './index';
 
 function rng(seed: number) {
   let s = seed >>> 0;
@@ -737,26 +737,33 @@ describe('ausentes', () => {
 });
 
 describe('calcetín favorito', () => {
-  it('el mazo incluye el favorito de cada jugador', () => {
-    for (let seed = 1; seed <= 30; seed++) {
-      let t = 0;
-      const g = new Game('FAV', rng(seed), () => t);
-      const favs = ['unicornio', 'taco', 'rana', 'gamer', 'nube', 'dino', 'pulpo', 'cactus'];
-      favs.forEach((f, i) => g.join({ id: `p${i}`, name: `P${i}`, avatar: '🧦', cosmetics: cos, fav: f }));
-      g.updateSettings('p0', { maxPlayers: 8 });
-      expect(g.start('p0').ok).toBe(true);
-      const all = new Set([...g.s.players.flatMap((p) => p.hand), ...g.s.pile].map((c) => c.kind));
-      for (const f of favs) expect(all.has(f)).toBe(true);
+  it('a veces entra, pero nunca ocupa más de la mitad del mazo', () => {
+    const favs = ['unicornio', 'taco', 'rana', 'gamer', 'nube', 'dino', 'pulpo', 'cactus'];
+    let hits = 0;
+    let total = 0;
+    for (let seed = 1; seed <= 200; seed++) {
+      const kinds = deckKinds(10, false, rng(seed), favs);
+      const designs = [...new Set(kinds)];
+      expect(designs.length).toBe(5);
+      const fav = designs.filter((d) => favs.includes(d)).length;
+      hits += fav;
+      total++;
+      // los que no son favoritos se sortean entre 31, así que alguno puede coincidir por azar
+      expect(fav).toBeLessThanOrEqual(5);
     }
+    // con 8 favoritos y tope de 2 por partida, en promedio entra al menos uno
+    expect(hits / total).toBeGreaterThan(1.2);
   });
 
-  it('también con pares diferentes, y un favorito que no existe no rompe nada', () => {
-    const { g } = setup(3);
-    g.join({ id: 'p0', name: 'P0', avatar: '🧦', cosmetics: cos, fav: 'pina' });
-    g.join({ id: 'p1', name: 'P1', avatar: '🧦', cosmetics: cos, fav: 'nada' });
-    g.updateSettings('p0', { distinct: true });
-    expect(g.start('p0').ok).toBe(true);
-    const kinds = [...g.s.players.flatMap((p) => p.hand), ...g.s.pile].map((c) => c.kind);
-    expect(kinds.filter((k) => k === 'pina').length).toBe(2);
+  it('un favorito sale bastante más que un calcetín cualquiera', () => {
+    let fav = 0;
+    for (let seed = 1; seed <= 400; seed++) if (deckKinds(10, false, rng(seed), ['pina']).includes('pina')) fav++;
+    // sin favorito: 5/31 ≈ 16 %; con favorito: 50 % + el resto ≈ 58 %
+    expect(fav / 400).toBeGreaterThan(0.45);
+  });
+
+  it('un favorito que no existe no rompe nada', () => {
+    const kinds = deckKinds(10, true, rng(3), ['nada', 'tampoco']);
+    expect(new Set(kinds).size).toBe(10);
   });
 });

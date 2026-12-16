@@ -4,7 +4,7 @@
 import { avatarArt } from './art';
 import { BACKS, FRAMES, PESTES } from './artManifest';
 
-export type Category = 'avatar' | 'back' | 'frame' | 'peste' | 'fondo' | 'titulo' | 'emotes';
+export type Category = 'avatar' | 'back' | 'frame' | 'peste' | 'fondo' | 'titulo' | 'efecto' | 'emotes';
 
 export type Price =
   | { type: 'free' }
@@ -40,6 +40,7 @@ export const CATEGORY_LABEL: Record<Category, string> = {
   peste: 'La Peste',
   fondo: 'Fondos de perfil',
   titulo: 'Títulos',
+  efecto: 'Efectos',
   emotes: 'Reacciones',
 };
 
@@ -50,6 +51,7 @@ export const CATEGORY_ICON: Record<Category, string> = {
   peste: '🪰',
   fondo: '🖼️',
   titulo: '🏷️',
+  efecto: '✨',
   emotes: '😂',
 };
 
@@ -60,6 +62,7 @@ export const CATEGORY_HINT: Record<Category, string> = {
   peste: 'La primera persona que recibe cada Peste le pone su estilo, y todos la ven así',
   fondo: 'El fondo de tu tarjeta de perfil: lo ve quien abre tu perfil',
   titulo: 'Sale bajo tu nombre en tu tarjeta de perfil',
+  efecto: 'Partículas sobre tus dorsos: las ven todos cuando te roban',
   emotes: 'Reacciones para la sala y la partida',
 };
 
@@ -123,6 +126,8 @@ const reto: Price = { type: 'reward' };
 /** Título de perfil: el nombre es el texto que se muestra. */
 const tt = (key: string, name: string, desc: string, price: Price, set: string) => it('titulo', key, name, desc, price, set, { fresh: price.type !== 'free' });
 /** Antes era de un paquete premium: ahora se compra con muchas pelusas. */
+/** Efecto de cartas. */
+const fx = (key: string, name: string, desc: string, price: Price, set: string) => it('efecto', key, name, desc, price, set, { fresh: price.type !== 'free' });
 const was = (bundle: string) => ({ was: bundle });
 
 /** Avatar con emoji propio (compatible con versiones viejas). */
@@ -340,6 +345,19 @@ export const ITEMS: Item[] = [
   tt('constante', 'Nunca falta', 'Reto: jugar 7 días seguidos', reto, 'retos'),
   tt('enciclopedia', 'Enciclopedia andante', 'Reto: registrar todos los calcetines de la Calcepedia', reto, 'retos'),
 
+  // ---------- Efectos de cartas (partículas sobre los dorsos en la mesa) ----------
+  fx('ninguno', 'Sin efecto', 'Tus dorsos, tranquilos', free, 'clasicos'),
+  fx('burbujas', 'Burbujas', 'Pompas de jabón que suben', lvl(3), 'lavanderia'),
+  fx('destellos', 'Destellos', 'Brillitos que parpadean', pel(600), 'brillo'),
+  fx('corazones', 'Corazones', 'Para que te roben con cariño', pel(900), 'fiestas'),
+  fx('nieve', 'Nevada', 'Copos que caen despacio', lvl(8), 'naturaleza'),
+  fx('brasas', 'Brasas', 'Chispas calientes que suben', pel(1800), 'elementos'),
+  fx('estrellas', 'Lluvia de estrellas', 'Estrellas fugaces sobre tus calcetines', lvl(15), 'espacio'),
+  fx('arcoiris', 'Aura arcoíris', 'Tus dorsos brillan de todos los colores', pel(2500), 'brillo'),
+  fx('peste', 'Nube apestosa', 'Reto: terminar 50 veces con La Peste', reto, 'retos'),
+  fx('confeti', 'Confeti', 'Reto: jugar 250 partidas', reto, 'retos'),
+  fx('dorado', 'Polvo de oro', 'Reto: salir primero 100 veces', reto, 'retos'),
+
   // ---------- Lanzamiento: Pack Pijamada (premium; arte en art-src/PROMPTS-tienda.md) ----------
   it('avatar', 'sheep', 'Ovejita dormilona', 'Cuenta humanos para dormirse', prem('pijamada'), 'pijamada', { emoji: '@sheep', fresh: true }),
   it('avatar', 'teddy', 'Osito de peluche', 'Abrazos garantizados', prem('pijamada'), 'pijamada', { emoji: '@teddy', fresh: true }),
@@ -439,6 +457,7 @@ export const DEFAULT_EQUIPPED = {
   peste: 'peste:clasica',
   fondo: 'fondo:crema',
   titulo: 'titulo:ninguno',
+  efecto: 'efecto:ninguno',
 };
 /** Fondos oscuros: la tarjeta usa letra clara. */
 export const DARK_FONDOS = new Set(['nocturno', 'arcade', 'galaxia', 'pijamada', 'bosque', 'peste', 'aurora']);

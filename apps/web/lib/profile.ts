@@ -25,6 +25,8 @@ export interface Profile {
   socks?: Record<string, number>;
   /** calcetines con su versión especial desbloqueada (por id) */
   specials?: string[];
+  /** calcetines registrados por primera vez que aún no viste en la Calcepedia */
+  calceNew?: string[];
   /** retos cuyo premio ya reclamaste */
   claimed?: string[];
   /** racha de días jugando: último día (AAAA-MM-DD), días seguidos y la mejor racha */
@@ -180,21 +182,25 @@ export function owns(p: Profile, item: Item) {
 export const SPECIAL_AT = 20;
 
 /** Guardaste estos pares: se anotan en la Calcepedia. Devuelve los especiales que se acaban de desbloquear. */
-export function recordPairs(kinds: string[]): string[] {
-  if (!kinds.length) return [];
+/** Anota los pares de la ronda. Devuelve los calcetines nuevos en la Calcepedia y las medias especiales desbloqueadas. */
+export function recordPairs(kinds: string[]): { found: string[]; specials: string[] } {
+  if (!kinds.length) return { found: [], specials: [] };
   const p = load();
   const socks = { ...(p.socks ?? {}) };
   const specials = new Set(p.specials ?? []);
-  const fresh: string[] = [];
+  const got: string[] = [];
+  const found: string[] = [];
   for (const k of kinds) {
+    if (!socks[k] && !found.includes(k)) found.push(k);
     socks[k] = (socks[k] ?? 0) + 1;
     if (socks[k] >= SPECIAL_AT && !specials.has(k)) {
       specials.add(k);
-      fresh.push(k);
+      got.push(k);
     }
   }
-  save({ ...p, socks, specials: [...specials] });
-  return fresh;
+  const calceNew = [...new Set([...(p.calceNew ?? []), ...found])];
+  save({ ...p, socks, specials: [...specials], calceNew });
+  return { found, specials: got };
 }
 
 const dayKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -288,6 +294,8 @@ export interface Reward {
   xp: number;
   /** ronda solo contra bots (no cuenta para el ranking) */
   botsOnly?: boolean;
+  /** calcetines que entraron por primera vez a tu Calcepedia */
+  found?: string[];
 }
 
 export function rewardFor(place: number | null, players: number, pairs: number, loser: boolean): Reward {

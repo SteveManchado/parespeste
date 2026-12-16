@@ -185,6 +185,14 @@ function Calcepedia({ profile, t }: { profile: Profile | null; t: T }) {
     .sort((a, b) => RARITY_ORDER.indexOf(sockInfo(a).rarity) - RARITY_ORDER.indexOf(sockInfo(b).rarity));
   const sel = open ? getSock(open) : null;
   const fav = profile?.fav ?? null;
+  // los recién registrados llevan «¡Nuevo!» mientras estés aquí; el aviso de la barra se apaga al verlos
+  const [fresh, setFresh] = useState<string[]>([]);
+  const pending = profile?.calceNew ?? [];
+  useEffect(() => {
+    if (!pending.length) return;
+    setFresh((f) => [...new Set([...f, ...pending])]);
+    updateProfile((p) => ({ ...p, calceNew: [] }));
+  }, [pending.join()]); // eslint-disable-line react-hooks/exhaustive-deps
   const toggleFav = (k: string) => {
     sfx.select();
     updateProfile((p) => ({ ...p, fav: p.fav === k ? undefined : k }));
@@ -201,7 +209,7 @@ function Calcepedia({ profile, t }: { profile: Profile | null; t: T }) {
           <p className="muted small calce-fav-line">
             {fav
               ? ico(t('⭐ Tu favorito: {sock}. Toca otro calcetín para cambiarlo', { sock: t(getSock(fav).name) }))
-              : ico(t('⭐ Toca un calcetín y márcalo como favorito: aparecerá en el mazo de tus partidas'))}
+              : ico(t('⭐ Toca un calcetín y márcalo como favorito: saldrá más seguido en tus partidas'))}
           </p>
         </div>
         <div className="calce-count">
@@ -253,6 +261,7 @@ function Calcepedia({ profile, t }: { profile: Profile | null; t: T }) {
           return (
             <button key={k} type="button" className={`calce-card r-${info.rarity} ${known ? '' : 'unknown'} ${special(k) ? 'is-special' : ''}`} onClick={() => setOpen(k)}>
               <span className="rarity-dot" title={t(RARITY_LABEL[info.rarity])} />
+              {fresh.includes(k) && <span className="calce-new">{t('¡Nuevo!')}</span>}
               {fav === k && (
                 <span className="calce-fav" title={t('Calcetín favorito')}>
                   {ico('⭐')}
@@ -300,7 +309,7 @@ function Calcepedia({ profile, t }: { profile: Profile | null; t: T }) {
                 <button type="button" className={`btn ${fav === open ? 'butter' : 'ghost'}`} aria-pressed={fav === open} onClick={() => toggleFav(open)}>
                   {ico(fav === open ? '⭐' : '☆')} {fav === open ? t('Es tu favorito') : t('Marcar como favorito')}
                 </button>
-                <small className="muted">{t('Sale en tu perfil y, en lo posible, en el mazo de tus partidas')}</small>
+                <small className="muted">{t('Sale en tu perfil y tiene más probabilidad de salir en tus partidas')}</small>
               </div>
             )}
             {open !== PESTE_ID && count(open) === 0 && (

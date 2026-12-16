@@ -6,7 +6,9 @@ import Link from 'next/link';
 import { PESTE_ID, SOCKS, type RoomSummary } from '@pp/engine';
 import { PESTES } from '@/lib/artManifest';
 import { AdSlot, CardFace, Footer, TopNav } from '@/components/bits';
-import { Art } from '@/components/Sock';
+import { Art, Sock } from '@/components/Sock';
+import { useProfile } from '@/lib/profile';
+import { COLLECTIBLE } from '@/lib/calcepedia';
 import { HeroDemo } from '@/components/HeroDemo';
 import { apiUrl, newRoomCode, normalizeCode } from '@/lib/config';
 import { Rich, useT } from '@/lib/i18n';
@@ -42,6 +44,9 @@ export function Home() {
   const router = useRouter();
   const auth = useAuth();
   const t = useT();
+  const profile = useProfile();
+  const found = COLLECTIBLE.filter((k) => profile?.socks?.[k]).length;
+  const fresh = profile?.calceNew?.length ?? 0;
   const [code, setCode] = useState('');
   const [rooms, setRooms] = useState<RoomSummary[] | null>(null);
   const [busy, setBusy] = useState(false);
@@ -344,13 +349,36 @@ export function Home() {
           </div>
         </section>
 
-        {/* el ranking vive en su pestaña, con los retos y la Calcepedia */}
-        <section className="home-sec">
+        {/* la Calcepedia y el ranking, cada uno con su bloque para que se vean */}
+        <section className="home-sec home-duo">
+          <Link className="panel calce-tease" href="/ranking?tab=calcepedia">
+            <span className="calce-tease-socks" aria-hidden>
+              {COLLECTIBLE.slice(0, 7).map((k, i) => (
+                <span key={k} className={profile?.socks?.[k] ? '' : 'unknown'} style={{ ['--i' as string]: i }}>
+                  <Sock kind={k} size={40} />
+                </span>
+              ))}
+            </span>
+            <span className="calce-tease-txt">
+              <b>{ico(t('📖 Calcepedia'))}</b>
+              <small className="muted">{t('Cada par que guardas queda registrado: descubre los {n} calcetines y sus medias especiales', { n: COLLECTIBLE.length })}</small>
+              <span className="xpbar">
+                <span style={{ width: `${(found / COLLECTIBLE.length) * 100}%` }} />
+              </span>
+              <small>
+                <b>
+                  {found}/{COLLECTIBLE.length}
+                </b>{' '}
+                {t('registrados')}
+                {!!fresh && <b className="nav-badge inline">{t('+{n} nuevos', { n: fresh })}</b>}
+              </small>
+            </span>
+          </Link>
           <div className="panel logros-tease">
-            <Art name="trophy" size={84} />
+            <Art name="trophy" size={72} />
             <div>
-              <h2>{ico(t('🏆 Ranking, retos y Calcepedia'))}</h2>
-              <p className="muted">{t('Compite en el ranking, cumple retos para ganar premios y colecciona todos los calcetines')}</p>
+              <h2>{ico(t('🏆 Ranking y retos'))}</h2>
+              <p className="muted">{t('Compite en el ranking y cumple retos para ganar premios')}</p>
             </div>
             <Link className="btn butter" href="/ranking">
               {t('Ver ranking')}

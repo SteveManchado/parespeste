@@ -102,6 +102,7 @@ function cleanCosmetics(c: Partial<Cosmetics> | undefined): Cosmetics {
     frame: id(c?.frame, 'none'),
     peste: id(c?.peste, 'clasica'),
     fondo: id(c?.fondo, 'crema'),
+    efecto: id(c?.efecto, 'ninguno'),
   };
 }
 

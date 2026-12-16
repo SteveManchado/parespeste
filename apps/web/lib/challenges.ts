@@ -54,7 +54,7 @@ const FAMILIES: Family[] = [
       [1, { pelusas: 100 }],
       [5, { pelusas: 250, special: 'cohete' }],
       [25, { pelusas: 800, item: 'titulo:campeon' }],
-      [100, { pelusas: 2000, special: 'unicornio' }],
+      [100, { pelusas: 2000, item: 'efecto:dorado', special: 'unicornio' }],
     ],
   },
   {
@@ -67,6 +67,7 @@ const FAMILIES: Family[] = [
       [10, { pelusas: 150 }],
       [50, { pelusas: 400, special: 'gamer' }],
       [100, { pelusas: 600, item: 'titulo:incansable' }],
+      [250, { pelusas: 1000, item: 'efecto:confeti' }],
     ],
   },
   {
@@ -91,6 +92,7 @@ const FAMILIES: Family[] = [
       [3, { pelusas: 100 }],
       [10, { pelusas: 300, item: 'titulo:iman' }],
       [25, { pelusas: 600, item: 'fondo:peste' }],
+      [50, { pelusas: 1000, item: 'efecto:peste' }],
     ],
   },
   {

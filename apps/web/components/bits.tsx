@@ -309,7 +309,7 @@ export function TopNav() {
   // solicitudes nuevas y mensajes sin leer
   const pending = auth.user ? incomingCount(social) + unreadTotal(social) : 0;
   // retos cumplidos que faltan por reclamar
-  const prizes = readyCount(profile);
+  const prizes = readyCount(profile) + (profile?.calceNew?.length ?? 0);
   const badge = (href: string) =>
     href === '/amigos' && pending > 0 ? (
       <b className="nav-badge">{pending > 9 ? '9+' : pending}</b>

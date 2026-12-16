@@ -25,6 +25,8 @@ export interface Cosmetics {
   peste: string;
   /** fondo de la tarjeta de perfil (opcional: los clientes viejos no lo mandan) */
   fondo?: string;
+  /** efecto de partículas sobre sus dorsos en la mesa (opcional) */
+  efecto?: string;
 }
 
 export interface Settings {
@@ -117,11 +119,18 @@ export function dealPlan(players: number, pairs = 0): { hand: number; kinds: num
 }
 
 /** Diseño de cada par del mazo (sin La Peste). Con pares dobles, cada diseño se repite en 2 pares
- *  (si el número de pares es impar, uno sale una sola vez). Los favoritos de los jugadores entran
- *  primero (hasta llenar los diseños); el resto se sortea. */
+ *  (si el número de pares es impar, uno sale una sola vez).
+ *  Favoritos: cada uno tiene la mitad de probabilidad de entrar, y como mucho ocupan la mitad de los
+ *  diseños, para que siempre salgan calcetines al azar (y se puedan descubrir nuevos). */
+/** Probabilidad de que el favorito de un jugador entre en el mazo. */
+export const FAV_CHANCE = 0.5;
+
 export function deckKinds(pairs: number, distinct: boolean, rand: () => number = Math.random, favs: string[] = []): string[] {
   const valid = new Set(SOCKS.map((s) => s.id));
-  const chosen = shuffle([...new Set(favs.filter((f) => valid.has(f)))], rand);
+  const slots = distinct ? pairs : Math.ceil(pairs / 2);
+  const chosen = shuffle([...new Set(favs.filter((f) => valid.has(f)))], rand)
+    .filter(() => rand() < FAV_CHANCE)
+    .slice(0, Math.floor(slots / 2));
   const rest = shuffle(SOCKS.map((s) => s.id).filter((id) => !chosen.includes(id)), rand);
   const ids = [...chosen, ...rest];
   if (distinct) return ids.slice(0, pairs);
