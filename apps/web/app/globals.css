@@ -2865,13 +2865,19 @@ a,
   pointer-events: none;
   z-index: 1;
 }
-/* la corona tiene la joya arriba y el slime asoma por arriba: el aro va abajo */
-.frame-img.fr-corona,
+/* el slime asoma por arriba: el aro va abajo */
 .frame-img.fr-slime {
   top: auto;
   bottom: -20%;
   height: auto;
 }
+/* marcos cuyo aro no está en el centro del dibujo: se colocan para que el hueco caiga justo sobre el avatar */
+.frame-img.fr-corona { left: -8.8%; top: -28.7%; width: 118.4%; height: 136.0%; }
+.frame-img.fr-fenix { left: -32%; top: -55.9%; width: 164.3%; height: 162.8%; }
+.frame-img.fr-corona-real { left: -11.1%; top: -44%; width: 123.2%; height: 155.7%; }
+.frame-img.fr-dragon { left: -16.3%; top: -36.6%; width: 149.4%; height: 161.2%; }
+.frame-img.fr-fuego { left: -21.1%; top: -31.8%; width: 141.5%; height: 149%; }
+.frame-img.fr-cactus { left: -17.9%; top: -20.8%; width: 133.3%; height: 132.6%; }
 .avatar.f-neon.has-frame {
   background: none;
 }
@@ -13679,6 +13685,7 @@ a.calce-card small {
 }
 .frame-img.fr-ovejas {
   --spin: 18s;
+  animation-direction: reverse;
 }
 .frame-img.fr-luces {
   --spin: 34s;
