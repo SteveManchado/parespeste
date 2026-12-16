@@ -4,7 +4,7 @@ import { FondoBg, fondoRowClass } from '@/components/FondoBg';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
-import { Footer, TopNav } from '@/components/bits';
+import { Footer, ShareSite, TopNav } from '@/components/bits';
 import { DMPanel, FriendAvatar, FriendName, PRESENCE_LABEL } from '@/components/Social';
 import { authEnabled, useAuth } from '@/lib/auth';
 import { newRoomCode } from '@/lib/config';
@@ -127,6 +127,9 @@ function AmigosInner() {
             <Link href="/cuenta" className="btn mint">
               {t('Iniciar sesión')}
             </Link>
+            <p>
+              <ShareSite />
+            </p>
           </div>
         ) : (
           <>
@@ -146,6 +149,7 @@ function AmigosInner() {
                   <Link href="/historial" className="btn ghost small">
                     {ico(t('📜 Tu historial'))}
                   </Link>
+                  <ShareSite />
                 </div>
               </div>
               <label className="friend-search">

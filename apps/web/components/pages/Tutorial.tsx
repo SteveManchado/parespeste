@@ -1,407 +1,673 @@
 'use client';
 
-// «Cómo jugar»: tutorial guiado con calcetines de verdad, sin sala ni servidor.
-// Cada paso prepara una situación de juego y pide hacer una cosa; el paso siguiente se
-// desbloquea al hacerla. Si el narrador está encendido, también lee cada paso.
+// Tutorial: una partida de verdad contra dos bots, con el reparto siempre igual y explicada paso a paso.
+// Los bots no juegan solos: esperan a que pulses el botón del cuadro de ayuda. Al final, las últimas
+// rondas las juegas tú libremente (se puede ganar o perder). No hay tiempo de turno.
 
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { PESTE_ID } from '@pp/engine';
-import { CardBack, CardFace } from '@/components/bits';
-import { Sock } from '@/components/Sock';
-import { Rich, useT } from '@/lib/i18n';
-import { newRoomCode } from '@/lib/config';
-import { useSettings } from '@/lib/settings';
-import { hush, say, useSpeaking } from '@/lib/voice';
-import { sfx } from '@/lib/sound';
-
+import { PESTE_ID, findPair, type Card, type ClientMsg, type Game, type PublicView, type Result } from '@pp/engine';
+import { GameView } from '@/components/RoomClient';
+import { askConfirm } from '@/components/Confirm';
+import { Avatar } from '@/components/bits';
+import { Rich, trServer, useT } from '@/lib/i18n';
 import { Icon, ico } from '@/lib/icons';
-type C = { id: string; kind: string };
-let uid = 0;
-const cards = (...kinds: string[]): C[] => kinds.map((kind) => ({ id: `c${++uid}`, kind }));
-/** Los pares del tutorial, en el orden en que se guardan (cuelgan del tendedero). */
-const PAIRS = ['fresita', 'dino', 'gamer', 'unicornio'];
+import { avatarEmoji, equippedKey, getProfile } from '@/lib/profile';
+import { setSettings, useSettings } from '@/lib/settings';
+import { resolveScene, sceneProps } from '@/lib/scenes';
+import { sfx } from '@/lib/sound';
+import { hush, say } from '@/lib/voice';
+import { confetti } from '@/lib/fx';
+import { FIRST_STEAL, HILO, LANA, ME, calm, createTutorialGame } from '@/lib/tutorialGame';
+import type { StreamCtl } from '@/lib/streamHand';
+
+interface Ctx {
+  g: Game;
+  refresh: () => void;
+  wait: (ms: number) => Promise<void>;
+}
+
+type Where = 'top' | 'mid' | 'bottom';
 
 interface Step {
   title: string;
   text: string;
-  /** Lo que se reparte al entrar al paso. */
-  hand: string[];
-  /** Calcetines del rival (boca abajo). */
-  rival?: number;
-  /** Pares que ya hay en tu cajón al llegar a este paso. */
-  drawer: number;
+  /** Zonas de la mesa que se resaltan (separadas por espacios). */
+  focus?: string;
+  /** Dónde va el cuadro de ayuda para no tapar lo que se explica. */
+  at: Where;
+  /** Botón para seguir. Sin él, el paso se completa haciendo lo que pide. */
+  next?: string;
+  /** Lo que hacen los bots al pulsar el botón. */
+  act?: (c: Ctx) => Promise<void>;
+  /** Lo que pasa al llegar al paso. */
+  enter?: (c: Ctx) => Promise<void>;
+  /** El paso se completa solo en cuanto pasa esto. */
+  done?: (g: Game) => boolean;
+  /** Qué jugadas se pueden hacer en este paso (mover o barajar tu cesto se puede siempre). */
+  allow?: ClientMsg['t'][];
+}
+
+/** Ordenar, barajar o cambiar la forma de tu cesto: siempre se puede. */
+const FREE_MOVES: ClientMsg['t'][] = ['reorder', 'shuffle', 'layout', 'arrange'];
+
+const mine = (g: Game) => g.player(ME)!;
+
+/** El bot apunta (para que se vea a cuál) y luego roba. */
+async function botSteal(c: Ctx, id: string, pick?: (hand: Card[], offer: string | null) => number) {
+  const { g } = c;
+  const v = g.player(g.s.victimId);
+  if (!v || g.s.phase !== 'turn' || g.s.robberId !== id || g.s.step !== 'steal') return;
+  let i = pick ? pick(v.hand, v.offer) : -1;
+  if (i < 0 || i >= v.hand.length) i = Math.floor(Math.random() * v.hand.length);
+  g.aimAt(id, i);
+  c.refresh();
+  await c.wait(1300);
+  g.steal(id, i);
+  c.refresh();
+  await c.wait(1100);
+}
+
+/** Termina el turno del bot: guarda pares, saca de la lavadora si toca y pasa. */
+async function botFinish(c: Ctx, id: string) {
+  const { g } = c;
+  for (let k = 0; k < 20 && g.s.phase === 'turn' && g.s.robberId === id && g.s.step === 'act'; k++) {
+    if (!g.autoStep(id)) break;
+    c.refresh();
+    await c.wait(1100);
+  }
+}
+
+/** Los bots buscan sus pares y quedan listos. */
+async function botsPrep(c: Ctx) {
+  for (const id of [HILO, LANA]) {
+    for (let k = 0; k < 10; k++) {
+      const p = c.g.player(id);
+      if (!p || p.ready || c.g.s.phase !== 'prep') break;
+      c.g.autoStep(id);
+      c.refresh();
+      await c.wait(600);
+    }
+  }
 }
 
 const STEPS: Step[] = [
   {
-    title: '🧺 Bienvenido a la lavandería',
-    text: 'Todos los calcetines vienen en **pares**, menos uno: **La Peste** 🪰, que no tiene pareja. Gana quien se quede sin calcetines. Quien termine con La Peste, **pierde**',
-    hand: ['fresita', PESTE_ID, 'dino'],
-    drawer: 0,
+    title: '🎓 Tu primera partida',
+    text: 'Juegas contra dos bots: **Lana** y **Hilo**. Aquí no hay prisa: nadie mueve hasta que pulses el botón de este cuadro. Puedes salir cuando quieras con la puerta de arriba',
+    at: 'mid',
+    next: 'Empezar',
   },
   {
-    title: '1. Guarda tus pares',
-    text: 'Al empezar, todos buscan a la vez. Toca **dos calcetines iguales** para guardarlos en el cajón. Guarda tus dos pares',
-    hand: ['fresita', 'dino', PESTE_ID, 'fresita', 'gamer', 'dino'],
-    drawer: 0,
+    title: '🎯 El objetivo',
+    text: 'Todos los calcetines vienen en **pares**, menos **La Peste** 🪰, que nunca se puede guardar. Gana quien se queda sin calcetines. Quien termina con La Peste, **pierde**',
+    at: 'mid',
+    next: 'Siguiente',
   },
   {
-    title: '2. ¡Listo!',
-    text: 'Ya no te quedan pares: pulsa **¡Listo!** para avisar a los demás',
-    hand: [PESTE_ID, 'gamer'],
-    drawer: 2,
+    title: '👥 Los demás jugadores',
+    text: 'Aquí arriba están Lana y Hilo. No ves sus calcetines, pero sí **cuántos tienen** y cuántos pares guardaron',
+    focus: 'seats',
+    at: 'bottom',
+    next: 'Siguiente',
   },
   {
-    title: '3. Róbale a tu vecino',
-    text: 'En tu turno le robas un calcetín a tu vecino **sin verlo**. Toca uno de los calcetines de Bot Pelusa',
-    hand: [PESTE_ID, 'gamer'],
-    rival: 3,
-    drawer: 2,
+    title: '🫧 La lavadora y el cajón',
+    text: 'En el centro está la **lavadora**, con los calcetines que sobraron al repartir, y el **cajón de pares**, donde cuelgan los últimos pares que se guardaron',
+    focus: 'washer drawer',
+    at: 'bottom',
+    next: 'Siguiente',
   },
   {
-    title: '4. La lavadora',
-    text: 'Otro turno: roba otra vez. Si lo que robas **no hace par**, sacas uno de la **lavadora** 🫧',
-    hand: [PESTE_ID],
-    rival: 2,
-    drawer: 3,
+    title: '🧺 Tu cesto',
+    text: 'Abajo está tu **cesto**: solo tú ves tus calcetines. Al empezar, todos buscan sus pares a la vez, sin turnos',
+    focus: 'hand',
+    at: 'top',
+    next: 'Siguiente',
   },
   {
-    title: '5. Termina tu turno',
-    text: 'Cuando acabes, pulsa **Terminar turno**. Ahora tu otro vecino te robará a ti, y así en cadena',
-    hand: [PESTE_ID],
-    drawer: 4,
+    title: '🧦 Guarda un par',
+    text: 'Toca un calcetín y después **su pareja** (el mismo dibujo). Así se guarda en el cajón',
+    focus: 'hand',
+    at: 'top',
+    allow: ['pair'],
+    done: (g) => mine(g).pairs >= 1,
   },
   {
-    title: '6. ¡Que te roben La Peste!',
-    text: 'Ahora Bot Pelusa te roba a ti. Truco: **toca un calcetín para ofrecerlo** 🎣 y despistar. Ofrécele La Peste, a ver si pica',
-    hand: [PESTE_ID, 'rana'],
-    drawer: 4,
+    title: '🧦 Otro más',
+    text: '¡Bien! Hay otro par escondido en tu cesto: búscalo y guárdalo',
+    focus: 'hand',
+    at: 'top',
+    allow: ['pair'],
+    done: (g) => mine(g).pairs >= 2,
   },
   {
-    title: '🎉 ¡Ya sabes jugar!',
-    text: 'Se juega hasta que todos guardan sus pares. Quien se queda con **La Peste** al final, pierde la ronda. ¡Ahora pruébalo contra bots o con tus amigos!',
-    hand: [],
-    drawer: 4,
+    title: '🪰 Esta es La Peste',
+    text: 'Te tocó La Peste. No tiene pareja, así que no se puede guardar: tu plan es que **alguien te la robe**. Nadie sabe que la tienes 🤫',
+    focus: 'peste',
+    at: 'top',
+    next: 'Siguiente',
+  },
+  {
+    title: '✓ ¡Listo!',
+    text: 'Mientras tanto, Lana y Hilo guardan sus pares: cuando terminan aparece **✓ Listo** sobre ellos. Como a ti ya no te quedan pares, pulsa **¡Listo!**',
+    focus: 'act seats',
+    at: 'mid',
+    allow: ['ready'],
+    enter: botsPrep,
+    done: (g) => g.s.phase === 'turn',
+  },
+  {
+    title: '🔄 Empiezan los turnos',
+    text: 'Empieza quien tiene **menos calcetines**: Hilo. Le roba al vecino que tenga más: Lana. Después, **quien robó pasa a ser robado** por su otro vecino, y así en cadena. Si hay empate, se tiran dados',
+    focus: 'seats status',
+    at: 'bottom',
+    next: 'Siguiente',
+  },
+  {
+    title: '👀 Mira a los demás',
+    text: 'Le toca a Hilo. Sobre los jugadores ves **🫳 Roba** y **😬 Le roban**. En el centro aparece el cesto de Lana boca abajo: fíjate a cuál apunta Hilo',
+    focus: 'seats steal',
+    at: 'bottom',
+    next: 'Ver qué hace Hilo ▶',
+    act: async (c) => {
+      await botSteal(c, HILO, (hand) => hand.findIndex((x) => x.kind === FIRST_STEAL));
+      // hizo par: lo guarda
+      c.g.autoStep(HILO);
+      c.refresh();
+      await c.wait(700);
+    },
+  },
+  {
+    title: '✨ Hilo hizo par',
+    text: 'El calcetín que robó **tenía pareja** en su cesto, así que la guardó: mira el cajón. Como hizo par, no necesita la lavadora y termina su turno',
+    focus: 'drawer',
+    at: 'bottom',
+    next: 'Que termine su turno ▶',
+    act: (c) => botFinish(c, HILO),
+  },
+  {
+    title: '🫳 ¡Te toca!',
+    text: 'Ahora robas tú a **Hilo**: elige uno de sus calcetines boca abajo. En el computador haz clic; en el celular toca una vez para apuntar y otra para robar',
+    focus: 'steal',
+    at: 'bottom',
+    allow: ['aim', 'steal'],
+    done: (g) => g.s.robberId === ME && g.s.step === 'act',
+  },
+  {
+    title: '🫧 No hizo par',
+    text: 'El calcetín que robaste (marcado **¡Nuevo!**) no tiene pareja en tu cesto. Cuando pasa eso, sacas uno de la **lavadora**: pulsa **Sacar de la lavadora** o toca la lavadora',
+    focus: 'washer act',
+    at: 'top',
+    allow: ['draw'],
+    done: (g) => g.s.drew,
+  },
+  {
+    title: '🎉 ¡Suerte!',
+    text: 'Lo que salió de la lavadora **sí tiene pareja** en tu cesto: guárdalo tocando los dos',
+    focus: 'hand',
+    at: 'top',
+    allow: ['pair'],
+    done: (g) => !findPair(mine(g).hand),
+  },
+  {
+    title: '✓ Termina tu turno',
+    text: 'Ya no tienes pares: pulsa **Terminar turno**. En una partida normal cada turno tiene tiempo; si se acaba, se juega solo por ti',
+    focus: 'act',
+    at: 'top',
+    allow: ['end'],
+    done: (g) => g.s.robberId !== ME,
+  },
+  {
+    title: '😬 Ahora te roban a ti',
+    text: 'Tú le robaste a Hilo; ahora tu otro vecino, **Lana, te roba a ti**. Lana solo ve los dorsos de tus calcetines, igual que tú viste los de Hilo. Mientras elige, puedes despistarla',
+    focus: 'seats steal',
+    at: 'bottom',
+    next: 'Siguiente',
+  },
+  {
+    title: '🧰 Tus herramientas',
+    text: '**Esconder** tapa tus calcetines por si alguien mira tu pantalla. **Cómo me ven** muestra tu cesto como lo ve quien te roba y te deja cambiar su forma. **Auto** guarda tus pares solo. **Barajar** revuelve tu cesto. **Ofrecer** 🎣 marca un calcetín para tentar a quien te roba',
+    focus: 'tools',
+    at: 'top',
+    next: 'Siguiente',
+  },
+  {
+    title: '🎣 Ofrécele La Peste',
+    text: 'Toca **La Peste** en tu cesto: Lana la verá marcada como ofrecida. ¿Será una trampa o un regalo? Ella no lo sabe',
+    focus: 'peste',
+    at: 'top',
+    allow: ['offer'],
+    done: (g) => mine(g).hand.find((c) => c.id === mine(g).offer)?.kind === PESTE_ID,
+  },
+  {
+    title: '🤞 ¿Picará?',
+    text: 'Quien te roba puede llevarse el ofrecido o cualquier otro. Veamos qué hace Lana',
+    focus: 'steal',
+    at: 'top',
+    next: 'Ver qué hace Lana ▶',
+    act: (c) => botSteal(c, LANA, (hand, offer) => hand.findIndex((x) => x.id === offer)),
+  },
+  {
+    title: '🥳 ¡Picó!',
+    text: 'Lana se llevó La Peste: ahora la tiene ella, aunque se la puede pasar a otro. Como La Peste no hace par, Lana tiene que **sacar de la lavadora**',
+    focus: 'washer',
+    at: 'bottom',
+    next: 'Que termine su turno ▶',
+    act: (c) => botFinish(c, LANA),
+  },
+  {
+    title: '📖 Cómo leer la partida',
+    text: 'Mientras juegan los demás, fíjate en **quién roba a quién** y en cuántos calcetines le quedan a cada uno. Si alguien se lleva La Peste, sabes dónde está… hasta que se la roben. Ojo: la otra Peste sigue escondida en la lavadora',
+    focus: 'seats',
+    at: 'bottom',
+    next: 'Siguiente',
+  },
+  {
+    title: '🏁 Ahora juegas tú',
+    text: 'Desde aquí la partida es de verdad: los bots roban al azar y puedes ganar o perder. Cuando le toque a un bot, pulsa **▶** para ver su jugada',
+    at: 'mid',
+    next: '¡A jugar!',
   },
 ];
+
+const NO_STREAM: StreamCtl = { allowed: false, on: false, alive: false, open() {}, exit() {}, close() {}, notice() {} };
 
 export function Tutorial() {
   const t = useT();
   const router = useRouter();
   const settings = useSettings();
+  const gRef = useRef<Game | null>(null);
+  const [view, setView] = useState<PublicView | null>(null);
   const [step, setStep] = useState(0);
-  const [hand, setHand] = useState<C[]>(() => cards(...STEPS[0].hand));
-  const [rival, setRival] = useState(0);
-  const [pairs, setPairs] = useState<string[]>([]);
-  const [sel, setSel] = useState<string | null>(null);
-  const [fresh, setFresh] = useState<string | null>(null);
-  const [shake, setShake] = useState<string[]>([]);
-  const [offered, setOffered] = useState<string | null>(null);
-  const [phase, setPhase] = useState<'steal' | 'act' | 'draw' | 'none'>('none');
-  const [note, setNote] = useState('');
-  const [done, setDone] = useState(true);
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const s = STEPS[step];
+  const [busy, setBusy] = useState(false);
+  const [small, setSmall] = useState(false);
+  const [fresh, setFresh] = useState<Set<string>>(new Set());
+  const [fx, setFx] = useState<{ id: number; from: string; emote: string }[]>([]);
+  const [toasts, setToasts] = useState<{ id: number; text: string; kind?: 'good' | 'warn' }[]>([]);
+  const alive = useRef(true);
+  const lastSeq = useRef(0);
+  const toastSeq = useRef(0);
 
-  const enter = (i: number) => {
-    if (timer.current) clearTimeout(timer.current);
-    const st = STEPS[i];
-    setStep(i);
-    setHand(cards(...st.hand));
-    setRival(st.rival ?? 0);
-    setSel(null);
-    setFresh(null);
-    setOffered(null);
-    setNote('');
-    setPhase(st.rival ? 'steal' : 'none');
-    setPairs(PAIRS.slice(0, st.drawer));
-    // pasos que solo explican: se puede seguir sin hacer nada
-    setDone(i === 0 || i === STEPS.length - 1);
-  };
+  const toast = useCallback((text: string, kind?: 'good' | 'warn', ms = 2800) => {
+    const id = ++toastSeq.current;
+    setToasts((x) => [...x.slice(-2), { id, text, kind }]);
+    setTimeout(() => setToasts((x) => x.filter((m) => m.id !== id)), ms);
+  }, []);
 
-  // narrador: lee cada paso al entrar (y lo que va pasando)
+  const refresh = useCallback(() => {
+    const g = gRef.current;
+    if (!g || !alive.current) return;
+    calm(g);
+    setView(g.viewFor(ME));
+  }, []);
+
+  const ctx = useCallback(
+    (): Ctx => ({
+      g: gRef.current!,
+      refresh,
+      wait: (ms) => new Promise((r) => setTimeout(r, ms)),
+    }),
+    [refresh],
+  );
+
+  const reset = useCallback(() => {
+    const p = getProfile();
+    gRef.current = createTutorialGame({
+      name: p.name || t('Tú'),
+      avatar: avatarEmoji(p),
+      cosmetics: { back: equippedKey(p, 'back'), frame: equippedKey(p, 'frame'), peste: equippedKey(p, 'peste'), fondo: equippedKey(p, 'fondo'), efecto: equippedKey(p, 'efecto') },
+    });
+    lastSeq.current = 0;
+    setFresh(new Set());
+    setStep(0);
+    setBusy(false);
+    setSmall(false);
+    refresh();
+  }, [refresh, t]);
+
   useEffect(() => {
-    if (settings.voice) say(t(s.text), { urgent: true });
+    alive.current = true;
+    // el tutorial enseña a guardar pares a mano
+    setSettings({ autoPairs: false });
+    reset();
+    return () => {
+      alive.current = false;
+      hush();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // sonidos, «¡Nuevo!» y avisos de lo que pasa en la mesa
+  useEffect(() => {
+    if (!view) return;
+    const news = view.events.filter((e) => e.seq > lastSeq.current);
+    if (!news.length) return;
+    lastSeq.current = news[news.length - 1].seq;
+    const name = (id: string) => view.players.find((p) => p.id === id)?.name ?? '';
+    for (const e of news) {
+      switch (e.type) {
+        case 'turn':
+          setFresh(new Set());
+          if (e.robber === ME) sfx.turn();
+          break;
+        case 'steal':
+          if (e.robber === ME) {
+            sfx.steal();
+            setFresh(new Set([e.cardId]));
+            if (e.kind === PESTE_ID) toast(t('¡Uy! Te llevaste La Peste 🪰'), 'warn');
+          } else if (e.victim === ME) {
+            sfx.stolen();
+            toast(e.kind === PESTE_ID ? t('¡{name} se llevó La Peste! 🎉', { name: name(e.robber) }) : t('{name} te robó un calcetín', { name: name(e.robber) }), e.kind === PESTE_ID ? 'good' : undefined);
+          }
+          break;
+        case 'pair': {
+          if (e.by === ME) sfx.pair();
+          const id = Math.random();
+          setFx((f) => [...f, { id, from: e.by, emote: '✨' }]);
+          setTimeout(() => setFx((f) => f.filter((x) => x.id !== id)), 1600);
+          break;
+        }
+        case 'draw':
+          if (e.by === ME) {
+            sfx.draw();
+            setFresh((s) => new Set([...s, e.cardId]));
+          }
+          break;
+        case 'out':
+          if (e.id === ME) {
+            sfx.out();
+            confetti(60);
+            toast(t('¡Saliste! Puesto #{n} 🎉', { n: e.place }), 'good', 4000);
+          } else toast(t('{name} se quedó sin calcetines (#{n})', { name: name(e.id), n: e.place }));
+          break;
+        case 'over':
+          if (e.loser === ME) sfx.lose();
+          else {
+            sfx.win();
+            confetti(90);
+          }
+          break;
+      }
+    }
+  }, [view, t, toast]);
+
+  const free = step >= STEPS.length;
+  const cur = free ? null : STEPS[step];
+
+  const go = useCallback((n: number) => {
+    setSmall(false);
+    setStep(n);
+  }, []);
+
+  // al llegar a un paso: lo que hacen los bots solos (sin pulsar nada)
+  useEffect(() => {
+    const st = STEPS[step];
+    if (!st?.enter || !gRef.current) return;
+    setBusy(true);
+    st.enter(ctx()).finally(() => alive.current && setBusy(false));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [step]);
+
+  // el paso se completa solo al hacer lo que pide
   useEffect(() => {
-    if (note && settings.voice) say(note);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [note]);
-  useEffect(() => () => void (timer.current && clearTimeout(timer.current)), []);
-  // al salir del tutorial (✕, «Salir», atrás…) el narrador se calla
-  useEffect(() => () => hush(), []);
-  const speaking = useSpeaking();
-
-  const nudge = (ids: string[]) => {
-    setShake(ids);
-    setTimeout(() => setShake([]), 400);
-  };
-
-  const savePair = (a: C, b: C) => {
-    sfx.pair();
-    const rest = hand.filter((c) => c.id !== a.id && c.id !== b.id);
-    setHand(rest);
-    setPairs((ps) => [...ps.filter((k) => k !== a.kind), a.kind]);
-    setSel(null);
-    setFresh(null);
-    if (step === 1) {
-      const left = rest.filter((c) => c.kind !== PESTE_ID);
-      const more = left.some((c, i) => left.findIndex((x) => x.kind === c.kind) !== i);
-      if (more) setNote(t('¡Bien! Queda otro par por guardar'));
-      else {
-        setNote(t('¡Perfecto! Tus pares están en el cajón'));
-        setDone(true);
-      }
-    } else {
-      setNote(t('¡Par guardado!'));
-      setPhase('none');
-      setDone(true);
+    const g = gRef.current;
+    if (!g || !cur?.done || busy) return;
+    if (cur.done(g)) {
+      const id = setTimeout(() => go(step + 1), 500);
+      return () => clearTimeout(id);
     }
-  };
+  }, [view, cur, busy, step, go]);
 
-  const tapMine = (c: C) => {
-    if (step === 6) {
-      if (offered) return;
-      sfx.select();
-      setOffered(c.id);
-      setNote(c.kind === PESTE_ID ? t('Ofreciste La Peste… Bot Pelusa está eligiendo') : t('Ofreciste un calcetín… Bot Pelusa está eligiendo'));
-      timer.current = setTimeout(() => {
-        setOffered(null);
-        if (c.kind === PESTE_ID) {
-          sfx.win();
-          setHand((h) => h.filter((x) => x.id !== c.id));
-          setNote(t('¡Picó! Bot Pelusa se llevó La Peste 🎉'));
-          setDone(true);
-        } else {
-          sfx.stolen();
-          setNote(t('Bot Pelusa se llevó tu calcetín… Esta vez ofrécele La Peste'));
-          setHand(cards(PESTE_ID, 'rana'));
+  // narrador: lee cada paso
+  useEffect(() => {
+    if (!settings.voice || !cur) return;
+    const id = setTimeout(() => say(`${t(cur.title)}. ${t(cur.text)}`.replace(/\*\*/g, '')), 300);
+    return () => clearTimeout(id);
+  }, [cur, settings.voice, t]);
+
+  const send = useCallback(
+    (m: ClientMsg) => {
+      const g = gRef.current;
+      if (!g) return;
+      // (mientras los bots buscan sus pares ya puedes pulsar «¡Listo!»: la ronda empieza cuando todos lo estén)
+      const allowed = FREE_MOVES.includes(m.t) || (free ? !busy : !!cur?.allow?.includes(m.t));
+      // en el paso de ofrecer, solo La Peste
+      const wrongOffer = !free && m.t === 'offer' && g.player(ME)!.hand.find((c) => c.id === m.card)?.kind !== PESTE_ID;
+      if (!allowed || wrongOffer) {
+        if (!busy) {
+          sfx.nope();
+          toast(t('👆 Primero haz lo que pide el cuadro de ayuda'), 'warn');
         }
-      }, 1600);
-      return;
+        return;
+      }
+      let r: Result | null = null;
+      switch (m.t) {
+        case 'pair':
+          r = g.pair(ME, m.a, m.b);
+          break;
+        case 'ready':
+          r = g.ready(ME);
+          break;
+        case 'aim':
+          r = g.aimAt(ME, m.index);
+          break;
+        case 'steal':
+          r = g.steal(ME, m.index);
+          break;
+        case 'draw':
+          r = g.draw(ME);
+          break;
+        case 'end':
+          r = g.endTurn(ME);
+          break;
+        case 'offer':
+          r = g.offerCard(ME, m.index, m.card);
+          break;
+        case 'reorder':
+          r = g.reorder(ME, m.order);
+          break;
+        case 'shuffle':
+          r = g.shuffleHand(ME);
+          break;
+        case 'layout':
+          r = g.setLayout(ME, m.layout);
+          break;
+        case 'arrange':
+          r = g.arrange(ME, m.pos);
+          break;
+        default:
+          return;
+      }
+      if (r && !r.ok && r.error) {
+        sfx.nope();
+        toast(trServer(t, r.error), 'warn');
+      }
+      refresh();
+    },
+    [busy, free, cur, refresh, t, toast],
+  );
+
+  const runAct = async (act?: (c: Ctx) => Promise<void>, then?: () => void) => {
+    if (busy) return;
+    if (act) {
+      setBusy(true);
+      try {
+        await act(ctx());
+      } finally {
+        if (alive.current) setBusy(false);
+      }
     }
-    const canPair = step === 1 || ((step === 3 || step === 4) && phase === 'act');
-    if (!canPair) {
-      nudge([c.id]);
-      if (step >= 3 && step <= 4 && phase === 'steal') setNote(t('Primero roba: toca un calcetín de Bot Pelusa'));
-      if (step === 4 && phase === 'draw') setNote(t('No hace par: toca la lavadora para sacar otro'));
-      return;
-    }
-    if (c.kind === PESTE_ID) {
-      sfx.nope();
-      nudge([c.id]);
-      setNote(t('La Peste no tiene pareja: nunca se puede guardar'));
-      return;
-    }
-    if (!sel || sel === c.id) {
-      sfx.select();
-      setSel(sel === c.id ? null : c.id);
-      return;
-    }
-    const a = hand.find((x) => x.id === sel)!;
-    if (a.kind !== c.kind) {
-      sfx.nope();
-      nudge([a.id, c.id]);
-      setSel(null);
-      setNote(t('Esos dos no son iguales. Busca dos idénticos'));
-      return;
-    }
-    savePair(a, c);
+    if (alive.current) then?.();
   };
 
-  const steal = () => {
-    if (phase !== 'steal') return;
-    sfx.steal();
-    const got = cards(step === 3 ? 'gamer' : 'unicornio')[0];
-    setRival((r) => r - 1);
-    setHand((h) => [...h, got]);
-    setFresh(got.id);
-    if (step === 3) {
-      setPhase('act');
-      setNote(t('¡Te llevaste un calcetín Gamer! Hace par con el tuyo: toca los dos para guardarlos'));
-    } else {
-      setPhase('draw');
-      setNote(t('No hace par con ninguno tuyo. Toca la lavadora para sacar otro'));
-    }
+  // en la parte libre: el turno de un bot se ve al pulsar ▶ (si ya saliste, siguen solos)
+  const botTurn = useCallback(async (c: Ctx, id: string) => {
+    await botSteal(c, id, (hand, offer) => (offer && Math.random() < 0.5 ? hand.findIndex((x) => x.id === offer) : -1));
+    await botFinish(c, id);
+  }, []);
+  const g = gRef.current;
+  const me = view?.players.find((p) => p.id === ME);
+  const robber = view?.players.find((p) => p.id === view.robberId);
+  const victim = view?.players.find((p) => p.id === view.victimId);
+  const botPlays = free && view?.phase === 'turn' && !!robber?.bot;
+  useEffect(() => {
+    if (!botPlays || !me?.out || busy || !g) return;
+    const id = setTimeout(() => runAct((c) => botTurn(c, robber!.id)), 900);
+    return () => clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [botPlays, me?.out, busy, view?.robberId, view?.step]);
+
+  // si saltaste la explicación antes de los turnos, los bots también buscan sus pares
+  const botsPending = free && view?.phase === 'prep' && view.players.some((p) => p.bot && !p.ready);
+  useEffect(() => {
+    if (botsPending && !busy) runAct(botsPrep);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [botsPending]);
+
+  const exit = async () => {
+    const over = view?.phase === 'over';
+    if (!over && !(await askConfirm(t('¿Salir del tutorial? Puedes volver cuando quieras'), { icon: '🚪', yes: t('Salir'), no: t('Seguir'), danger: true }))) return;
+    router.push('/');
   };
 
-  const drawWasher = () => {
-    if (phase !== 'draw') return;
-    sfx.draw();
-    const got = cards('unicornio')[0];
-    setHand((h) => [...h, got]);
-    setFresh(got.id);
-    setPhase('act');
-    setNote(t('¡Suerte! El de la lavadora hace par. Guárdalos'));
-  };
+  const scene = useMemo(() => sceneProps(resolveScene(view?.settings.scene, 'TUTO')), [view?.settings.scene]);
 
-  const isLast = step === STEPS.length - 1;
-  const twin = sel ? hand.find((c) => c.id === sel)?.kind : undefined;
-
-  return (
-    <div className="tuto">
-      <div className="tuto-dots" aria-label={t('Paso {n} de {total}', { n: step + 1, total: STEPS.length })}>
-        {STEPS.map((_, i) => (
-          <span key={i} className={i === step ? 'on' : i < step ? 'past' : ''} />
-        ))}
+  if (!view || !me) {
+    return (
+      <div className="table no-scene">
+        <div style={{ margin: 'auto', textAlign: 'center' }}>
+          <span className="loader-sock" aria-hidden />
+        </div>
       </div>
-      <div className="panel tuto-card">
-        {/* en el celular acostado: explicación a la izquierda y mesa a la derecha (sin ellas, display: contents) */}
-        <div className="tuto-info">
-        <div className="row between" style={{ alignItems: 'flex-start' }}>
-          <h2 style={{ margin: 0, flex: 1 }}>{t(s.title)}</h2>
-          {speaking ? (
-            <button className="icon-btn on" title={t('Detener la voz')} aria-label={t('Detener la voz')} onClick={hush}>
-              <Icon name="stop" />
-            </button>
-          ) : (
-            <button className="icon-btn" title={t('Escuchar')} aria-label={t('Escuchar')} onClick={() => say(t(s.text), { urgent: true, force: true })}>
-              <Icon name="sound" />
-            </button>
-          )}
-          <Link href="/" className="icon-btn" title={t('Salir del tutorial')} aria-label={t('Salir del tutorial')}>
-            ✕
+    );
+  }
+
+  const over = view.phase === 'over';
+  const loser = view.players.find((p) => p.id === view.loserId);
+
+  // ---------- cuadro de ayuda ----------
+  let box: React.ReactNode;
+  let at: Where = cur?.at ?? 'bottom';
+  if (over) {
+    at = 'mid';
+    const lost = view.loserId === ME;
+    box = (
+      <>
+        <h3>{ico(lost ? t('🪰 Te quedaste con La Peste') : me.place === 1 ? t('🏆 ¡Ganaste!') : t('🎉 ¡Te salvaste!'))}</h3>
+        <p>
+          <Rich
+            text={
+              lost
+                ? t('Esta vez perdiste, pero ya sabes jugar. En las partidas de verdad cada turno tiene tiempo y puedes jugar con amigos o contra bots')
+                : t('**{name}** se quedó con La Peste. Ya sabes jugar: en las partidas de verdad cada turno tiene tiempo y puedes jugar con amigos o contra bots', { name: loser?.name ?? '' })
+            }
+          />
+        </p>
+        <ol className="tuto-places">
+          {[...view.players]
+            .sort((a, b) => (a.place ?? 99) - (b.place ?? 99))
+            .map((p) => (
+              <li key={p.id} className={`${p.id === ME ? 'me' : ''} ${p.id === view.loserId ? 'peste' : ''}`}>
+                <span className="em">{p.id === view.loserId ? '🪰' : p.place === 1 ? '🥇' : p.place === 2 ? '🥈' : '🥉'}</span>
+                <Avatar emoji={p.avatar} frame={p.cosmetics.frame} size={30} />
+                <b>{p.name}</b>
+                <small className="muted">{p.id === view.loserId ? t('Perdió') : t('{n} pares', { n: p.pairs })}</small>
+              </li>
+            ))}
+        </ol>
+        <div className="tuto-btns">
+          <button type="button" className="btn ghost" onClick={reset}>
+            {ico(t('🔁 Repetir tutorial'))}
+          </button>
+          <Link href="/" className="btn">
+            {ico(t('🎮 Ir a jugar'))}
           </Link>
         </div>
-        <p className="tuto-text">
-          <Rich text={t(s.text)} />
-        </p>
-        </div>
-
-        <div className="tuto-play">
-
-        {s.rival !== undefined && (
-          <div className="tuto-rival">
-            <span className="tag"><Icon name="bot" /> Bot Pelusa</span>
-            <div className="hand tuto-hand tuto-basket">
-              {Array.from({ length: rival }, (_, i) => (
-                <CardBack key={i} className={phase === 'steal' ? 'selectable tuto-aim' : ''} onClick={steal} role="button" aria-label={t('Robar este calcetín')} />
-              ))}
-            </div>
-          </div>
-        )}
-
-        {step >= 1 && step <= 5 && (
-          <div className="tuto-table">
-            {/* las mismas piezas que la partida: tendedero con los pares y lavadora */}
-            <div className="tuto-line">
-              <div className="line-pairs">
-                {pairs.map((k) => (
-                  <span key={k} className="hung">
-                    <Sock kind={k} size={22} />
-                    <Sock kind={k} size={22} />
-                  </span>
-                ))}
-              </div>
-              <small className="lbl">{t('Pares en el cajón: {n}', { n: pairs.length })}</small>
-            </div>
-            {step === 4 && (
-              <button className={`tuto-washer ${phase === 'draw' ? 'hot' : ''}`} onClick={drawWasher} disabled={phase !== 'draw'} aria-label={t('Lavadora')}>
-                <span className="art-washer" data-state={phase === 'draw' ? 'open' : 'spin'} aria-hidden />
-                <small>{t('Lavadora')}</small>
+      </>
+    );
+  } else if (free) {
+    if (botPlays && robber && victim) {
+      const onMe = victim.id === ME;
+      // si te roban a ti, el cuadro no tapa tu cesto (puedes ofrecer o cambiar la forma)
+      at = onMe ? 'top' : 'bottom';
+      box = (
+        <>
+          <h3>{ico(onMe ? t('😬 {a} te roba a ti', { a: robber.name }) : t('👀 {a} le roba a {b}', { a: robber.name, b: victim.name }))}</h3>
+          {onMe && !busy && <p>{t('Antes de que robe puedes ofrecer un calcetín o cambiar la forma de tu cesto')}</p>}
+          {me.out && <p>{t('Ya saliste: mira cómo termina')}</p>}
+          {!me.out && (
+            <div className="tuto-btns">
+              <button type="button" className="btn" disabled={busy} onClick={() => runAct((c) => botTurn(c, robber.id))}>
+                {ico(busy ? t('Jugando…') : t('▶ Ver la jugada de {name}', { name: robber.name }))}
               </button>
-            )}
-          </div>
-        )}
-
-        {hand.length > 0 && (
-          <div className="tuto-mine">
-            {step > 0 && <span className="tag mint">{t('Tu cesto')}</span>}
-            <div className={`hand tuto-hand ${step > 0 ? 'tuto-basket' : ''}`}>
-              {hand.map((c) => (
-                <CardFace
-                  key={c.id}
-                  kind={c.kind}
-                  lock
-                  onClick={step === 0 ? undefined : () => tapMine(c)}
-                  className={[
-                    step > 0 ? 'selectable' : '',
-                    sel === c.id ? 'selected' : '',
-                    twin && c.kind === twin && c.id !== sel && c.kind !== PESTE_ID ? 'twin' : '',
-                    fresh === c.id ? 'fresh' : '',
-                    shake.includes(c.id) ? 'shake' : '',
-                    offered === c.id ? 'offered' : '',
-                  ].join(' ')}
-                >
-                  {fresh === c.id && <span className="card-tag aim-tag">{t('¡Nuevo!')}</span>}
-                  {offered === c.id && <span className="card-tag offer-tag">{ico(t('🎣 Ofrecido'))}</span>}
-                </CardFace>
-              ))}
             </div>
-          </div>
+          )}
+        </>
+      );
+    } else box = null;
+  } else if (cur) {
+    box = (
+      <>
+        <span className="tuto-count">{t('Paso {n} de {total}', { n: step + 1, total: STEPS.length })}</span>
+        <h3>{ico(t(cur.title))}</h3>
+        {!small && (
+          <p>
+            <Rich text={t(cur.text)} />
+          </p>
         )}
-
-        {step === 2 && !done && (
-          <div className="center">
-            <button
-              className="btn pulse"
-              onClick={() => {
-                sfx.turn();
-                setNote(t('¡Bien! Cuando todos están listos, empiezan los turnos'));
-                setDone(true);
-              }}
-            >
-              {ico(t('✓ ¡Listo!'))}
-            </button>
-          </div>
-        )}
-        {step === 5 && !done && (
-          <div className="center">
-            <button
-              className="btn pulse"
-              onClick={() => {
-                sfx.turn();
-                setNote(t('¡Turno terminado! Ahora te toca defenderte'));
-                setDone(true);
-              }}
-            >
-              {t('Terminar turno')}
+        {cur.next && (
+          <div className="tuto-btns">
+            <button type="button" className="btn" disabled={busy} onClick={() => runAct(cur.act, () => go(step + 1))}>
+              {ico(busy ? t('Jugando…') : t(cur.next))}
             </button>
           </div>
         )}
+      </>
+    );
+  }
 
-        </div>
+  // celular acostado: el cuadro va a un costado; a la derecha si lo que se explica son los jugadores (van a la izquierda)
+  const focus = over || free ? '' : (cur?.focus ?? '');
+  const side = over ? '' : /seats/.test(focus) && !/act|tools/.test(focus) ? 'side-right' : 'side-left';
 
-        <p className={`tuto-note ${note ? 'show' : ''}`} aria-live="polite">
-          {note || ' '}
-        </p>
-
-        {isLast ? (
-          <div className="actions">
-            <button className="btn big pulse" onClick={() => router.push(`/sala/${newRoomCode()}`)}>
-              {ico(t('🤖 Jugar contra bots'))}
-            </button>
-            <button className="btn ghost" onClick={() => enter(0)}>
-              {ico(t('↺ Repetir tutorial'))}
-            </button>
-            <Link className="btn ghost" href="/reglas">
-              {ico(t('📖 Reglas completas'))}
-            </Link>
+  return (
+    <div className="table stage tuto" data-focus={focus} {...scene}>
+      <div className="toasts" aria-live="polite">
+        {toasts.map((x) => (
+          <div key={x.id} className={`toast ${x.kind ?? ''}`}>
+            {ico(x.text)}
           </div>
-        ) : (
-          <div className="row between tuto-nav">
-            {step === 0 ? (
-              <Link className="btn ghost" href="/">
-                {ico(t('✕ Salir'))}
-              </Link>
-            ) : (
-              <button className="btn ghost" onClick={() => enter(step - 1)}>
-                {t('← Atrás')}
-              </button>
-            )}
-            <button className={`btn ${done ? 'pulse' : ''}`} onClick={() => enter(step + 1)} disabled={!done}>
-              {step === 0 ? t('¡Empezar!') : t('Siguiente →')}
-            </button>
-          </div>
+        ))}
+      </div>
+
+      <div className="table-top">
+        <button className="icon-btn leave-btn" title={t('Salir del tutorial')} aria-label={t('Salir del tutorial')} onClick={exit}>
+          <Icon name="leave" />
+        </button>
+        <span className="code">{ico(t('🎓 Tutorial'))}</span>
+        <span className="spacer" />
+        {!free && !over && step > 0 && step < STEPS.length - 1 && (
+          <button type="button" className="btn ghost small" onClick={() => go(STEPS.length - 1)} title={t('Saltar la explicación y jugar el resto de la partida')}>
+            {t('Saltar explicación')}
+          </button>
         )}
       </div>
-      {!settings.voice && (
-        <p className="muted small center">
-          {t('¿Prefieres escucharlo? Activa el narrador por voz en Ajustes')} · <Link href="/ajustes">{t('Ir a Ajustes')}</Link>
-        </p>
+
+      {view.phase === 'prep' || view.phase === 'turn' ? (
+        <GameView view={view} send={send} fx={fx} fresh={fresh} bubbles={{}} settings={settings} stream={NO_STREAM} />
+      ) : null}
+
+      {box && (
+        <div className={`tuto-coach at-${at} ${side} ${small ? 'small' : ''}`} role="dialog" aria-live="polite">
+          {!over && cur && (
+            <button type="button" className="tuto-min" aria-label={small ? t('Ver más') : t('Ver menos')} onClick={() => setSmall((s) => !s)}>
+              {small ? '▾' : '▴'}
+            </button>
+          )}
+          {box}
+        </div>
       )}
     </div>
   );

@@ -1391,7 +1391,7 @@ function useShowProfile(view: PublicView) {
 
 // La mesa de juego
 
-function GameView({
+export function GameView({
   view,
   send,
   fx,

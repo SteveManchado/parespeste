@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { PESTE_ID, SOCKS, type RoomSummary } from '@pp/engine';
 import { PESTES } from '@/lib/artManifest';
-import { AdSlot, CardFace, Footer, TopNav } from '@/components/bits';
+import { AdSlot, CardFace, Footer, ShareSite, TopNav } from '@/components/bits';
 import { Art, Sock } from '@/components/Sock';
 import { useProfile } from '@/lib/profile';
 import { COLLECTIBLE } from '@/lib/calcepedia';
@@ -201,9 +201,12 @@ export function Home() {
                 </div>
               );
             })()}
-            <Link className="menu-tuto" href="/tutorial">
-              {ico(t('🎓 ¿Primera vez?'))} <small>{t('Aprende en 2 minutos')}</small>
-            </Link>
+            <div className="menu-tuto-row">
+              <Link className="menu-tuto" href="/tutorial">
+                {ico(t('🎓 ¿Primera vez?'))} <small>{t('Aprende jugando')}</small>
+              </Link>
+              <ShareSite className="menu-tuto menu-share" />
+            </div>
             {/* sin sesión: que se vea que existe la cuenta, sin competir con «Jugar» */}
             {authEnabled && auth.ready && !auth.user && (
               <p className="hero-account">

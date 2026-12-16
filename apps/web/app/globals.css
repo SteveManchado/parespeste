@@ -8733,6 +8733,17 @@ button.menu-btn:active {
   background: var(--paper);
   border: 2px solid var(--line);
 }
+.menu-tuto-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+.menu-share {
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
 .menu-buttons .hero-account {
   margin: 0;
   text-align: center;
@@ -13734,5 +13745,147 @@ a.calce-card small {
 @media (prefers-reduced-motion: reduce) {
   .frame-img {
     animation: none !important;
+  }
+}
+
+/* ---------- Tutorial: partida guiada contra dos bots ---------- */
+.tuto-coach {
+  position: fixed;
+  left: 50%;
+  z-index: 75;
+  width: min(520px, calc(100vw - 20px));
+  max-height: 46vh;
+  overflow: auto;
+  background: var(--paper);
+  border: 2px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow), 0 10px 30px rgb(0 0 0 / 0.25);
+  padding: 12px 16px 14px;
+  animation: tuto-in 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+  transform: translateX(-50%);
+}
+.tuto-coach.at-top {
+  top: 54px;
+}
+.tuto-coach.at-mid {
+  top: 50%;
+  transform: translate(-50%, -50%);
+  max-height: 86vh;
+}
+.tuto-coach.at-bottom {
+  bottom: 12px;
+}
+.tuto-coach h3 {
+  margin: 2px 28px 6px 0;
+  font-size: 1.12rem;
+}
+.tuto-coach p {
+  margin: 0;
+  line-height: 1.45;
+}
+.tuto-count {
+  font-size: 0.75rem;
+  font-weight: 800;
+  color: var(--ink-soft);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.tuto-btns {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 10px;
+}
+.tuto-min {
+  position: absolute;
+  top: 8px;
+  right: 10px;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 2px solid var(--line);
+  background: var(--paper);
+  color: var(--ink);
+  font-weight: 900;
+  cursor: pointer;
+}
+.tuto-coach.small {
+  padding-bottom: 10px;
+}
+@keyframes tuto-in {
+  from {
+    opacity: 0;
+    translate: 0 10px;
+  }
+}
+/* lo que explica cada paso brilla */
+.tuto[data-focus~='seats'] .seats,
+.tuto[data-focus~='status'] .center-zone .status-big,
+.tuto[data-focus~='washer'] .washer,
+.tuto[data-focus~='drawer'] .clothesline,
+.tuto[data-focus~='steal'] .steal-layer .backs-slot,
+.tuto[data-focus~='hand'] .my-area .hand,
+.tuto[data-focus~='tools'] .hand-tools,
+.tuto[data-focus~='act'] .main-act .btn,
+.tuto[data-focus~='peste'] .my-area .hand [data-kind='peste'] {
+  outline: 3px solid #ffc83d;
+  outline-offset: 4px;
+  border-radius: 14px;
+  animation: tuto-glow 1.4s ease-in-out infinite;
+}
+@keyframes tuto-glow {
+  50% {
+    outline-color: #ff7a59;
+    box-shadow: 0 0 22px rgb(255 200 61 / 0.75);
+  }
+}
+.tuto-places {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.tuto-places li {
+  display: grid;
+  grid-template-columns: 28px 34px 1fr auto;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+}
+.tuto-places li.me {
+  outline: 2px solid var(--line);
+}
+.tuto-places li.peste {
+  background: color-mix(in srgb, #ff6a5a 18%, transparent);
+}
+.tuto-places .em {
+  font-size: 1.2rem;
+  text-align: center;
+}
+/* celular acostado: el cuadro de ayuda va a un costado para no tapar el cesto */
+@media (orientation: landscape) and (max-height: 520px) {
+  .tuto-coach.side-left,
+  .tuto-coach.side-right {
+    top: 50px;
+    bottom: auto;
+    transform: none;
+    width: min(300px, 38vw);
+    max-height: calc(100vh - 60px);
+    font-size: 0.86rem;
+    padding: 10px 12px 12px;
+  }
+  .tuto-coach.side-left {
+    left: 8px;
+  }
+  .tuto-coach.side-right {
+    left: auto;
+    right: 8px;
+  }
+  .tuto-coach h3 {
+    font-size: 1rem;
   }
 }

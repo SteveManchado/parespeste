@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { BugReportButton } from './BugReport';
-import { ADSENSE_CLIENT } from '@/lib/config';
+import { ADSENSE_CLIENT, SITE_URL } from '@/lib/config';
 import { usePathname } from 'next/navigation';
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
@@ -29,6 +29,31 @@ export function Avatar({ emoji, frame = 'none', size = 48 }: { emoji: string; fr
       {/* eslint-disable-next-line @next/next/no-img-element */}
       {framed && <img className={`frame-img fr-${frame}`} src={`/art/frames/${frame}.webp`} alt="" draggable={false} />}
     </div>
+  );
+}
+
+/** Invitar a alguien nuevo al juego: abre el menú de compartir del móvil o copia el enlace. */
+export function ShareSite({ className = 'btn ghost small' }: { className?: string }) {
+  const t = useT();
+  const [copied, setCopied] = useState(false);
+  const share = async () => {
+    const url = SITE_URL;
+    const text = t('Juega ParesPeste conmigo: junta pares de calcetines y que nadie te deje La Peste');
+    try {
+      if (navigator.share) await navigator.share({ title: 'ParesPeste', text, url });
+      else {
+        await navigator.clipboard.writeText(`${text} ${url}`);
+        setCopied(true);
+        setTimeout(() => setCopied(false), 1800);
+      }
+    } catch {
+      /* cancelado o sin permiso */
+    }
+  };
+  return (
+    <button type="button" className={className} onClick={share}>
+      {ico(copied ? `✓ ${t('¡Enlace copiado!')}` : t('📣 Invita a alguien nuevo'))}
+    </button>
   );
 }
 
