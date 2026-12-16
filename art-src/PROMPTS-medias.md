@@ -87,7 +87,7 @@ These are LEGENDARY rarity socks: luxurious, with gold thread embroidery on the 
 | 3 | `fenix` | Fénix | Reto «Cliente frecuente» II (50 partidas) |
 | 4 | `reloj` | Reloj de arena | Reto «Racha» (7 días seguidos) |
 | 5 | `libro` | Libro de calcetines | Reto «Coleccionista» II (20 calcetines registrados) |
-| 6 | `mosca-dorada` | Mosca dorada | Reto «Imán de pestes» IV (50 veces con La Peste) |
+| 6 | `mosca-dorada` | Mosca dorada | Ahora es un estilo de La Peste (art/peste): reto «Imán de pestes» IV (50 veces con La Peste) |
 | 7 | `diamante` | Diamante | Reto «Juntapares» final (500 pares) |
 | 8 | `arcoiris-cosmico` | Arcoíris cósmico | Reto «Medias especiales» II (5 especiales) |
 | 9 | `perdido` | El calcetín perdido | Reto «Coleccionista» III (los 40 del mazo) |

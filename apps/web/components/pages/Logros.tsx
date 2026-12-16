@@ -7,10 +7,11 @@ import { Avatar, CardBack, CardFace, Footer, TopNav } from '@/components/bits';
 import { FxBack } from '@/components/BackFx';
 import { Ranking } from '@/components/Ranking';
 import { authEnabled } from '@/lib/auth';
-import { COLLECTIBLE, LEGENDS, sockInfo } from '@/lib/calcepedia';
-import { CHALLENGES, ROMAN, challengeState, claimChallenge, type Challenge } from '@/lib/challenges';
+import { COLLECTIBLE, LEGENDS, sockInfo, specialAt, specialTier } from '@/lib/calcepedia';
+import { LegendUnlock, SpecialUnlock } from '@/components/Unlock';
+import { CHALLENGES, ROMAN, challengeState, claimChallenge, prizeItems, type Challenge } from '@/lib/challenges';
 import { CATEGORY_ICON, CATEGORY_LABEL, RARITY_LABEL, RARITY_ORDER, getItem, itemsOf, rarityOf, titleText, type Item, type Rarity } from '@/lib/cosmetics';
-import { CHECKIN_PELUSAS, SPECIAL_AT, avatarEmoji, checkIn, checkedToday, currentStreak, equip, owns, updateProfile, useProfile, type Profile } from '@/lib/profile';
+import { CHECKIN_PELUSAS, avatarEmoji, checkIn, checkedToday, currentStreak, equip, owns, updateProfile, useProfile, type Profile } from '@/lib/profile';
 import { sfx } from '@/lib/sound';
 import { useT, type T } from '@/lib/i18n';
 import { Icon, ico } from '@/lib/icons';
@@ -74,7 +75,7 @@ export function Logros() {
 // ---------------------------------------------------------------- Retos
 
 function PrizeChips({ c, t }: { c: Challenge; t: T }) {
-  const item = c.prize.item ? getItem(c.prize.item) : undefined;
+  const items = prizeItems(c.prize).map((id) => getItem(id)).filter((x): x is Item => !!x);
   return (
     <span className="prize-chips">
       {c.prize.pelusas > 0 && (
@@ -82,11 +83,11 @@ function PrizeChips({ c, t }: { c: Challenge; t: T }) {
           <Icon name="pelusa" /> {c.prize.pelusas}
         </span>
       )}
-      {item && (
-        <span className="price-chip prize" title={t(CATEGORY_LABEL[item.category])}>
+      {items.map((item) => (
+        <span key={item.id} className="price-chip prize" title={t(CATEGORY_LABEL[item.category])}>
           {ico(CATEGORY_ICON[item.category])} {t(item.name)}
         </span>
-      )}
+      ))}
       {c.prize.sock && (
         <span className="price-chip prize legend-chip">
           {ico('👑')} {t(getSock(c.prize.sock).name)}
@@ -129,7 +130,7 @@ function ItemArt({ item, profile, t }: { item: Item; profile: Profile | null; t:
 function RetoDetail({ c, profile, t, onClose, onClaim }: { c: Challenge; profile: Profile | null; t: T; onClose: () => void; onClaim: () => void }) {
   const st = challengeState(profile, c);
   const have = profile ? Math.min(c.goal, c.progress(profile)) : 0;
-  const item = c.prize.item ? getItem(c.prize.item) : undefined;
+  const items = prizeItems(c.prize).map((id) => getItem(id)).filter((x): x is Item => !!x);
   useEffect(() => {
     const esc = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
     window.addEventListener('keydown', esc);
@@ -164,15 +165,15 @@ function RetoDetail({ c, profile, t, onClose, onClaim }: { c: Challenge; profile
               <small className="muted">{t('Pelusas')}</small>
             </div>
           )}
-          {item && (
-            <div className={`reto-prize-card r-${rarityOf(item)}`}>
+          {items.map((item) => (
+            <div key={item.id} className={`reto-prize-card r-${rarityOf(item)}`}>
               <span className="prize-art">
                 <ItemArt item={item} profile={profile} t={t} />
               </span>
               <b>{t(item.name)}</b>
               <small className="muted">{t(CATEGORY_LABEL[item.category])}</small>
             </div>
-          )}
+          ))}
           {c.prize.sock && (
             <div className="reto-prize-card r-legendario">
               <span className="prize-art">
@@ -462,9 +463,7 @@ function SockBook({ profile, t }: { profile: Profile | null; t: T }) {
         <div>
           <h2>{ico(t('📖 Calcepedia'))}</h2>
           <p className="muted">
-            {t('Cada par que guardas queda registrado. Junta {n} pares de un calcetín para desbloquear su media especial, o gánala en los retos', {
-              n: SPECIAL_AT,
-            })}
+            {t('Cada par que guardas queda registrado. Las medias especiales se desbloquean juntando de 10 a 200 pares de un calcetín (según su dificultad) o ganándolas en los retos')}
           </p>
           <p className="muted small calce-fav-line">
             {fav
@@ -546,8 +545,8 @@ function SockBook({ profile, t }: { profile: Profile | null; t: T }) {
                   : special(k)
                     ? ico(t('✨ Especial'))
                     : t('{n}/{max} pares', {
-                        n: Math.min(n, SPECIAL_AT),
-                        max: SPECIAL_AT,
+                        n: Math.min(n, specialAt(k)),
+                        max: specialAt(k),
                       })}
               </small>
             </button>
@@ -569,35 +568,31 @@ function SockBook({ profile, t }: { profile: Profile | null; t: T }) {
             <h2>{count(open) > 0 || special(open) || fav === open || won(open) ? t(sel.name) : '???'}</h2>
             <p>{t(sockInfo(open).desc)}</p>
             {isLegend(open) && (
-              <p className="calce-legend">
-                {won(open)
-                  ? ico(t('👑 Es tuya: puede salir en el mazo de tus partidas'))
-                  : ico(
-                      t('🏆 Se gana con el reto «{name}»: {desc}', {
-                        name: `${t(howTo(open)?.name ?? '')} ${ROMAN[howTo(open)?.tier ?? 0]}`,
-                        desc: howTo(open)
-                          ? howTo(open)!.goal === 1 && howTo(open)!.one
-                            ? t(howTo(open)!.one!)
-                            : t(howTo(open)!.desc, { n: howTo(open)!.goal })
-                          : '',
-                      }),
-                    )}
-              </p>
+              <>
+                <LegendUnlock kind={open} profile={profile} />
+                {won(open) && <p className="calce-legend">{ico(t('👑 Es tuya: puede salir en el mazo de tus partidas'))}</p>}
+              </>
             )}
-            <>
+            <p className="calce-diff">
+              <span className="muted">{t('Dificultad de la especial')}</span>{' '}
+              <span className="diff-dots" aria-label={t('Nivel {n} de 5', { n: specialTier(open) })}>
+                {[1, 2, 3, 4, 5].map((i) => (
+                  <i key={i} className={i <= specialTier(open) ? 'on' : ''} />
+                ))}
+              </span>{' '}
+              <b>{t('{n} pares', { n: specialAt(open) })}</b>
+            </p>
+            {!special(open) && (
               <div className="xpbar">
                 <div
                   style={{
-                    width: `${Math.round((Math.min(count(open), SPECIAL_AT) / SPECIAL_AT) * 100)}%`,
+                    width: `${Math.round((Math.min(count(open), specialAt(open)) / specialAt(open)) * 100)}%`,
                   }}
                 />
               </div>
-              <p className="muted small">
-                {special(open)
-                  ? ico(t('✨ Tienes su media especial: brilla en tus cartas'))
-                  : t('Llevas {n} pares guardados. Con {max} desbloqueas su media especial', { n: count(open), max: SPECIAL_AT })}
-              </p>
-            </>
+            )}
+            <SpecialUnlock kind={open} profile={profile} />
+            {!special(open) && <p className="muted small">{t('Llevas {n} pares guardados. Con {max} desbloqueas su media especial', { n: count(open), max: specialAt(open) })}</p>}
             {(!isLegend(open) || won(open)) && (
               <div className="calce-fav-box">
                 <button type="button" className={`btn ${fav === open ? 'butter' : 'ghost'}`} aria-pressed={fav === open} onClick={() => toggleFav(open)}>

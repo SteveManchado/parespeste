@@ -87,7 +87,6 @@ export const LEGEND_SOCKS: SockDef[] = [
   { id: 'fenix', name: 'Fénix', base: '#f08a2c', accent: '#ffd36e', pattern: 'waves', motif: '🐦‍🔥' },
   { id: 'reloj', name: 'Reloj de arena', base: '#eadcbc', accent: '#c99a3c', pattern: 'dots', motif: '⏳' },
   { id: 'libro', name: 'Libro de calcetines', base: '#f6eedc', accent: '#c99a3c', pattern: 'plain', motif: '📖' },
-  { id: 'mosca-dorada', name: 'Mosca dorada', base: '#8db45a', accent: '#f5c542', pattern: 'waves', motif: '🪰' },
   { id: 'diamante', name: 'Diamante', base: '#cfe9f7', accent: '#f5c542', pattern: 'checks', motif: '💎' },
   { id: 'arcoiris-cosmico', name: 'Arcoíris cósmico', base: '#232445', accent: '#ff9ad5', pattern: 'stars', motif: '🌈' },
   { id: 'perdido', name: 'El calcetín perdido', base: '#dbe6f5', accent: '#b9a3ff', pattern: 'plain', motif: '❓' },

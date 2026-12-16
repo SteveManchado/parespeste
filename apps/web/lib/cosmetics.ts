@@ -303,6 +303,7 @@ export const ITEMS: Item[] = [
   it('peste', 'dorada', 'Peste dorada', 'Apesta, pero con clase', lvl(15), 'lujo'),
   np('cristal', 'Peste de cristal', 'Brilla, apesta y no se rompe', lvl(18), 'lujo'),
   np('slime', 'Peste de slime dorado', 'Se pega a las manos… y brilla', pel(1600), 'slime'),
+  np('mosca-dorada', 'Mosca dorada', 'Reto: terminar 50 veces con La Peste', reto, 'retos'),
 
   // ---------- Fondos de la tarjeta de perfil (dibujados con CSS: .fondo-<clave>) ----------
   it('fondo', 'crema', 'Crema', 'El de siempre, limpito', free, 'clasicos'),
@@ -328,6 +329,24 @@ export const ITEMS: Item[] = [
   it('fondo', 'peste', 'Nube de peste', 'Para quien se la llevó muchas veces', reto, 'retos', { fresh: true }),
   it('fondo', 'aurora', 'Aurora', 'Solo para quien juega todos los días', reto, 'retos', { fresh: true }),
   it('fondo', 'amanecer', 'Amanecer', 'Reto: registrarte 30 días', reto, 'retos', { fresh: true }),
+  it('fondo', 'papel', 'Cuaderno', 'Hojas a rayas para tus apuntes de pares', pel(700), 'clasicos', { fresh: true }),
+  it('fondo', 'jeans', 'Jeans', 'Mezclilla gastada de tanto lavar', pel(1000), 'clasicos', { fresh: true }),
+  it('fondo', 'helado', 'Heladería', 'Rayas de sabores y chispitas', pel(1100), 'dulces', { fresh: true }),
+  it('fondo', 'desierto', 'Dunas', 'Arena tibia al atardecer', pel(1300), 'naturaleza', { fresh: true }),
+  it('fondo', 'tablero', 'Tablero', 'Cuadros para estrategas', pel(1500), 'gamer', { fresh: true }),
+  it('fondo', 'hielo', 'Glaciar', 'Frío, azul y brillante', pel(1600), 'naturaleza', { fresh: true }),
+  it('fondo', 'cerezo', 'Cerezo en flor', 'Pétalos rosas por todas partes', pel(1800), 'naturaleza', { fresh: true }),
+  it('fondo', 'volcan', 'Volcán', 'Lava bajo tus pies', pel(2200), 'elementos', { fresh: true }),
+  it('fondo', 'lavadora', 'Centrifugado', 'Da vueltas y vueltas', pel(2500), 'lavanderia', { fresh: true }),
+  it('fondo', 'retro', 'Ochentero', 'Rejilla de neón y sol poniente', pel(3000), 'gamer', { fresh: true }),
+  it('fondo', 'luciernagas', 'Noche de luciérnagas', 'Lucecitas en el jardín', pel(3200), 'naturaleza', { fresh: true }),
+  it('fondo', 'ororosa', 'Oro rosa', 'Elegancia de joyería', pel(5000), 'lujo', { fresh: true }),
+  it('fondo', 'diamante', 'Diamante', 'Facetas que reflejan todos los colores', pel(8000), 'lujo', { fresh: true }),
+  it('fondo', 'matrix', 'Código verde', 'Lluvia de unos y ceros', lvl(25), 'gamer', { fresh: true }),
+  it('fondo', 'nebulosa', 'Nebulosa', 'Polvo de estrellas de colores', lvl(30), 'espacio', { fresh: true }),
+  it('fondo', 'podio', 'Podio de leyenda', 'Reto: salir primero 500 veces', reto, 'retos', { fresh: true }),
+  it('fondo', 'tendedero', 'Tendedero', 'Reto: jugar 500 partidas', reto, 'retos', { fresh: true }),
+  it('fondo', 'eterno', 'Arcoíris eterno', 'Reto: registrarte 100 días', reto, 'retos', { fresh: true }),
 
   // ---------- Títulos (salen bajo tu nombre en tu tarjeta de perfil) ----------
   tt('ninguno', 'Sin título', 'Solo tu nombre', free, 'clasicos'),
@@ -346,6 +365,16 @@ export const ITEMS: Item[] = [
   tt('constante', 'Nunca falta', 'Reto: jugar 7 días seguidos', reto, 'retos'),
   tt('puntual', 'Siempre puntual', 'Reto: registrarte 15 días', reto, 'retos'),
   tt('enciclopedia', 'Enciclopedia andante', 'Reto: registrar todos los calcetines de la Calcepedia', reto, 'retos'),
+  tt('secadora', 'Rey de la secadora', 'Siempre sale calentito', pel(2500), 'lavanderia'),
+  tt('misterioso', 'Calcetín misterioso', 'Nadie sabe dónde está su pareja', pel(3000), 'especiales'),
+  tt('millonario', 'Millonario de pelusas', 'Tiene pelusas para regalar', pel(10000), 'lujo'),
+  tt('sabio', 'Sabio de la lavandería', 'Conoce cada calcetín por su nombre', lvl(30), 'lujo'),
+  tt('mitico', 'Mítico', 'Pocos llegan hasta aquí', lvl(40), 'lujo'),
+  tt('rey-podio', 'Rey del podio', 'Reto: salir primero 250 veces', reto, 'retos'),
+  tt('fiel', 'Fiel al tendedero', 'Reto: jugar 500 partidas', reto, 'retos'),
+  tt('mil-pares', 'Mil pares', 'Reto: guardar 1000 pares', reto, 'retos'),
+  tt('brillante', 'Coleccionista de brillos', 'Reto: conseguir 30 medias especiales', reto, 'retos'),
+  tt('centenario', 'Cien días de lavandería', 'Reto: registrarte 100 días', reto, 'retos'),
 
   // ---------- Efectos de cartas (partículas sobre los dorsos en la mesa) ----------
   fx('ninguno', 'Sin efecto', 'Tus dorsos, tranquilos', free, 'clasicos'),
@@ -356,10 +385,27 @@ export const ITEMS: Item[] = [
   fx('brasas', 'Brasas', 'Chispas calientes que suben', pel(1800), 'elementos'),
   fx('estrellas', 'Lluvia de estrellas', 'Estrellas fugaces sobre tus calcetines', lvl(15), 'espacio'),
   fx('arcoiris', 'Aura arcoíris', 'Tus dorsos brillan de todos los colores', pel(2500), 'brillo'),
-  fx('peste', 'Nube apestosa', 'Reto: terminar 50 veces con La Peste', reto, 'retos'),
+  fx('peste', 'Nube apestosa', 'Reto: terminar 100 veces con La Peste', reto, 'retos'),
   fx('confeti', 'Confeti', 'Reto: jugar 250 partidas', reto, 'retos'),
   fx('dorado', 'Polvo de oro', 'Reto: salir primero 100 veces', reto, 'retos'),
   fx('hojas', 'Hojas de otoño', 'Reto: registrarte 60 días', reto, 'retos'),
+  fx('lluvia', 'Lluvia', 'Gotas que caen sin parar', pel(900), 'naturaleza'),
+  fx('plumas', 'Plumas', 'Guerra de almohadas sobre la mesa', pel(1200), 'lavanderia'),
+  fx('luciernagas', 'Luciérnagas', 'Lucecitas que flotan', pel(1400), 'naturaleza'),
+  fx('pixeles', 'Lluvia de píxeles', 'Modo retro activado', pel(1500), 'gamer'),
+  fx('musica', 'Notas musicales', 'Tus dorsos cantan', pel(1600), 'fiestas'),
+  fx('petalos', 'Pétalos de cerezo', 'Primavera en la mesa', pel(2200), 'naturaleza'),
+  fx('ondas', 'Ondas', 'Como una gota en el agua', pel(2800), 'lavanderia'),
+  fx('matrix', 'Código verde', 'Unos y ceros que caen', pel(3500), 'gamer'),
+  fx('fuego-azul', 'Fuego azul', 'Llamas frías que suben', pel(4000), 'elementos'),
+  fx('mariposas', 'Mariposas', 'Revolotean sobre tus calcetines', pel(4500), 'naturaleza'),
+  fx('diamantes', 'Lluvia de diamantes', 'Para presumir en cada robo', pel(6000), 'lujo'),
+  fx('humo', 'Vapor de plancha', 'Recién planchado', lvl(22), 'lavanderia'),
+  fx('galaxia', 'Remolino galáctico', 'Estrellas que giran a tu alrededor', lvl(30), 'espacio'),
+  fx('rayos', 'Tormenta eléctrica', 'Reto: salir primero 250 veces', reto, 'retos'),
+  fx('calcetines', 'Lluvia de calcetines', 'Reto: guardar 1000 pares', reto, 'retos'),
+  fx('prisma', 'Prisma', 'Reto: conseguir 30 medias especiales', reto, 'retos'),
+  fx('llama', 'Llama eterna', 'Reto: jugar 60 días seguidos', reto, 'retos'),
 
   // ---------- Lanzamiento: Pack Pijamada (premium; arte en art-src/PROMPTS-tienda.md) ----------
   it('avatar', 'sheep', 'Ovejita dormilona', 'Cuenta humanos para dormirse', prem('pijamada'), 'pijamada', { emoji: '@sheep', fresh: true }),
@@ -463,7 +509,7 @@ export const DEFAULT_EQUIPPED = {
   efecto: 'efecto:ninguno',
 };
 /** Fondos oscuros: la tarjeta usa letra clara. */
-export const DARK_FONDOS = new Set(['nocturno', 'arcade', 'galaxia', 'pijamada', 'bosque', 'peste', 'aurora']);
+export const DARK_FONDOS = new Set(['nocturno', 'arcade', 'galaxia', 'pijamada', 'bosque', 'peste', 'aurora', 'jeans', 'volcan', 'retro', 'luciernagas', 'matrix', 'nebulosa', 'podio']);
 
 /** Texto del título que se muestra (nada si es «Sin título»). */
 export function titleText(id: string | null | undefined): string | null {

@@ -15,7 +15,12 @@ export interface Prize {
   special?: string;
   /** media legendaria (id del calcetín): entra a tu Calcepedia y puede salir en tus partidas */
   sock?: string;
+  /** más cosméticos además de `item` (los retos más difíciles dan varios) */
+  items?: string[];
 }
+
+/** Todos los cosméticos de un premio. */
+export const prizeItems = (pr: Prize): string[] => [pr.item, ...(pr.items ?? [])].filter((x): x is string => !!x);
 
 export interface Challenge {
   id: string;
@@ -57,6 +62,8 @@ const FAMILIES: Family[] = [
       [5, { pelusas: 250, special: 'cohete', sock: 'medalla' }],
       [25, { pelusas: 800, item: 'titulo:campeon', sock: 'corona' }],
       [100, { pelusas: 2000, item: 'efecto:dorado', special: 'unicornio' }],
+      [250, { pelusas: 4000, item: 'efecto:rayos', items: ['titulo:rey-podio'] }],
+      [500, { pelusas: 8000, item: 'fondo:podio' }],
     ],
   },
   {
@@ -70,6 +77,7 @@ const FAMILIES: Family[] = [
       [50, { pelusas: 400, special: 'gamer', sock: 'fenix' }],
       [100, { pelusas: 600, item: 'titulo:incansable' }],
       [250, { pelusas: 1000, item: 'efecto:confeti' }],
+      [500, { pelusas: 3000, item: 'fondo:tendedero', items: ['titulo:fiel'] }],
     ],
   },
   {
@@ -82,6 +90,7 @@ const FAMILIES: Family[] = [
       [50, { pelusas: 150 }],
       [200, { pelusas: 400, special: 'pulpo' }],
       [500, { pelusas: 800, item: 'titulo:cazador', sock: 'diamante' }],
+      [1000, { pelusas: 2500, item: 'efecto:calcetines', items: ['titulo:mil-pares'] }],
     ],
   },
   {
@@ -94,7 +103,8 @@ const FAMILIES: Family[] = [
       [3, { pelusas: 100 }],
       [10, { pelusas: 300, item: 'titulo:iman' }],
       [25, { pelusas: 600, item: 'fondo:peste' }],
-      [50, { pelusas: 1000, item: 'efecto:peste', sock: 'mosca-dorada' }],
+      [50, { pelusas: 1000, item: 'peste:mosca-dorada' }],
+      [100, { pelusas: 2000, item: 'efecto:peste' }],
     ],
   },
   {
@@ -107,6 +117,7 @@ const FAMILIES: Family[] = [
       [3, { pelusas: 200 }],
       [7, { pelusas: 500, item: 'titulo:constante', special: 'arcoiris', sock: 'reloj' }],
       [30, { pelusas: 1500, item: 'fondo:aurora' }],
+      [60, { pelusas: 4000, item: 'efecto:llama' }],
     ],
   },
   {
@@ -121,6 +132,7 @@ const FAMILIES: Family[] = [
       [15, { pelusas: 700, item: 'titulo:puntual' }],
       [30, { pelusas: 1200, item: 'fondo:amanecer' }],
       [60, { pelusas: 3000, item: 'efecto:hojas', special: 'nube' }],
+      [100, { pelusas: 6000, item: 'fondo:eterno', items: ['titulo:centenario'] }],
     ],
   },
   {
@@ -146,6 +158,7 @@ const FAMILIES: Family[] = [
       [1, { pelusas: 300 }],
       [5, { pelusas: 800, sock: 'arcoiris-cosmico' }],
       [15, { pelusas: 2000 }],
+      [30, { pelusas: 4000, item: 'efecto:prisma', items: ['titulo:brillante'] }],
     ],
   },
 ];
@@ -183,7 +196,7 @@ export function claimChallenge(id: string): boolean {
   updateProfile((p) => ({
     ...p,
     pelusas: p.pelusas + c.prize.pelusas,
-    owned: c.prize.item && getItem(c.prize.item) && !p.owned.includes(c.prize.item) ? [...p.owned, c.prize.item] : p.owned,
+    owned: [...new Set([...p.owned, ...prizeItems(c.prize).filter((id) => getItem(id))])],
     specials: c.prize.special && !(p.specials ?? []).includes(c.prize.special) ? [...(p.specials ?? []), c.prize.special] : p.specials,
     legends: c.prize.sock && !(p.legends ?? []).includes(c.prize.sock) ? [...(p.legends ?? []), c.prize.sock] : p.legends,
     claimed: [...(p.claimed ?? []), c.id],
@@ -191,4 +204,4 @@ export function claimChallenge(id: string): boolean {
   return true;
 }
 
-export const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V'];
+export const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];

@@ -1,6 +1,7 @@
 'use client';
 
 import { FxBack } from '@/components/BackFx';
+import { ItemUnlock } from '@/components/Unlock';
 import { useEffect, useState } from 'react';
 import { PESTE_ID } from '@pp/engine';
 import { Avatar, CardBack, CardFace, Emote } from '@/components/bits';
@@ -168,6 +169,8 @@ export function Wardrobe({ onClose }: { onClose: () => void }) {
                     </button>
                   ))}
                 </div>
+                {/* lo que llevas puesto: si lo ganaste con un reto o al subir de nivel, cuál */}
+                <ItemUnlock item={worn(cat)} profile={profile} />
               </section>
             );
           })()}

@@ -4,6 +4,7 @@ import { useSyncExternalStore } from 'react';
 import { EMOTES } from '@pp/engine';
 import { DEFAULT_EQUIPPED, ITEMS, getItem, type Equipped, type Item } from './cosmetics';
 import { tr } from './i18n';
+import { specialAt } from './calcepedia';
 
 // Perfil de invitado guardado en el navegador.
 // Cuando se active el login (ver README), este perfil se sube a la cuenta.
@@ -90,6 +91,10 @@ if (typeof window !== 'undefined') {
       try {
         const p = JSON.parse(e.newValue) as Profile;
         cache = { ...fresh(), ...p, equipped: { ...DEFAULT_EQUIPPED, ...p.equipped }, stats: { ...fresh().stats, ...p.stats } };
+      // la Mosca dorada pasó de media legendaria a estilo de La Peste
+      if (cache.legends?.includes('mosca-dorada')) {
+        cache = { ...cache, legends: cache.legends.filter((k) => k !== 'mosca-dorada'), owned: [...new Set([...cache.owned, 'peste:mosca-dorada'])] };
+      }
       } catch {
         /* se vuelve a leer al pedirlo */
       }
@@ -186,8 +191,7 @@ export function owns(p: Profile, item: Item) {
 }
 
 // ---------- Calcepedia y racha ----------
-/** Pares de un mismo calcetín para desbloquear su versión especial. */
-export const SPECIAL_AT = 20;
+// Pares para desbloquear la versión especial de cada calcetín: ver specialAt (lib/calcepedia)
 
 /** Guardaste estos pares: se anotan en la Calcepedia. Devuelve los especiales que se acaban de desbloquear. */
 /** Anota los pares de la ronda. Devuelve los calcetines nuevos en la Calcepedia y las medias especiales desbloqueadas. */
@@ -201,7 +205,7 @@ export function recordPairs(kinds: string[]): { found: string[]; specials: strin
   for (const k of kinds) {
     if (!socks[k] && !found.includes(k)) found.push(k);
     socks[k] = (socks[k] ?? 0) + 1;
-    if (socks[k] >= SPECIAL_AT && !specials.has(k)) {
+    if (socks[k] >= specialAt(k) && !specials.has(k)) {
       specials.add(k);
       got.push(k);
     }

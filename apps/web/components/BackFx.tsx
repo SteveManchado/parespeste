@@ -15,6 +15,23 @@ const COUNT: Record<string, number> = {
   confeti: 18,
   dorado: 14,
   hojas: 12,
+  lluvia: 18,
+  plumas: 9,
+  luciernagas: 12,
+  pixeles: 16,
+  musica: 10,
+  petalos: 14,
+  ondas: 4,
+  matrix: 14,
+  'fuego-azul': 16,
+  mariposas: 7,
+  diamantes: 12,
+  humo: 9,
+  galaxia: 16,
+  rayos: 4,
+  calcetines: 10,
+  prisma: 8,
+  llama: 14,
 };
 
 /** Números «al azar» fijos por índice (así no cambian en cada render). */

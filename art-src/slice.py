@@ -166,6 +166,27 @@ for src, out, width in WIDE:
     im.save(out + '.webp', 'WEBP', quality=88, method=6)
     print(out, im.size)
 
+# ---- legendarias: el halo de luz se mezcló con el verde del fondo; se vuelve dorado ----
+if not ONLY or any('legend' in o for o in ONLY):
+    for name in 'corona medalla fenix reloj libro mosca-dorada diamante arcoiris-cosmico perdido'.split():
+        p = f'apps/web/public/art/socks/{name}.webp'
+        if not os.path.exists(p):
+            continue
+        a = np.asarray(Image.open(p).convert('RGBA')).astype(np.float32)
+        r, g, b, al = a[..., 0], a[..., 1], a[..., 2], a[..., 3]
+        lime = (g >= r - 6) & (g > b + 25) & (al < 255)
+        gold = np.array([255, 226, 140], np.float32)
+        k = np.clip((g - b - 25) / 40, 0, 1)[..., None] * lime[..., None]
+        a[..., :3] = a[..., :3] * (1 - k) + gold * k
+        Image.fromarray(a.clip(0, 255).astype(np.uint8), 'RGBA').save(p, 'WEBP', quality=86, method=6)
+    print('halos dorados ok')
+    # la Mosca dorada no es una media: es un estilo de La Peste (se confundía con una carta mala)
+    src = 'apps/web/public/art/socks/mosca-dorada.webp'
+    if os.path.exists(src):
+        os.makedirs('apps/web/public/art/peste', exist_ok=True)
+        os.replace(src, 'apps/web/public/art/peste/mosca-dorada.webp')
+        print('mosca-dorada -> peste')
+
 # ---- lista del arte disponible (la usa la tienda) ----
 ART = 'apps/web/public/art'
 def listed(folder):
@@ -181,18 +202,3 @@ _old = open('apps/web/lib/artManifest.ts', encoding='utf8').read() if os.path.ex
 lines += _re.findall(r'export const SCENES_(?:DAY|NIGHT) = .*', _old)
 open('apps/web/lib/artManifest.ts', 'w', encoding='utf8', newline='\n').write('\n'.join(lines) + '\n')
 print('manifest ok')
-
-# ---- legendarias: el halo de luz se mezcló con el verde del fondo; se vuelve dorado ----
-if not ONLY or any('legend' in o for o in ONLY):
-    for name in 'corona medalla fenix reloj libro mosca-dorada diamante arcoiris-cosmico perdido'.split():
-        p = f'apps/web/public/art/socks/{name}.webp'
-        if not os.path.exists(p):
-            continue
-        a = np.asarray(Image.open(p).convert('RGBA')).astype(np.float32)
-        r, g, b, al = a[..., 0], a[..., 1], a[..., 2], a[..., 3]
-        lime = (g >= r - 6) & (g > b + 25) & (al < 255)
-        gold = np.array([255, 226, 140], np.float32)
-        k = np.clip((g - b - 25) / 40, 0, 1)[..., None] * lime[..., None]
-        a[..., :3] = a[..., :3] * (1 - k) + gold * k
-        Image.fromarray(a.clip(0, 255).astype(np.uint8), 'RGBA').save(p, 'WEBP', quality=86, method=6)
-    print('halos dorados ok')

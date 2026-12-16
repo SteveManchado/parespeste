@@ -1,5 +1,6 @@
 'use client';
 
+import { ItemUnlock } from '@/components/Unlock';
 import { FxBack } from '@/components/BackFx';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
@@ -578,6 +579,7 @@ export function Tienda() {
                 </div>
                 <h3>{t(sel.name)}</h3>
                 {sel.category !== 'emotes' && <p className="muted">{t(sel.desc)}</p>}
+                <ItemUnlock item={sel} profile={profile} />
                 <div className="fitting-action">{action(sel)}</div>
                 {sel.category !== 'emotes' && (
                   <button type="button" className="link-btn fitting-card" onClick={() => showCard()}>

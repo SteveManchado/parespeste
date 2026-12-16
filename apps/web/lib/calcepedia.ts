@@ -58,7 +58,6 @@ export const SOCK_INFO: Record<string, SockInfo> = {
   fenix: { rarity: 'legendario', desc: 'Renace de cada centrifugado' },
   reloj: { rarity: 'legendario', desc: 'Cuenta los días que no faltas' },
   libro: { rarity: 'legendario', desc: 'Lleva escritos todos los calcetines que conoces' },
-  'mosca-dorada': { rarity: 'legendario', desc: 'La reina de todas las moscas' },
   diamante: { rarity: 'legendario', desc: 'Duro como tus pares guardados' },
   'arcoiris-cosmico': { rarity: 'legendario', desc: 'Un arcoíris que llega hasta las estrellas' },
   perdido: { rarity: 'legendario', desc: 'Lo buscaste en cada lavado… y aquí estaba' },
@@ -73,3 +72,25 @@ export const LEGENDS = LEGEND_SOCKS.map((s) => s.id);
 export const SPECIAL_ART = new Set(SOCKS.map((s) => s.id));
 
 export const sockInfo = (id: string): SockInfo => SOCK_INFO[id] ?? { rarity: 'comun', desc: '' };
+
+/** Niveles de dificultad de las medias especiales: pares de ese calcetín que hay que guardar. */
+export const SPECIAL_TIERS = [10, 20, 50, 100, 200] as const;
+const SPECIAL_BY_RARITY: Record<Rarity, number> = { comun: 10, raro: 20, epico: 50, legendario: 100 };
+/** Las más vistosas cuestan más que su rareza. */
+const SPECIAL_HARD: Record<string, number> = {
+  dragon: 100,
+  galaxia: 100,
+  sirena: 100,
+  astronauta: 100,
+  mago: 100,
+  fantasma: 100,
+  unicornio: 200,
+  corona: 200,
+  diamante: 200,
+  'arcoiris-cosmico': 200,
+  perdido: 200,
+};
+/** Cuántos pares de este calcetín desbloquean su media especial. */
+export const specialAt = (id: string): number => SPECIAL_HARD[id] ?? SPECIAL_BY_RARITY[sockInfo(id).rarity];
+/** Nivel de dificultad (1 a 5) de la media especial. */
+export const specialTier = (id: string): number => SPECIAL_TIERS.indexOf(specialAt(id) as (typeof SPECIAL_TIERS)[number]) + 1;

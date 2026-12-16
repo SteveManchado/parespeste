@@ -30,8 +30,9 @@ import { setWhere } from '@/lib/social';
 import { InviteFriendsButton } from './Social';
 import { openProfile } from './ProfileCard';
 import { BugReportButton } from './BugReport';
-import { SPECIAL_AT, addHistory, avatarEmoji, claimReward, equippedKey, favEmotes, getProfile, levelOf, myEmotes, recordPairs, rewardFor, useProfile, type Reward } from '@/lib/profile';
+import { addHistory, avatarEmoji, claimReward, equippedKey, favEmotes, getProfile, levelOf, myEmotes, recordPairs, rewardFor, useProfile, type Reward } from '@/lib/profile';
 import { CHALLENGES, ROMAN } from '@/lib/challenges';
+import { specialAt } from '@/lib/calcepedia';
 import { randomBotCosmetics } from '@/lib/cosmetics';
 import { askConfirm, confirmOpen } from '@/components/Confirm';
 import { useAuth } from '@/lib/auth';
@@ -2538,7 +2539,7 @@ function RoundSummary({ reward }: { reward: Reward }) {
                     <small className="res-badge">{t('¡Nuevo!')}</small>
                   ) : !reward.botsOnly ? (
                     <small className="muted">
-                      {Math.min(n, SPECIAL_AT)}/{SPECIAL_AT}
+                      {Math.min(n, specialAt(k))}/{specialAt(k)}
                     </small>
                   ) : null}
                 </span>
