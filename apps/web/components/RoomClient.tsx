@@ -1330,6 +1330,7 @@ function useShowProfile(view: PublicView) {
       back: p.cosmetics.back,
       peste: p.cosmetics.peste,
       fondo: p.cosmetics.fondo,
+      efecto: p.cosmetics.efecto,
       account: p.account,
       bot: p.bot,
       you: mine,

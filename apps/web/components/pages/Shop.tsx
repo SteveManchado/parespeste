@@ -241,6 +241,7 @@ export function Tienda() {
       peste: pick('peste').key,
       fondo: pick('fondo').key,
       titulo: pick('titulo').id,
+      efecto: pick('efecto').key,
     });
   };
 

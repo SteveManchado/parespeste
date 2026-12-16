@@ -269,6 +269,8 @@ export interface PublicProfile {
   fondo: string | null;
   /** título de perfil (las versiones viejas de la función `public_profile` no lo traen) */
   titulo?: string | null;
+  /** efecto de cartas (las versiones viejas de `public_profile` no lo traen) */
+  efecto?: string | null;
   xp: number;
   games: number;
   pairs: number;

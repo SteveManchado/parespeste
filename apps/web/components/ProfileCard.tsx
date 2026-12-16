@@ -11,6 +11,7 @@ import { useT } from '@/lib/i18n';
 import { levelOf, useProfile } from '@/lib/profile';
 import { acceptFriend, getPublicProfile, requestFriend, useSocial, type PublicProfile } from '@/lib/social';
 import { Avatar, CardBack, CardFace } from './bits';
+import { FxBack } from './BackFx';
 import { Sock, sockName } from './Sock';
 
 import { Icon, ico } from '@/lib/icons';
@@ -29,6 +30,8 @@ export interface ProfileSeed {
   fondo?: string;
   /** id del título («titulo:clave») */
   titulo?: string;
+  /** efecto de cartas (clave) */
+  efecto?: string;
   /** vista previa de tu propia tarjeta (desde la tienda): usa lo que trae, sin botones */
   preview?: boolean;
   /** id de la cuenta (Supabase); sin él es invitado o bot */
@@ -122,6 +125,7 @@ function ProfileCard({ seed, onClose }: { seed: ProfileSeed; onClose: () => void
           peste: local.equipped.peste,
           fondo: local.equipped.fondo,
           titulo: local.equipped.titulo,
+          efecto: local.equipped.efecto,
           xp: local.xp,
           games: local.stats.games,
           pairs: local.stats.pairs,
@@ -142,6 +146,8 @@ function ProfileCard({ seed, onClose }: { seed: ProfileSeed; onClose: () => void
   const back = (pv && seed.back) || keyOf(prof?.back) || seed.back || 'cesto';
   const peste = (pv && seed.peste) || keyOf(prof?.peste) || seed.peste || 'clasica';
   const fondo = (pv && seed.fondo) || keyOf(prof?.fondo) || seed.fondo || 'crema';
+  // efecto de cartas: partículas sobre el dorso
+  const efecto = (pv && seed.efecto) || keyOf(prof?.efecto) || seed.efecto || 'ninguno';
   const title = titleText(pv ? seed.titulo : (prof?.titulo ?? seed.titulo));
   const live = seed.account ? social.friends.find((f) => f.id === seed.account)?.state : undefined;
   const rel = stateOverride !== undefined ? stateOverride : (live ?? prof?.state ?? null);
@@ -201,7 +207,7 @@ function ProfileCard({ seed, onClose }: { seed: ProfileSeed; onClose: () => void
             )}
           </div>
           <div className="pf-cards" aria-hidden>
-            <CardBack back={back} />
+            <FxBack back={back} fx={efecto} />
             <CardFace kind={PESTE_ID} skin={peste} />
           </div>
         </div>
@@ -229,6 +235,15 @@ function ProfileCard({ seed, onClose }: { seed: ProfileSeed; onClose: () => void
             <b>{itemName('back', back)}</b>
             <small className="muted">{t('Dorso')}</small>
           </div>
+          {efecto !== 'ninguno' && (
+            <div className="pf-tile">
+              <span className="pf-art">
+                <FxBack back={back} fx={efecto} />
+              </span>
+              <b>{itemName('efecto', efecto)}</b>
+              <small className="muted">{t('Efecto')}</small>
+            </div>
+          )}
           <div className="pf-tile">
             <span className="pf-art">
               <CardFace kind={PESTE_ID} skin={peste} />

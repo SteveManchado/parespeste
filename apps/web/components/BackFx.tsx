@@ -46,10 +46,11 @@ export function BackFx({ fx }: { fx?: string | null }) {
 }
 
 /** Un dorso con su efecto (para la tienda y el armario). */
-export function FxBack({ back, fx, width }: { back: string; fx?: string | null; width: string }) {
+export function FxBack({ back, fx, width }: { back: string; fx?: string | null; width?: string }) {
+  const w = width ? { ['--card-w' as string]: width } : undefined;
   return (
-    <span className={`fx-stage fx-on-${fx ?? 'ninguno'}`} style={{ ['--card-w' as string]: width }}>
-      <CardBack back={back} style={{ ['--card-w' as string]: width }} />
+    <span className={`fx-stage fx-on-${fx ?? 'ninguno'}`} style={w}>
+      <CardBack back={back} style={w} />
       <BackFx fx={fx} />
     </span>
   );
