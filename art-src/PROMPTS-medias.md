@@ -1,7 +1,7 @@
 # Medias nuevas: épicas, legendarias y versiones especiales
 
 Las medias actuales (`apps/web/public/art/socks/*.webp`, unos 217×340 px) son calcetines de perfil,
-puño arriba, talón y punta abajo a la derecha, con contorno ciruela grueso, colores planos pastel,
+puño arriba, talón y punta abajo **a la izquierda**, con contorno ciruela grueso, colores planos pastel,
 un motivo grande en el centro y motivos pequeños repartidos. Todo lo nuevo debe verse igual para
 convivir en la misma mano.
 
@@ -13,13 +13,13 @@ Calcepedia (nombre, rareza y descripción) y a los retos.
 ## Bloque de estilo (pégalo siempre primero)
 
 ```
-Cozy kawaii laundry-room card game art. A single tube sock seen from the side: ribbed cuff at the top, leg going down, heel and toe pointing to the RIGHT at the bottom, same proportions as a classic crew sock. Thick clean dark-plum outline (#3b2f4a), flat pastel colors with gentle cel shading and one small white highlight, soft contrasting color on cuff, heel and toe. One big cute sticker-like motif in the middle of the leg with a thin white sticker border, and small matching motifs scattered around it. Sticker-like readability at small sizes. No text, no letters, no numbers, no watermark.
+Cozy kawaii laundry-room card game art. A single tube sock seen from the side: ribbed cuff at the top, leg going down, heel and toe pointing to the LEFT at the bottom, same proportions as a classic crew sock. Thick clean dark-plum outline (#3b2f4a), flat pastel colors with gentle cel shading and one small white highlight, soft contrasting color on cuff, heel and toe. One big cute sticker-like motif in the middle of the leg with a thin white sticker border, and small matching motifs scattered around it. Sticker-like readability at small sizes. No text, no letters, no numbers, no watermark.
 ```
 
 ## Hoja 3×3 (pégala al final de cada prompt)
 
 ```
-Sprite sheet, perfectly square image, exactly 3 columns x 3 rows of equal square cells, no gaps, no grid lines. Solid flat pure green background (#00FF00) outside the socks; no green inside the socks. Each cell holds ONE sock, all socks the same size and the same pose (heel and toe to the right), centered, never touching the cell edges. Reading order left-to-right, top-to-bottom:
+Sprite sheet, perfectly square image, exactly 3 columns x 3 rows of equal square cells, no gaps, no grid lines. Solid flat pure green background (#00FF00) outside the socks; no green inside the socks. Each cell holds ONE sock, all socks the same size and the same pose (heel and toe to the LEFT), centered, never touching the cell edges. Reading order left-to-right, top-to-bottom:
 ```
 
 ---
@@ -92,32 +92,73 @@ These are LEGENDARY rarity socks: luxurious, with gold thread embroidery on the 
 
 ---
 
-## Hoja 3 en adelante: versión especial de cada media
+## Hojas 3 y 4: versión especial de las 31 medias (4×4)
 
 Hoy la media especial **usa el mismo dibujo** que la normal y solo cambia la carta: fondo
-dorado-arcoíris, borde dorado, un barrido de brillo que se mueve y un ✨ en la esquina. Con esta hoja
-cada media especial tendría **dibujo propio**.
+dorado-arcoíris, borde dorado, un barrido de brillo que se mueve y un ✨ en la esquina. Con estas dos
+hojas cada media especial tendría **dibujo propio**.
 
-Usa como referencia la imagen de las 9 medias normales (súbelas en una fila) y pide la misma media
-"de lujo". Repite con grupos de 9 hasta cubrir las 31.
+Sube como referencia la hoja de medias normales correspondiente (las dos de 4×4 que ya tienes) y
+pega el bloque de estilo, la parte común de abajo y la lista de la hoja.
+
+### Parte común
 
 ```
-[bloque de estilo]
-Reference images attached: these are the normal versions. Redraw EACH of them as its SPECIAL deluxe version: exactly the same sock shape, pose, colors and main motif, but the motif is now embroidered with shiny gold thread, the cuff has a golden band with a tiny star, the fabric has a subtle holographic pastel sheen, and 3 to 5 small four-pointed sparkles float around the sock. Keep it clearly recognizable as the same sock.
-[hoja 3×3]
-1 Fresita  2 Aguacate  3 Gatito
-4 Pizza  5 Estrellado  6 Arcoíris
-7 Rombos del Abu  8 Futbolero  9 Navideño
+Reference image attached: a 4x4 sheet of the NORMAL versions of these socks. Redraw EVERY sock as its SPECIAL deluxe version, keeping the same cell and the same order: exactly the same sock shape, colors, pattern and main motif, but the main motif is now embroidered with shiny gold thread, the cuff has a golden band with a tiny star, the fabric has a subtle holographic pastel sheen, and 3 to 5 small four-pointed golden sparkles float around the sock. Keep each one clearly recognizable as the same sock.
+Sprite sheet, perfectly square image, exactly 4 columns x 4 rows of equal square cells, no gaps, no grid lines. Solid flat pure green background (#00FF00) outside the socks; no green inside the socks. All socks the same size and the same pose: cuff at the top, heel and toe pointing to the LEFT. Each sock centered in its cell, never touching the cell edges. Reading order left-to-right, top-to-bottom:
 ```
 
-Grupos siguientes, en este orden:
+### Hoja 3 (referencia: la hoja que empieza con La Peste)
 
-- Calabaza, Dino, Corazones, Cohete, Pingüino, Lunes, Rana, Piña, Fantasma
-- Pulpo, Hongo, Taco, Gamer, Unicornio, Abeja, Sandía, Panda, Rockero
-- Donut, Nube, Tortuga, Cactus (la hoja puede quedar con 5 celdas vacías en verde)
+```
+1 EMPTY CELL: leave it plain green, no sock.
+2 Strawberry sock (cream with strawberries, coral cuff).
+3 Avocado sock (mint with avocado halves).
+4 Kitten sock (cream with a cat face and paw prints, yellow cuff).
+5 Pizza sock (yellow with pizza slices).
+6 Starry night sock (navy with moons and stars).
+7 Rainbow stripes sock (pastel rainbow stripes with a rainbow motif).
+8 Grandpa argyle sock (cream with lilac and yellow diamonds).
+9 Football sock (white with soccer balls).
+10 Christmas sweater sock (red with a Christmas tree and snowflakes).
+11 Pumpkin sock (orange with a smiling pumpkin).
+12 Dino sock (mint with a cute green dinosaur and footprints).
+13 Hearts sock (cream with coral hearts).
+14 Rocket sock (blue with rockets and stars).
+15 Penguin sock (pale lilac with a penguin and snowflakes).
+16 Monday sock (worn-out gray sock with a tired sad face): make it a "golden comeback" version, a little less saggy, still sleepy.
+```
+
+### Hoja 4 (referencia: la hoja que empieza con la rana)
+
+```
+1 Frog sock (cream with frog faces, yellow cuff).
+2 Pineapple sock (yellow lattice with pineapples).
+3 Ghost sock (lilac with cute ghosts).
+4 Octopus sock (coral with an octopus and bubbles).
+5 Mushroom sock (red with spotted mushrooms).
+6 Taco sock (yellow with smiling tacos).
+7 Gamer sock (lilac with a pixel game controller and pixel hearts).
+8 Unicorn sock (lilac with a unicorn head and rainbows).
+9 Bee sock (yellow stripes with bees).
+10 Watermelon sock (red with seeds and a watermelon slice).
+11 Panda sock (cream with pandas and bamboo, black cuff and toe).
+12 Rocker sock (dark plum with lightning bolts, red cuff).
+13 Donut sock (pink with sprinkled donuts).
+14 Cloud sock (lilac with a smiling cloud and raindrops).
+15 Turtle sock (beige honeycomb with a turtle).
+16 Cactus sock (cream with potted cacti).
+```
+
+| Hoja | Celdas → id del juego |
+|---|---|
+| 3 | (vacía), fresita, aguacate, gatito, pizza, estrellado, arcoiris, abuelo, futbolero, navideno, calabaza, dino, corazones, cohete, pinguino, lunes |
+| 4 | rana, pina, fantasma, pulpo, hongo, taco, gamer, unicornio, abeja, sandia, panda, rock, donut, nube, tortuga, cactus |
 
 Se guardan en `apps/web/public/art/socks-especial/<id>.webp`. Las cartas especiales mantienen el
 fondo dorado y el ✨ además del dibujo nuevo.
+
+> Si la IA dibuja alguna media hacia la derecha, no hace falta repetirla: al recortarlas la giro.
 
 ---
 
