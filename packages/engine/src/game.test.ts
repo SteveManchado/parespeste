@@ -853,3 +853,47 @@ describe('calcetín ofrecido', () => {
     expect(seenOffer(g, 'p1')).toBeNull();
   });
 });
+
+describe('ofrecer desde tu turno', () => {
+  it('lo marcas antes de terminar y quien te roba después lo ve en su sitio', () => {
+    const { g, advance } = setup(3, 5);
+    g.start('p0');
+    readyAll(g);
+    advance(DICE_MS * 8);
+    const r = g.player(g.s.robberId)!;
+    const v = g.player(g.s.victimId)!;
+    r.hand = [{ id: 'o1', kind: 'rana' }, { id: 'x1', kind: 'gato' }, { id: 'x2', kind: 'perro' }];
+    v.hand = [{ id: 'm2', kind: 'dino' }, { id: 'o2', kind: 'pato' }];
+    g.s.pile.unshift({ id: 'w1', kind: 'rana' });
+    expect(g.steal(r.id, 0).ok).toBe(true);
+    // en tu turno, después de robar: marcas uno
+    expect(g.offerCard(r.id, null, 'x2').ok).toBe(true);
+    expect(g.draw(r.id).ok).toBe(true);
+    expect(g.pair(r.id, 'o1', 'w1').ok).toBe(true);
+    expect(g.endTurn(r.id).ok).toBe(true);
+    // ahora te roban a ti: el siguiente ladrón ve el ofrecido en la posición correcta
+    expect(g.s.victimId).toBe(r.id);
+    const thief = g.s.robberId!;
+    const seen = g.viewFor(thief).players.find((p) => p.id === r.id)!;
+    expect(seen.offer).toBe(r.hand.findIndex((c) => c.id === 'x2'));
+    // te roban otro calcetín: la marca se va (no se queda pegada para la próxima)
+    advance(STEAL_WAIT_MS + 10);
+    const other = r.hand.findIndex((c) => c.id !== 'x2');
+    expect(g.steal(thief, other).ok).toBe(true);
+    expect(g.viewFor(thief).players.find((p) => p.id === r.id)!.offer).toBeNull();
+  });
+
+  it('si tocas justo cuando te roban ese calcetín, no se marca otro', () => {
+    const { g, advance } = setup(3, 5);
+    g.start('p0');
+    readyAll(g);
+    advance(DICE_MS * 8 + STEAL_WAIT_MS + 10);
+    const r = g.s.robberId!;
+    const v = g.player(g.s.victimId)!;
+    const target = v.hand[0].id;
+    expect(g.steal(r, 0).ok).toBe(true);
+    // el toque llega tarde, con el índice 0 (que ahora es otra carta) y el id de la robada
+    g.offerCard(v.id, 0, target);
+    expect(g.viewFor(r).players.find((p) => p.id === v.id)!.offer).toBeNull();
+  });
+});
