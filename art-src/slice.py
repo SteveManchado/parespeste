@@ -77,6 +77,24 @@ SHEETS = [
    'dragon astronauta sirena robot ninja volcan galaxia pirata mago', 3),
   ('art-src/socks-legend', 'apps/web/public/art/socks', True, 340,
    'corona medalla fenix reloj libro mosca-dorada diamante arcoiris-cosmico perdido', 3),
+  # ---- medias nuevas 2 (prompts en art-src/PROMPTS-medias-2.md) ----
+  ('art-src/socks-3', 'apps/web/public/art/socks', False, 340,
+   'limon cereza zanahoria helado sushi galleta perrito conejo osito zorro buho caracol mariquita margarita otono girasol'),
+  ('art-src/socks-4', 'apps/web/public/art/socks', False, 340,
+   'marinero musica paraguas cupcake palomitas ballena flamenco oveja capibara camaleon tiburon faro bonsai patineta lavadora tren'),
+  ('art-src/socks-5', 'apps/web/public/art/socks', False, 340,
+   'vampiro yeti caballero hada ovni momia vikingo genio trofeo lavadora-oro tesoro escarabajo sol-luna cometa pegaso grifo'),
+  ('art-src/socks-especial-3', 'apps/web/public/art/socks-especial', False, 340,
+   'limon cereza zanahoria helado sushi galleta perrito conejo osito zorro buho caracol mariquita margarita otono girasol'),
+  ('art-src/socks-especial-4', 'apps/web/public/art/socks-especial', False, 340,
+   'marinero musica paraguas cupcake palomitas ballena flamenco oveja capibara camaleon tiburon faro bonsai patineta lavadora tren'),
+  ('art-src/socks-especial-5', 'apps/web/public/art/socks-especial', False, 340,
+   'vampiro yeti caballero hada ovni momia vikingo genio trofeo lavadora-oro tesoro escarabajo sol-luna cometa pegaso grifo'),
+  # especiales de las épicas y legendarias que ya existían (la celda de la Mosca dorada va vacía)
+  ('art-src/socks-especial-epic', 'apps/web/public/art/socks-especial', False, 340,
+   'dragon astronauta sirena robot ninja volcan galaxia pirata mago', 3),
+  ('art-src/socks-especial-legend', 'apps/web/public/art/socks-especial', False, 340,
+   'corona medalla fenix reloj libro - diamante arcoiris-cosmico perdido', 3),
 ]
 # los avatares van más pequeños que el resto (como en sus hojas propias)
 AVATAR_HEIGHT = 200
