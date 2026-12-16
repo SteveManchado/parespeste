@@ -172,7 +172,10 @@ export class Room extends Server<Env> {
   }
 
   onConnect(conn: Connection) {
-    this.send(conn, { t: 'peek', room: this.peek() });
+    // ¿ya estaba dentro (ausente)? Entonces el navegador vuelve a entrar solo
+    const pid = this.pids.get(conn.id);
+    const m = pid ? this.game.member(pid) : undefined;
+    this.send(conn, { t: 'peek', room: { ...this.peek(), member: !!m && !m.left && !this.banned.has(pid!) } });
   }
 
   private broadcastState() {
@@ -490,6 +493,10 @@ export class Room extends Server<Env> {
         break;
       case 'cancelStart':
         res = g.cancelStart(pid);
+        break;
+      case 'abort':
+        res = g.abort(pid);
+        if (res.ok) this.system('🛑 El anfitrión terminó la partida: todos de vuelta a la sala');
         break;
       case 'lobbyReady':
         res = g.setLobbyReady(pid, !!msg.on);

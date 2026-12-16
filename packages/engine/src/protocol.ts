@@ -12,6 +12,8 @@ export type ClientMsg =
   /** el anfitrión le cede el puesto a otra persona de la sala */
   | { t: 'host'; id: string }
   | { t: 'start' }
+  /** El anfitrión termina la partida en curso y todos vuelven a la sala de espera. */
+  | { t: 'abort' }
   | { t: 'ready' }
   | { t: 'lobbyReady'; on: boolean }
   | { t: 'cancelStart' }
@@ -66,6 +68,8 @@ export interface RoomPeek {
   taken: { avatar: string; name: string }[];
   /** Se puede entrar solo a mirar. */
   spectate?: boolean;
+  /** Ya estás dentro de esta sala (ausente): al abrirla vuelves solo. */
+  member?: boolean;
 }
 
 /** Radio: duración máxima de un mensaje de voz y tamaño máximo (en caracteres base64). */

@@ -16,6 +16,7 @@ import { setSettings, useSettings } from '@/lib/settings';
 import { LANGS, useLang, useT, type Lang } from '@/lib/i18n';
 import { useAuth } from '@/lib/auth';
 import { incomingCount, unreadTotal, useSocial } from '@/lib/social';
+import { readyCount } from '@/lib/challenges';
 
 import { Icon, ico } from '@/lib/icons';
 export function Avatar({ emoji, frame = 'none', size = 48 }: { emoji: string; frame?: string; size?: number }) {
@@ -49,12 +50,15 @@ export function CardFace({
   kind,
   skin,
   lock = false,
+  special,
   className = '',
   onClick,
   ...rest
 }: {
   kind: string;
   skin?: string;
+  /** versión especial (brillante). Sin indicarlo: la que tengas desbloqueada en tu Calcepedia */
+  special?: boolean;
   /** muestra la ✕ roja: esta carta no se puede guardar ni descartar */
   lock?: boolean;
   className?: string;
@@ -63,12 +67,14 @@ export function CardFace({
 } & React.HTMLAttributes<HTMLDivElement>) {
   const settings = useSettings();
   const t = useT();
+  const profile = useProfile();
   const peste = kind === PESTE_ID;
+  const shiny = !peste && (special ?? !!profile?.specials?.includes(kind));
   const s = getSock(kind);
   const { style, children, ...other } = rest;
   return (
     <div
-      className={`card face ${peste ? `peste-card skin-${skin}` : ''} ${className}`}
+      className={`card face ${peste ? `peste-card skin-${skin}` : ''} ${shiny ? 'special' : ''} ${className}`}
       onClick={onClick}
       data-kind={kind}
       style={{ ['--sock' as string]: SOCK_TINT[kind] ?? s.base, ...style }}
@@ -110,9 +116,11 @@ const NAV = [
   { href: '/', label: 'Jugar', icon: '🎮' },
   { href: '/amigos', label: 'Amigos', icon: '👥' },
   { href: '/tienda', label: 'Tienda', icon: '🛍️' },
+  { href: '/ranking', label: 'Ranking', icon: '🏆' },
   { href: '/cuenta', label: 'Perfil', icon: '🧦' },
   { href: '/ajustes', label: 'Ajustes', icon: '⚙️' },
-  { href: '/reglas', label: 'Reglas', icon: '📖' },
+  // en el celular no cabe abajo: las reglas siguen en el pie de página y en el tutorial
+  { href: '/reglas', label: 'Reglas', icon: '📖', top: true },
 ];
 
 /** Botón día/noche: alterna el tema (y recuerda la elección). */
@@ -300,7 +308,14 @@ export function TopNav() {
   const social = useSocial();
   // solicitudes nuevas y mensajes sin leer
   const pending = auth.user ? incomingCount(social) + unreadTotal(social) : 0;
-  const badge = (href: string) => (href === '/amigos' && pending > 0 ? <b className="nav-badge">{pending > 9 ? "9+" : pending}</b> : null);
+  // retos cumplidos que faltan por reclamar
+  const prizes = readyCount(profile);
+  const badge = (href: string) =>
+    href === '/amigos' && pending > 0 ? (
+      <b className="nav-badge">{pending > 9 ? '9+' : pending}</b>
+    ) : href === '/ranking' && prizes > 0 ? (
+      <b className="nav-badge">{prizes > 9 ? '9+' : prizes}</b>
+    ) : null;
   return (
     <>
       <header className="topnav">
@@ -326,7 +341,7 @@ export function TopNav() {
         </div>
       </header>
       <nav className="bottomnav">
-        {NAV.map((n) => (
+        {NAV.filter((n) => !n.top).map((n) => (
           <Link key={n.href} href={n.href} className={path === n.href ? 'on' : ''}>
             <span>{ico(n.icon)}</span>
             {t(n.label)}

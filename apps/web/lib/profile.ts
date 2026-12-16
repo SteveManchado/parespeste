@@ -21,6 +21,14 @@ export interface Profile {
   /** Perfil público: «sobre mí» (máx. 140 letras) y tu calcetín favorito (id del calcetín). */
   bio?: string;
   fav?: string;
+  /** Calcepedia: cuántos pares guardaste de cada calcetín (por id) */
+  socks?: Record<string, number>;
+  /** calcetines con su versión especial desbloqueada (por id) */
+  specials?: string[];
+  /** retos cuyo premio ya reclamaste */
+  claimed?: string[];
+  /** racha de días jugando: último día (AAAA-MM-DD), días seguidos y la mejor racha */
+  streak?: { last: string; days: number; best: number };
   /** reacciones favoritas (máx. 5): salen primero en el panel de reacciones de la sala */
   favEmotes?: string[];
   /** Perfil abierto: en el ranking se puede tocar tu ícono para ver tu ficha y agregarte. */
@@ -167,6 +175,49 @@ export function owns(p: Profile, item: Item) {
   return p.owned.includes(item.id);
 }
 
+// ---------- Calcepedia y racha ----------
+/** Pares de un mismo calcetín para desbloquear su versión especial. */
+export const SPECIAL_AT = 20;
+
+/** Guardaste estos pares: se anotan en la Calcepedia. Devuelve los especiales que se acaban de desbloquear. */
+export function recordPairs(kinds: string[]): string[] {
+  if (!kinds.length) return [];
+  const p = load();
+  const socks = { ...(p.socks ?? {}) };
+  const specials = new Set(p.specials ?? []);
+  const fresh: string[] = [];
+  for (const k of kinds) {
+    socks[k] = (socks[k] ?? 0) + 1;
+    if (socks[k] >= SPECIAL_AT && !specials.has(k)) {
+      specials.add(k);
+      fresh.push(k);
+    }
+  }
+  save({ ...p, socks, specials: [...specials] });
+  return fresh;
+}
+
+const dayKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+/** Racha de días seguidos jugando (se cuenta al terminar una partida). */
+function nextStreak(s: Profile['streak']): NonNullable<Profile['streak']> {
+  const today = dayKey(new Date());
+  if (s?.last === today) return s;
+  const y = new Date();
+  y.setDate(y.getDate() - 1);
+  const days = s?.last === dayKey(y) ? s.days + 1 : 1;
+  return { last: today, days, best: Math.max(days, s?.best ?? 0) };
+}
+
+/** Racha actual (0 si ya se cortó: no jugaste ni hoy ni ayer). */
+export function currentStreak(p: Profile | null): number {
+  const s = p?.streak;
+  if (!s) return 0;
+  const y = new Date();
+  y.setDate(y.getDate() - 1);
+  return s.last === dayKey(new Date()) || s.last === dayKey(y) ? s.days : 0;
+}
+
 export function buyWithPelusas(item: Item): { ok: boolean; error?: string } {
   const p = load();
   if (item.price.type !== 'pelusas') return { ok: false, error: tr('Este objeto no se compra con pelusas') };
@@ -255,6 +306,7 @@ export function claimReward(key: string, r: Reward, first: boolean, peste: boole
     pelusas: p.pelusas + r.pelusas,
     xp: p.xp + (counts ? r.xp : 0),
     rewarded: [...p.rewarded.slice(-40), key],
+    streak: counts ? nextStreak(p.streak) : p.streak,
     stats: counts
       ? {
           games: p.stats.games + 1,

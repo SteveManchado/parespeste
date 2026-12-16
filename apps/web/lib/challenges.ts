@@ -1,0 +1,175 @@
+'use client';
+
+// Retos: metas que se cumplen jugando. Cada uno se reclama una vez y da su premio
+// (pelusas, un cosmético que solo se gana así o la versión especial de un calcetín).
+
+import { COLLECTIBLE } from './calcepedia';
+import { getItem } from './cosmetics';
+import { currentStreak, getProfile, updateProfile, type Profile } from './profile';
+
+export interface Prize {
+  pelusas: number;
+  /** cosmético (id de la tienda, con precio «reto») */
+  item?: string;
+  /** versión especial de un calcetín (id del calcetín) */
+  special?: string;
+}
+
+export interface Challenge {
+  id: string;
+  family: string;
+  icon: string;
+  /** nombre de la familia de retos */
+  name: string;
+  /** qué hay que hacer: {n} es la meta */
+  desc: string;
+  /** el mismo texto cuando la meta es 1 */
+  one?: string;
+  goal: number;
+  /** nivel dentro de la familia (I, II, III…) */
+  tier: number;
+  prize: Prize;
+  progress: (p: Profile) => number;
+}
+
+interface Family {
+  id: string;
+  icon: string;
+  name: string;
+  desc: string;
+  one?: string;
+  progress: (p: Profile) => number;
+  tiers: [number, Prize][];
+}
+
+const FAMILIES: Family[] = [
+  {
+    id: 'primero',
+    icon: '🥇',
+    name: 'Al podio',
+    desc: 'Sal de primero {n} veces',
+    one: 'Sal de primero una vez',
+    progress: (p) => p.stats.firsts,
+    tiers: [
+      [1, { pelusas: 100 }],
+      [5, { pelusas: 250, special: 'cohete' }],
+      [25, { pelusas: 800, item: 'titulo:campeon' }],
+      [100, { pelusas: 2000, special: 'unicornio' }],
+    ],
+  },
+  {
+    id: 'partidas',
+    icon: '🎮',
+    name: 'Cliente frecuente',
+    desc: 'Juega {n} partidas',
+    progress: (p) => p.stats.games,
+    tiers: [
+      [10, { pelusas: 150 }],
+      [50, { pelusas: 400, special: 'gamer' }],
+      [100, { pelusas: 600, item: 'titulo:incansable' }],
+    ],
+  },
+  {
+    id: 'pares',
+    icon: '🧦',
+    name: 'Juntapares',
+    desc: 'Guarda {n} pares',
+    progress: (p) => p.stats.pairs,
+    tiers: [
+      [50, { pelusas: 150 }],
+      [200, { pelusas: 400, special: 'pulpo' }],
+      [500, { pelusas: 800, item: 'titulo:cazador' }],
+    ],
+  },
+  {
+    id: 'pestes',
+    icon: '🪰',
+    name: 'Imán de pestes',
+    desc: 'Termina {n} veces con La Peste',
+    progress: (p) => p.stats.pestes,
+    tiers: [
+      [3, { pelusas: 100 }],
+      [10, { pelusas: 300, item: 'titulo:iman' }],
+      [25, { pelusas: 600, item: 'fondo:peste' }],
+    ],
+  },
+  {
+    id: 'racha',
+    icon: '🔥',
+    name: 'Racha',
+    desc: 'Juega {n} días seguidos',
+    progress: (p) => Math.max(p.streak?.best ?? 0, currentStreak(p)),
+    tiers: [
+      [3, { pelusas: 200 }],
+      [7, { pelusas: 500, item: 'titulo:constante', special: 'arcoiris' }],
+      [30, { pelusas: 1500, item: 'fondo:aurora' }],
+    ],
+  },
+  {
+    id: 'calce',
+    icon: '📖',
+    name: 'Coleccionista',
+    desc: 'Registra {n} calcetines distintos en la Calcepedia',
+    progress: (p) => COLLECTIBLE.filter((k) => (p.socks?.[k] ?? 0) > 0).length,
+    tiers: [
+      [10, { pelusas: 200 }],
+      [20, { pelusas: 400 }],
+      [COLLECTIBLE.length, { pelusas: 1000, item: 'titulo:enciclopedia', special: 'fantasma' }],
+    ],
+  },
+  {
+    id: 'especial',
+    icon: '✨',
+    name: 'Medias especiales',
+    desc: 'Consigue {n} medias especiales',
+    one: 'Consigue tu primera media especial',
+    progress: (p) => (p.specials ?? []).length,
+    tiers: [
+      [1, { pelusas: 300 }],
+      [5, { pelusas: 800 }],
+      [15, { pelusas: 2000 }],
+    ],
+  },
+];
+
+export const CHALLENGES: Challenge[] = FAMILIES.flatMap((f) =>
+  f.tiers.map(([goal, prize], i) => ({
+    id: `${f.id}-${goal}`,
+    family: f.id,
+    icon: f.icon,
+    name: f.name,
+    desc: f.desc,
+    one: f.one,
+    goal,
+    tier: i + 1,
+    prize,
+    progress: f.progress,
+  })),
+);
+
+export type ChallengeState = 'claimed' | 'ready' | 'open';
+
+export function challengeState(p: Profile | null, c: Challenge): ChallengeState {
+  if (!p) return 'open';
+  if (p.claimed?.includes(c.id)) return 'claimed';
+  return c.progress(p) >= c.goal ? 'ready' : 'open';
+}
+
+/** Retos listos para reclamar (para el aviso en la navegación). */
+export const readyCount = (p: Profile | null) => CHALLENGES.filter((c) => challengeState(p, c) === 'ready').length;
+
+/** Cobra el premio de un reto cumplido. */
+export function claimChallenge(id: string): boolean {
+  const c = CHALLENGES.find((x) => x.id === id);
+  if (!c || challengeState(getProfile(), c) !== 'ready') return false;
+  updateProfile((p) => ({
+    ...p,
+    pelusas: p.pelusas + c.prize.pelusas,
+    owned: c.prize.item && getItem(c.prize.item) && !p.owned.includes(c.prize.item) ? [...p.owned, c.prize.item] : p.owned,
+    specials: c.prize.special && !(p.specials ?? []).includes(c.prize.special) ? [...(p.specials ?? []), c.prize.special] : p.specials,
+    claimed: [...(p.claimed ?? []), c.id],
+  }));
+  return true;
+}
+
+export const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V'];

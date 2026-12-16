@@ -262,6 +262,7 @@ drop function if exists public.public_profile(uuid);
 create function public.public_profile(uid uuid)
 returns table (
   id uuid, username text, tag text, avatar text, frame text, back text, peste text, fondo text, mesa text,
+  titulo text,
   xp integer, games integer, pairs integer, firsts integer, pestes integer,
   bio text, fav text, since timestamptz, state text, me boolean
 )
@@ -277,6 +278,7 @@ as $$
     p.data->'equipped'->>'peste',
     p.data->'equipped'->>'fondo',
     p.data->'equipped'->>'table',
+    p.data->'equipped'->>'titulo',
     coalesce((p.data->>'xp')::int, 0),
     coalesce((p.data->'stats'->>'games')::int, 0),
     coalesce((p.data->'stats'->>'pairs')::int, 0),

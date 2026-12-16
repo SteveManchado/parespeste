@@ -18,6 +18,7 @@ import {
   SET_ORDER,
   bundleItems,
   bundleReady,
+  titleText,
   getItem,
   itemsOf,
   rarityOf,
@@ -32,20 +33,22 @@ import { authEnabled, refreshPurchases, useAuth } from '@/lib/auth';
 import { openCheckout } from '@/lib/paddle';
 import { paymentsOn, priceFor } from '@/lib/payments';
 import { Wardrobe } from '@/components/Wardrobe';
+import { openProfile } from '@/components/ProfileCard';
 
 import { Icon, ico } from '@/lib/icons';
 import { AVATAR_ART } from '@/lib/art';
-const CATS: Category[] = ['avatar', 'back', 'frame', 'peste', 'fondo', 'emotes'];
+const CATS: Category[] = ['avatar', 'back', 'frame', 'peste', 'fondo', 'titulo', 'emotes'];
 type Own = 'all' | 'mine' | 'afford' | 'locked';
-type Sort = 'set' | 'cheap' | 'pricey' | 'name' | 'new';
+type Sort = 'cheap' | 'set' | 'name' | 'new';
 type Slot = keyof typeof DEFAULT_EQUIPPED;
 
-/** Valor para ordenar por precio: gratis < pelusas < nivel < premium. */
+/** Valor para ordenar por precio: gratis < pelusas < nivel < premio de reto < premium. */
 function cost(i: Item) {
   const p = i.price;
   if (p.type === 'free') return 0;
   if (p.type === 'pelusas') return p.amount;
   if (p.type === 'level') return 100_000 + p.level;
+  if (p.type === 'reward') return 150_000;
   return 200_000;
 }
 
@@ -71,6 +74,8 @@ function Preview({ item, size = 'md', me = '🐱' }: { item: Item; size?: 'sm' |
       return <CardFace kind={PESTE_ID} skin={item.key} style={{ ['--card-w' as string]: cardW }} />;
     case 'fondo':
       return <span className={`fondo-swatch fondo-${item.key} ${sm ? 'mini' : ''}`} />;
+    case 'titulo':
+      return <TitleChip item={item} big={big} />;
     case 'emotes': {
       // en miniatura solo caben 4 (en una cuadrícula de 2×2)
       const all = item.desc.split(' ');
@@ -85,6 +90,12 @@ function Preview({ item, size = 'md', me = '🐱' }: { item: Item; size?: 'sm' |
   }
 }
 
+/** Un título tal como sale en la tarjeta de perfil. */
+function TitleChip({ item, big }: { item: Item; big?: boolean }) {
+  const t = useT();
+  return <span className={`title-chip ${big ? 'big' : ''} ${item.key === 'ninguno' ? 'none' : ''}`}>{item.key === 'ninguno' ? '—' : t(item.name)}</span>;
+}
+
 /** El pie de cada tarjeta: estado o precio. */
 function PriceChip({ item, have, on, profile, t }: { item: Item; have: boolean; on: boolean; profile: Profile | null; t: T }) {
   if (on) return <span className="price-chip on">{ico(t('✓ Equipado'))}</span>;
@@ -95,6 +106,7 @@ function PriceChip({ item, have, on, profile, t }: { item: Item; have: boolean; 
     return <span className={`price-chip pel ${short ? 'short' : ''}`}><Icon name="pelusa" /> {p.amount}</span>;
   }
   if (p.type === 'level') return <span className="price-chip lock"><Icon name="lock" /> {t('Nivel {n}', { n: p.level })}</span>;
+  if (p.type === 'reward') return <span className="price-chip lock">{ico('🏆')} {t('Reto')}</span>;
   return <span className="price-chip prem"><Icon name="premium" /> {t('Premium')}</span>;
 }
 
@@ -107,7 +119,7 @@ export function Tienda() {
   const [own, setOwn] = useState<Own>('all');
   const [rarity, setRarity] = useState<Rarity | ''>('');
   const [set, setSet] = useState('');
-  const [sort, setSort] = useState<Sort>('set');
+  const [sort, setSort] = useState<Sort>('cheap');
   const [selId, setSelId] = useState<string | null>(null);
   const [msg, setMsg] = useState<{ text: string; good?: boolean } | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -167,11 +179,11 @@ export function Tienda() {
     const r = (i: Item) => RARITY_ORDER.indexOf(rarityOf(i));
     const s = (i: Item) => SET_ORDER.indexOf(i.set);
     const cmp: Record<Sort, (a: Item, b: Item) => number> = {
-      set: (a, b) => s(a) - s(b) || cost(a) - cost(b) || byName(a, b),
+      // siempre de menor a mayor precio (dentro de cada colección o novedad)
       cheap: (a, b) => cost(a) - cost(b) || r(a) - r(b) || byName(a, b),
-      pricey: (a, b) => cost(b) - cost(a) || r(b) - r(a) || byName(a, b),
-      name: byName,
-      new: (a, b) => Number(!!b.fresh) - Number(!!a.fresh) || s(a) - s(b) || cost(a) - cost(b),
+      set: (a, b) => s(a) - s(b) || cost(a) - cost(b) || byName(a, b),
+      name: (a, b) => byName(a, b) || cost(a) - cost(b),
+      new: (a, b) => Number(!!b.fresh) - Number(!!a.fresh) || cost(a) - cost(b) || byName(a, b),
     };
     return [...list].sort(cmp[sort]);
   }, [all, q, own, rarity, set, sort, profile, t]);
@@ -206,6 +218,22 @@ export function Tienda() {
     back: tryOn('back').key,
     peste: tryOn('peste').key,
     fondo: tryOn('fondo').key,
+    titulo: tryOn('titulo').id,
+  };
+  /** Tu tarjeta de presentación con lo que llevas (o lo que te estás probando, o lo de un paquete). */
+  const showCard = (over: Partial<Record<Slot, Item>> = {}) => {
+    const pick = (c: Slot) => over[c] ?? tryOn(c);
+    openProfile({
+      name: profile?.name ?? '…',
+      you: true,
+      preview: true,
+      avatar: pick('avatar').emoji ?? '🧦',
+      frame: pick('frame').key,
+      back: pick('back').key,
+      peste: pick('peste').key,
+      fondo: pick('fondo').key,
+      titulo: pick('titulo').id,
+    });
   };
 
   const buy = (item: Item) => {
@@ -271,14 +299,8 @@ export function Tienda() {
 
   const action = (item: Item) => {
     const have = has(item);
-    if (item.category === 'emotes')
-      return have ? (
-        <span className="tag mint">{ico(t('✓ Desbloqueado'))}</span>
-      ) : (
-        <button className="btn coral" onClick={() => item.price.type === 'premium' && goBundle(item.price.bundle)}>
-          <Icon name="premium" /> {t('Ver paquete')}
-        </button>
-      );
+    // las reacciones no se «equipan»: con tenerlas ya salen en el panel de la sala
+    if (item.category === 'emotes' && have) return <span className="tag mint">{ico(t('✓ Desbloqueado'))}</span>;
     if (isOn(item)) return <span className="tag mint">{ico(t('✓ Equipado'))}</span>;
     if (have)
       return (
@@ -327,6 +349,12 @@ export function Tienda() {
       );
     }
     if (p.type === 'free') return null;
+    if (p.type === 'reward')
+      return (
+        <Link className="btn lav" href="/ranking?tab=retos">
+          {ico('🏆')} {t('Se gana en Retos')}
+        </Link>
+      );
     return (
       <button className="btn coral" onClick={() => goBundle(p.bundle)}>
         <Icon name="premium" /> {t('Ver paquete')}
@@ -355,6 +383,9 @@ export function Tienda() {
           <div className="wallet">
             <button type="button" className="btn small closet-btn" onClick={() => setCloset(true)}>
               <Icon name="tryon" /> {t('Armario')}
+            </button>
+            <button type="button" className="btn small ghost" onClick={() => showCard()}>
+              {ico('🪪')} {t('Mi tarjeta')}
             </button>
             {profile?.admin && (
               <span className="currency admin-chip" title={t('Pase de admin: todo desbloqueado')}>
@@ -426,9 +457,8 @@ export function Tienda() {
                   ))}
                 </select>
                 <select value={sort} onChange={(e) => setSort(e.target.value as Sort)} aria-label={t('Ordenar')}>
+                  <option value="cheap">{t('Por precio')}</option>
                   <option value="set">{t('Por colección')}</option>
-                  <option value="cheap">{t('Más baratos')}</option>
-                  <option value="pricey">{t('Más caros')}</option>
                   <option value="new">{t('Novedades')}</option>
                   <option value="name">{t('Nombre (A-Z)')}</option>
                 </select>
@@ -507,12 +537,13 @@ export function Tienda() {
             <div className="stage">
               {sel?.category === 'emotes' ? (
                 <Preview item={sel} size="lg" me={look.avatar} />
-              ) : sel?.category === 'fondo' ? (
+              ) : sel?.category === 'fondo' || sel?.category === 'titulo' ? (
                 // así se verá tu tarjeta de perfil
                 <div className={`fondo-mini fondo-${look.fondo} ${look.fondo !== 'crema' ? (DARK_FONDOS.has(look.fondo) ? 'fondo-dark' : 'fondo-light') : ''}`}>
                   <Avatar emoji={look.avatar} frame={look.frame} size={60} />
                   <div>
                     <b>{profile?.name ?? '…'}</b>
+                    {titleText(look.titulo) && <span className="pf-title">{t(titleText(look.titulo)!)}</span>}
                     <span className="tag butter">{t('Nv {n}', { n: profile ? levelOf(profile.xp).level : 1 })}</span>
                   </div>
                 </div>
@@ -539,6 +570,11 @@ export function Tienda() {
                 <h3>{t(sel.name)}</h3>
                 {sel.category !== 'emotes' && <p className="muted">{t(sel.desc)}</p>}
                 <div className="fitting-action">{action(sel)}</div>
+                {sel.category !== 'emotes' && (
+                  <button type="button" className="link-btn fitting-card" onClick={() => showCard()}>
+                    {ico('🪪')} {t('Ver en mi tarjeta')}
+                  </button>
+                )}
               </div>
             ) : (
               <p className="muted fitting-empty">{t('Toca cualquier objeto para probártelo antes de comprarlo')}</p>
@@ -554,8 +590,16 @@ export function Tienda() {
           {authEnabled && !auth.user && <Link href="/cuenta">{t('Crea tu cuenta para guardar tus compras')}</Link>}
         </p>
         <div className="grid-2">
-          {BUNDLES.filter((b) => bundleReady(b.id)).map((b) => {
+          {BUNDLES.filter((b) => bundleReady(b.id))
+            .sort((a, b) => a.usd - b.usd)
+            .map((b) => {
             const items = bundleItems(b.id);
+            // la tarjeta con lo del paquete puesto (lo primero de cada tipo)
+            const bundleLook = () => {
+              const over: Partial<Record<Slot, Item>> = {};
+              for (const i of items) if (i.category !== 'emotes' && !over[i.category as Slot]) over[i.category as Slot] = i;
+              showCard(over);
+            };
             const got = profile && items.length > 0 && items.every((i) => owns(profile, i));
             return (
               <div key={b.id} id={`bundle-${b.id}`} className={`panel bundle ${flashBundle === b.id ? 'flash' : ''}`}>
@@ -575,13 +619,18 @@ export function Tienda() {
                     </div>
                   )}
                 </div>
-                {got ? (
-                  <span className="tag mint">{ico(t('✓ Lo tienes'))}</span>
-                ) : (
-                  <button type="button" className="btn coral" disabled={busy === b.id} onClick={() => buyPremium(b.id)}>
-                    US$ {b.usd.toFixed(2)}
+                <div className="bundle-buy">
+                  {got ? (
+                    <span className="tag mint">{ico(t('✓ Lo tienes'))}</span>
+                  ) : (
+                    <button type="button" className="btn coral" disabled={busy === b.id} onClick={() => buyPremium(b.id)}>
+                      US$ {b.usd.toFixed(2)}
+                    </button>
+                  )}
+                  <button type="button" className="btn small ghost" onClick={bundleLook}>
+                    {ico('🪪')} {t('Ver tarjeta')}
                   </button>
-                )}
+                </div>
               </div>
             );
           })}

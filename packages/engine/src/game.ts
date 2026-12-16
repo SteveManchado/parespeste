@@ -45,6 +45,9 @@ export interface Settings {
   /** Fondo de la sala: el mismo para todos (cada uno lo ve en su versión de día o de noche).
    *  «azar» = cada ronda uno distinto, elegido igual en todos los dispositivos. */
   scene?: string;
+  /** Pares diferentes: cada diseño sale una sola vez (2 cartas). Si no, cada diseño trae 2 pares (4 cartas)
+   *  y se usa la mitad de diseños: la partida es más rápida. */
+  distinct?: boolean;
 }
 
 /** Fondo de sala al azar (cambia en cada ronda). */
@@ -60,6 +63,7 @@ export const DEFAULT_SETTINGS: Settings = {
   spectate: true,
   radio: true,
   scene: SCENE_RANDOM,
+  distinct: false,
 };
 
 export const TURN_OPTIONS = [15, 20, 30, 45, 60];
@@ -110,6 +114,17 @@ export function dealPlan(players: number, pairs = 0): { hand: number; kinds: num
   let hand = Math.min(MAX_HAND, Math.floor((total - n) / n));
   if (hand % 2 === 0) hand -= 1;
   return { hand, kinds, pile: total - n * hand };
+}
+
+/** Diseño de cada par del mazo (sin La Peste). Con pares dobles, cada diseño se repite en 2 pares
+ *  (si el número de pares es impar, uno sale una sola vez). */
+export function deckKinds(pairs: number, distinct: boolean, rand: () => number = Math.random): string[] {
+  const ids = shuffle(SOCKS.map((s) => s.id), rand);
+  if (distinct) return ids.slice(0, pairs);
+  const designs = ids.slice(0, Math.ceil(pairs / 2));
+  const out: string[] = [];
+  for (let i = 0; i < pairs; i++) out.push(designs[Math.floor(i / 2)]);
+  return out;
 }
 
 export interface PlayerInfo {
@@ -172,6 +187,7 @@ export type GameEvent =
   | { seq: number; type: 'timeout'; id: string }
   | { seq: number; type: 'leave'; id: string; name: string; given: number }
   | { seq: number; type: 'over'; loser: string | null }
+  | { seq: number; type: 'abort'; by: string }
   | { seq: number; type: 'pause'; by: string }
   | { seq: number; type: 'resume'; by: string; auto?: boolean };
 
@@ -509,6 +525,7 @@ export class Game {
     if (patch.pairs !== undefined && PAIR_OPTIONS.includes(patch.pairs)) st.pairs = patch.pairs;
     if (patch.pauseSeconds !== undefined && PAUSE_OPTIONS.includes(patch.pauseSeconds)) st.pauseSeconds = patch.pauseSeconds;
     if (patch.randomSeats !== undefined) st.randomSeats = !!patch.randomSeats;
+    if (patch.distinct !== undefined) st.distinct = !!patch.distinct;
     if (patch.radio !== undefined) st.radio = !!patch.radio;
     // la lista de fondos vive en la web (depende de qué dibujos hay): aquí solo se valida la forma
     if (typeof patch.scene === 'string' && /^[a-z0-9-]{1,24}$/.test(patch.scene)) st.scene = patch.scene;
@@ -669,9 +686,8 @@ export class Game {
     if (this.s.settings.randomSeats) shuffle(this.s.players, this.rand);
     const cfg = dealPlan(n, this.s.settings.pairs);
 
-    const kinds = shuffle(SOCKS.map((s) => s.id), this.rand).slice(0, cfg.kinds);
     const deck: Card[] = [];
-    for (const k of [...kinds, PESTE_ID]) {
+    for (const k of [...deckKinds(cfg.kinds, !!this.s.settings.distinct, this.rand), PESTE_ID]) {
       deck.push(this.card(k), this.card(k));
     }
     shuffle(deck, this.rand);
@@ -685,7 +701,8 @@ export class Game {
       p.ready = false;
       p.pairs = 0;
       p.timeouts = 0;
-      p.auto = p.bot;
+      // quien está ausente (desconectado) juega en automático hasta que vuelva
+      p.auto = p.bot || !p.connected;
       p.offer = null;
       p.free = {};
       p.lobbyReady = p.bot;
@@ -1053,6 +1070,41 @@ export class Game {
     this.emit({ type: 'over', loser: loser?.id ?? null });
   }
 
+  /** El anfitrión termina la partida en curso: nadie gana ni pierde y todos vuelven a la sala de espera. */
+  abort(by: string): Result {
+    if (by !== this.s.hostId) return fail('Solo el anfitrión puede terminar la partida');
+    if (this.s.phase !== 'prep' && this.s.phase !== 'turn') return fail('No hay ninguna partida en curso');
+    this.s.players = this.s.players.filter((p) => !p.left);
+    for (const p of this.s.players) {
+      p.hand = [];
+      p.out = false;
+      p.place = null;
+      p.ready = false;
+      p.offer = null;
+      p.free = {};
+      p.auto = p.bot;
+      p.timeouts = 0;
+      p.lobbyReady = p.bot;
+    }
+    this.s.pile = [];
+    this.s.phase = 'lobby';
+    this.s.pause = null;
+    this.s.deadline = null;
+    this.s.stealAt = null;
+    this.s.holdUntil = null;
+    this.s.robberId = null;
+    this.s.victimId = null;
+    this.s.stolen = null;
+    this.s.drew = false;
+    this.s.drawnId = null;
+    this.s.aim = null;
+    this.s.loserId = null;
+    this.s.clock = null;
+    this.s.lastPairs = [];
+    this.emit({ type: 'abort', by });
+    return ok;
+  }
+
   // ----- sala de espera: «Listo» y cuenta regresiva -----
 
   /** Quiénes faltan por marcar «Listo» (el anfitrión no cuenta: él empieza). */
@@ -1209,17 +1261,22 @@ export class Game {
     return this.endTurn(id).ok;
   }
 
-  /** Expulsa a quien lleva desconectado más de `graceMs`. */
+  /** Desde cuándo la sala no tiene a nadie conectado (líder), o null si alguien sigue ahí.
+   *  Mientras haya alguien, los desconectados siguen en la sala como «ausentes» y pueden volver. */
+  private leaderlessSince(): number | null {
+    const humans = [...this.s.players, ...this.s.spectators].filter((p) => !p.bot && !p.left);
+    if (!humans.length || humans.some((p) => p.connected)) return null;
+    return Math.max(...humans.map((p) => p.disconnectedAt ?? 0));
+  }
+
+  /** Si la sala lleva más de `graceMs` sin nadie conectado, todos salen (y la sala se cierra). */
   expireDisconnected(graceMs: number): boolean {
-    const now = this.now();
-    let changed = false;
+    const since = this.leaderlessSince();
+    if (since === null || this.now() - since < graceMs) return false;
     for (const p of [...this.s.players, ...this.s.spectators]) {
-      if (!p.bot && !p.connected && !p.left && p.disconnectedAt !== null && now - p.disconnectedAt >= graceMs) {
-        this.leave(p.id);
-        changed = true;
-      }
+      if (!p.bot && !p.left) this.leave(p.id);
     }
-    return changed;
+    return true;
   }
 
   nextWakeup(graceMs: number): number | null {
@@ -1229,9 +1286,8 @@ export class Game {
     if (this.s.startAt !== null) times.push(this.s.startAt);
     if (this.holding()) times.push(this.s.holdUntil!);
     if (this.waitingSteal()) times.push(this.s.stealAt!);
-    for (const p of [...this.s.players, ...this.s.spectators]) {
-      if (!p.bot && !p.connected && !p.left && p.disconnectedAt !== null) times.push(p.disconnectedAt + graceMs);
-    }
+    const since = this.leaderlessSince();
+    if (since !== null) times.push(since + graceMs);
     return times.length ? Math.min(...times) : null;
   }
 

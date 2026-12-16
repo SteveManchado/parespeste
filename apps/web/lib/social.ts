@@ -267,6 +267,8 @@ export interface PublicProfile {
   back: string | null;
   peste: string | null;
   fondo: string | null;
+  /** título de perfil (las versiones viejas de la función `public_profile` no lo traen) */
+  titulo?: string | null;
   xp: number;
   games: number;
   pairs: number;

@@ -7,11 +7,11 @@ import { PESTE_ID, SOCKS, type RoomSummary } from '@pp/engine';
 import { PESTES } from '@/lib/artManifest';
 import { AdSlot, CardFace, Footer, TopNav } from '@/components/bits';
 import { Art } from '@/components/Sock';
-import { Ranking } from '@/components/Ranking';
 import { HeroDemo } from '@/components/HeroDemo';
 import { apiUrl, newRoomCode, normalizeCode } from '@/lib/config';
 import { Rich, useT } from '@/lib/i18n';
 import { authEnabled, supa, useAuth } from '@/lib/auth';
+import { lastRoom } from '@/lib/lastRoom';
 
 import { Icon, ico } from '@/lib/icons';
 const HERO_DEFAULT = { socks: ['fresita', 'dino', 'gamer', 'unicornio'], peste: 'clasica' };
@@ -45,6 +45,9 @@ export function Home() {
   const [code, setCode] = useState('');
   const [rooms, setRooms] = useState<RoomSummary[] | null>(null);
   const [busy, setBusy] = useState(false);
+  // la sala de la que no saliste (estás «ausente»): se puede retomar desde aquí
+  const [mine, setMine] = useState<string | null>(null);
+  useEffect(() => setMine(lastRoom()), []);
   // el azar se elige al montar (no en el servidor) para que el HTML coincida al hidratar;
   // mientras, las medias quedan ocultas para que no se vea el cambio
   const [hero, setHero] = useState<{ socks: string[]; peste: string } | null>(null);
@@ -164,6 +167,11 @@ export function Home() {
                 </button>
               </span>
             </form>
+            {mine && (
+              <Link className="back-room" href={`/sala/${mine}`}>
+                {ico(t('↩️ Volver a tu sala'))} <b>{mine}</b>
+              </Link>
+            )}
             {/* acceso rápido: las salas públicas con más gente esperando */}
             {(() => {
               const top = (rooms ?? [])
@@ -336,7 +344,19 @@ export function Home() {
           </div>
         </section>
 
-        <Ranking />
+        {/* el ranking vive en su pestaña, con los retos y la Calcepedia */}
+        <section className="home-sec">
+          <div className="panel logros-tease">
+            <Art name="trophy" size={84} />
+            <div>
+              <h2>{ico(t('🏆 Ranking, retos y Calcepedia'))}</h2>
+              <p className="muted">{t('Compite en el ranking, cumple retos para ganar premios y colecciona todos los calcetines')}</p>
+            </div>
+            <Link className="btn butter" href="/ranking">
+              {t('Ver ranking')}
+            </Link>
+          </div>
+        </section>
 
         <section className="home-sec home-cta panel">
           <Art name="fly-happy" className="cta-fly" />

@@ -6,7 +6,7 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { PESTE_ID } from '@pp/engine';
 import { authEnabled, useAuth } from '@/lib/auth';
-import { DARK_FONDOS, getItem } from '@/lib/cosmetics';
+import { DARK_FONDOS, getItem, titleText } from '@/lib/cosmetics';
 import { useT } from '@/lib/i18n';
 import { levelOf, useProfile } from '@/lib/profile';
 import { acceptFriend, getPublicProfile, requestFriend, useSocial, type PublicProfile } from '@/lib/social';
@@ -27,6 +27,10 @@ export interface ProfileSeed {
   back?: string;
   peste?: string;
   fondo?: string;
+  /** id del título («titulo:clave») */
+  titulo?: string;
+  /** vista previa de tu propia tarjeta (desde la tienda): usa lo que trae, sin botones */
+  preview?: boolean;
   /** id de la cuenta (Supabase); sin él es invitado o bot */
   account?: string | null;
   bot?: boolean;
@@ -82,7 +86,7 @@ function ProfileCard({ seed, onClose }: { seed: ProfileSeed; onClose: () => void
   // por la amistad)
   const viewer = auth.user?.id ?? null;
   useEffect(() => {
-    if (!seed.account || !authEnabled) {
+    if (!seed.account || !authEnabled || seed.preview) {
       setLoading(false);
       return;
     }
@@ -117,6 +121,7 @@ function ProfileCard({ seed, onClose }: { seed: ProfileSeed; onClose: () => void
           back: local.equipped.back,
           peste: local.equipped.peste,
           fondo: local.equipped.fondo,
+          titulo: local.equipped.titulo,
           xp: local.xp,
           games: local.stats.games,
           pairs: local.stats.pairs,
@@ -130,11 +135,14 @@ function ProfileCard({ seed, onClose }: { seed: ProfileSeed; onClose: () => void
         }
       : remote;
   const name = prof?.username ?? seed.name;
-  const avatar = (prof?.avatar && getItem(prof.avatar)?.emoji) || seed.avatar || '🧦';
-  const frame = keyOf(prof?.frame) ?? seed.frame ?? 'none';
-  const back = keyOf(prof?.back) ?? seed.back ?? 'cesto';
-  const peste = keyOf(prof?.peste) ?? seed.peste ?? 'clasica';
-  const fondo = keyOf(prof?.fondo) ?? seed.fondo ?? 'crema';
+  // en la vista previa manda lo que se está probando
+  const pv = seed.preview;
+  const avatar = (pv && seed.avatar) || (prof?.avatar && getItem(prof.avatar)?.emoji) || seed.avatar || '🧦';
+  const frame = (pv && seed.frame) || keyOf(prof?.frame) || seed.frame || 'none';
+  const back = (pv && seed.back) || keyOf(prof?.back) || seed.back || 'cesto';
+  const peste = (pv && seed.peste) || keyOf(prof?.peste) || seed.peste || 'clasica';
+  const fondo = (pv && seed.fondo) || keyOf(prof?.fondo) || seed.fondo || 'crema';
+  const title = titleText(pv ? seed.titulo : (prof?.titulo ?? seed.titulo));
   const live = seed.account ? social.friends.find((f) => f.id === seed.account)?.state : undefined;
   const rel = stateOverride !== undefined ? stateOverride : (live ?? prof?.state ?? null);
   const level = prof ? levelOf(prof.xp).level : null;
@@ -172,27 +180,17 @@ function ProfileCard({ seed, onClose }: { seed: ProfileSeed; onClose: () => void
           ✕
         </button>
 
-        {/* su ícono y sus cartas sobre un pequeño escenario (el fondo es el de su tarjeta) */}
-        <div className="stage pf-stage">
-          <div className="stage-me">
-            <Avatar emoji={avatar} frame={frame} size={84} />
-            <span className="stage-name">{name}</span>
-          </div>
-          <div className="stage-cards">
-            <CardBack back={back} style={{ ['--card-w' as string]: '58px' }} />
-            <CardFace kind={PESTE_ID} skin={peste} style={{ ['--card-w' as string]: '58px' }} />
-          </div>
-        </div>
-
-        <div className="pf-head">
-          <div className="pf-id">
-            {/* el nombre ya va en el escenario; aquí, para lectores de pantalla y su #código */}
-            <h2 className="sr-only">{name}</h2>
-            <div className="row" style={{ gap: 6 }}>
+        {/* cabecera de la tarjeta: su ícono, su nombre y título, y sus cartas en abanico */}
+        <div className="pf-hero">
+          <Avatar emoji={avatar} frame={frame} size={88} />
+          <div className="pf-who">
+            <h2 className="pf-name">{name}</h2>
+            {title && <span className="pf-title">{t(title)}</span>}
+            <div className="pf-tags">
               {prof?.tag && <span className="muted pf-tag">#{prof.tag}</span>}
               {level !== null && <span className="tag butter">{t('Nv {n}', { n: level })}</span>}
               {seed.bot && <span className="tag">{ico(t('🤖 Bot'))}</span>}
-              {!seed.bot && !seed.account && <span className="tag">{t('Invitado')}</span>}
+              {!seed.bot && !seed.account && !me && <span className="tag">{t('Invitado')}</span>}
               {me && <span className="tag mint">{t('(tú)')}</span>}
               {rel === 'friend' && !me && <span className="tag mint">{ico(t('✓ Amigos'))}</span>}
             </div>
@@ -201,6 +199,10 @@ function ProfileCard({ seed, onClose }: { seed: ProfileSeed; onClose: () => void
                 {t('Juega desde {date}', { date: since.toLocaleDateString(t.lang, { month: 'long', year: 'numeric' }) })}
               </small>
             )}
+          </div>
+          <div className="pf-cards" aria-hidden>
+            <CardBack back={back} />
+            <CardFace kind={PESTE_ID} skin={peste} />
           </div>
         </div>
 
@@ -267,7 +269,9 @@ function ProfileCard({ seed, onClose }: { seed: ProfileSeed; onClose: () => void
         )}
 
         <div className="pf-actions">
-          {me ? (
+          {pv ? (
+            <p className="muted">{ico(t('🪪 Vista previa: así verán tu tarjeta los demás'))}</p>
+          ) : me ? (
             onAccount ? null : inRoom ? (
               <p className="muted">{t('Puedes cambiar tu «sobre mí» y tu calcetín favorito en la página Perfil')}</p>
             ) : (

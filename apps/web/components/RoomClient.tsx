@@ -22,6 +22,7 @@ import {
   type PublicView,
   type Clock,
   type Pause,
+  type FreePos,
 } from '@pp/engine';
 import { hasRoomAvatar, useRoom, wasJoined } from '@/lib/useRoom';
 import { useStreamHost, type StreamCtl } from '@/lib/streamHand';
@@ -29,7 +30,7 @@ import { setWhere } from '@/lib/social';
 import { InviteFriendsButton } from './Social';
 import { openProfile } from './ProfileCard';
 import { BugReportButton } from './BugReport';
-import { avatarEmoji, claimReward, equippedKey, favEmotes, myEmotes, rewardFor, useProfile, type Reward } from '@/lib/profile';
+import { avatarEmoji, claimReward, equippedKey, favEmotes, myEmotes, recordPairs, rewardFor, useProfile, type Reward } from '@/lib/profile';
 import { randomBotCosmetics } from '@/lib/cosmetics';
 import { askConfirm, confirmOpen } from '@/components/Confirm';
 import { useAuth } from '@/lib/auth';
@@ -43,7 +44,7 @@ import { Rich, trServer, useT, type T } from '@/lib/i18n';
 import { burst, confetti, flyPair, pulse } from '@/lib/fx';
 import { AdSlot, Avatar, AvatarInline, CardBack, Emote, LangPicker, PopMenu, RotateButton, Seg, Switch, ThemeToggle } from './bits';
 import { Hand } from './Hand';
-import { BacksLayout, LAYOUT_INFO } from './BacksLayout';
+import { BacksLayout, LAYOUT_INFO, freeDefault } from './BacksLayout';
 import { JoinModal } from './JoinModal';
 import { Art, Sock, sockName } from './Sock';
 
@@ -104,6 +105,8 @@ export function RoomClient({ code }: { code: string }) {
   const [bubbles, setBubbles] = useState<Record<string, { id: number; text: string }>>({});
   const lastChatId = useRef<number | null>(null);
   const lastSeq = useRef<number | null>(null);
+  /** calcetines con los que guardaste par en esta ronda (para la Calcepedia) */
+  const myKinds = useRef<string[]>([]);
   const toastSeq = useRef(0);
   const stream = useStreamHost(code, view, fresh, send, !!profile?.admin);
   const streamRef = useRef(stream);
@@ -152,6 +155,7 @@ export function RoomClient({ code }: { code: string }) {
     for (const e of news) {
       switch (e.type) {
         case 'start':
+          myKinds.current = [];
           setFresh(new Set());
           setShowResults(false);
           setReward(null);
@@ -194,6 +198,7 @@ export function RoomClient({ code }: { code: string }) {
           break;
         case 'pair': {
           if (e.by === me) {
+            myKinds.current.push(e.kind);
             sfx.pair();
             buzz(25);
           } else pulse('.drawer');
@@ -230,6 +235,12 @@ export function RoomClient({ code }: { code: string }) {
           break;
         case 'leave':
           toast(e.given ? t('{name} se fue: sus {n} calcetines se repartieron', { name: e.name, n: e.given }) : t('{name} se fue', { name: e.name }));
+          break;
+        case 'abort':
+          myKinds.current = [];
+          setShowResults(false);
+          sfx.warn();
+          toast(t('🛑 {name} terminó la partida', { name: name(e.by) }), 'warn', 4000);
           break;
         case 'pause':
           sfx.warn();
@@ -277,7 +288,13 @@ export function RoomClient({ code }: { code: string }) {
     const counts = view.players.some((p) => p.id !== me.id && !p.bot);
     const base = rewardFor(me.place, view.players.length, me.pairs, loser);
     const r = counts ? base : { ...base, xp: 0 };
-    if (claimReward(`${view.code}-${view.round}`, r, me.place === 1, loser, me.pairs, counts)) setReward({ ...r, botsOnly: !counts });
+    if (claimReward(`${view.code}-${view.round}`, r, me.place === 1, loser, me.pairs, counts)) {
+      setReward({ ...r, botsOnly: !counts });
+      // los pares de la ronda quedan en tu Calcepedia (las rondas solo contra bots no cuentan)
+      const got = counts ? recordPairs(myKinds.current) : [];
+      myKinds.current = [];
+      for (const k of got) toast(t('✨ ¡Desbloqueaste la media especial {sock}!', { sock: t(sockName(k)) }), 'good', 5000);
+    }
   }, [view?.phase, view?.round]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // quien mira entra con el narrador encendido (le cuenta la partida). Al pasar a jugar o salir de la
@@ -680,6 +697,25 @@ function TopBar({
               <Icon name="rules" />
               <span className="pop-lbl">{t('Reglas')}</span>
             </Link>
+            {inGame && view.hostId === view.you && (
+              <button
+                type="button"
+                className="pop-row danger"
+                onClick={async () => {
+                  close();
+                  const ok = await askConfirm(t('¿Terminar la partida? Nadie gana ni pierde y todos vuelven a la sala'), {
+                    icon: '🛑',
+                    yes: t('Terminar'),
+                    no: t('Seguir jugando'),
+                    danger: true,
+                  });
+                  if (ok) send({ t: 'abort' });
+                }}
+              >
+                <Icon name="stop" />
+                <span className="pop-lbl">{t('Terminar partida')}</span>
+              </button>
+            )}
           </>
         )}
       </PopMenu>
@@ -865,6 +901,13 @@ function LobbyView({
             </div>
             <div className="setting-row">
               <label>
+                {t('Pares diferentes')}
+                <small>{s.distinct ? t('Cada calcetín sale una sola vez: partida más larga') : t('Cada calcetín trae 2 pares: partida más rápida')}</small>
+              </label>
+              <Switch label={t('Pares diferentes')} on={!!s.distinct} onChange={(v) => isHost && send({ t: 'settings', patch: { distinct: v } })} />
+            </div>
+            <div className="setting-row">
+              <label>
                 {t('Tiempo por turno')}<small>{t('Si se acaba, se juega solo')}</small>
               </label>
               <Seg options={TURN_OPTIONS} value={s.turnSeconds} disabled={!isHost} format={(v) => `${v}s`} onChange={(v) => send({ t: 'settings', patch: { turnSeconds: v } })} />
@@ -928,12 +971,18 @@ function LobbyView({
             </div>
             <p className="muted" style={{ fontSize: '0.88rem', marginBottom: 0 }}>
               <Rich
-                text={t('Con {n} jugadores: **{hand}** calcetines para cada uno, **{pile}** en la lavadora y **{kinds}** pares distintos + La Peste 🪰', {
-                  n: Math.max(2, n),
-                  hand: cfg.hand,
-                  pile: cfg.pile,
-                  kinds: cfg.kinds,
-                })}
+                text={t(
+                  s.distinct
+                    ? 'Con {n} jugadores: **{hand}** calcetines para cada uno, **{pile}** en la lavadora y **{kinds}** pares distintos + La Peste 🪰'
+                    : 'Con {n} jugadores: **{hand}** calcetines para cada uno, **{pile}** en la lavadora y **{kinds}** pares de **{designs}** calcetines distintos + La Peste 🪰',
+                  {
+                    n: Math.max(2, n),
+                    hand: cfg.hand,
+                    pile: cfg.pile,
+                    kinds: cfg.kinds,
+                    designs: Math.ceil(cfg.kinds / 2),
+                  },
+                )}
               />
             </p>
     </>
@@ -980,7 +1029,7 @@ function LobbyView({
                   {mine
                     ? t('(tú)')
                     : !p.connected && !p.bot
-                      ? t('desconectado')
+                      ? t('ausente')
                       : p.id !== view.hostId && !p.bot
                         ? p.lobbyReady
                           ? t('✓ Listo')
@@ -1538,7 +1587,6 @@ export function MyZone({
   const selKind = selected.length === 1 ? view.hand.find((c) => c.id === selected[0])?.kind : undefined;
   const twinKind = settings.pairHelp && canPair && selKind && selKind !== PESTE_ID ? selKind : null;
 
-  const arrange = useCallback((pos: Record<string, [number, number]>) => send({ t: 'arrange', pos }), [send]);
 
   const shake = (ids: string[]) => {
     setShaking(new Set(ids));
@@ -1649,9 +1697,7 @@ export function MyZone({
               cards={view.hand}
               skin={skin}
               back={myBack}
-              free={me.layout === 'libre'}
               cover={settings.cover}
-              onArrange={arrange}
               selected={selected}
               fresh={fresh}
               shaking={shaking}
@@ -1705,7 +1751,7 @@ export function MyZone({
                   type="button"
                   className="tool"
                   disabled={me.count < 2 || me.layout === 'libre'}
-                  title={me.layout === 'libre' ? t('En forma libre los colocas tú arrastrándolos') : t('Barajar tu cesto')}
+                  title={me.layout === 'libre' ? t('En forma libre los colocas tú en «Cómo me ven»') : t('Barajar tu cesto')}
                   onClick={() => {
                     sfx.select();
                     send({ t: 'shuffle' });
@@ -1735,7 +1781,7 @@ export function MyZone({
                 ) : null}
               </div>
             </div>
-            {peek && <HandPreview me={me} send={send} hot={hotPeek} onClose={() => setPeek(false)} />}
+            {peek && <HandPreview me={me} hand={view.hand} send={send} hot={hotPeek} onClose={() => setPeek(false)} />}
           </div>
         )}
         {view.spectator && (
@@ -1870,8 +1916,16 @@ function Seat({
 
 /** Vista previa: tu mano tal cual la ve quien te roba (dorsos, forma y orden), y puedes cambiar
  *  la forma o revolver ahí mismo antes de que te roben. */
-function HandPreview({ me, send, hot, onClose }: { me: PublicPlayer; send: Send; hot: boolean; onClose: () => void }) {
+function HandPreview({ me, hand, send, hot, onClose }: { me: PublicPlayer; hand: Card[]; send: Send; hot: boolean; onClose: () => void }) {
   const t = useT();
+  // forma libre: se arrastran aquí mismo, tal como los verá quien te robe
+  const move = (i: number, pos: FreePos) => {
+    const map: Record<string, FreePos> = {};
+    hand.forEach((c, j) => {
+      map[c.id] = j === i ? pos : (me.free?.[j] ?? freeDefault(j, hand.length));
+    });
+    send({ t: 'arrange', pos: map });
+  };
   useEffect(() => {
     const esc = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
     window.addEventListener('keydown', esc);
@@ -1888,7 +1942,19 @@ function HandPreview({ me, send, hot, onClose }: { me: PublicPlayer; send: Send;
           {t('Esto ve quien te roba: tus {n} calcetines boca abajo, en forma de {shape}', { n: me.count, shape: t(LAYOUT_INFO[me.layout].label).toLowerCase() })}
         </p>
         <div className="hand-preview-backs">
-          <BacksLayout count={me.count} back={me.cosmetics.back} layout={me.layout} seed={me.layoutSeed} offer={me.offer} aim={null} free={me.free} pickable={false} offerLabel={t('🎣 Ofrecido')} />
+          <BacksLayout
+            count={me.count}
+            back={me.cosmetics.back}
+            layout={me.layout}
+            seed={me.layoutSeed}
+            offer={me.offer}
+            aim={null}
+            free={me.free}
+            pickable={false}
+            offerLabel={t('🎣 Ofrecido')}
+            onMove={hand.length === me.count ? move : undefined}
+          />
+          {me.layout === 'libre' && me.count > 0 && <span className="free-hint">{ico(t('✋ Arrastra tus calcetines a donde quieras'))}</span>}
         </div>
         <LayoutPicker me={me} hot={hot} send={send} />
         <div className="actions">
@@ -1923,7 +1989,7 @@ function LayoutPicker({ me, hot, send }: { me: PublicPlayer; hot: boolean; send:
               sfx.select();
               send({ t: 'layout', layout: l });
             }}
-            title={l === 'desorden' ? t('Tócalo otra vez para revolver') : l === 'libre' ? t('Colócalos tú mismo arrastrándolos en tu zona') : undefined}
+            title={l === 'desorden' ? t('Tócalo otra vez para revolver') : l === 'libre' ? t('Colócalos tú mismo arrastrándolos aquí arriba') : undefined}
           >
             <span className="lay-ico"><Icon name={`lay-${l}`} /></span>
             <span>{t(LAYOUT_INFO[l].label)}</span>
@@ -2180,6 +2246,8 @@ function eventText(e: GameEvent, name: (id: string) => string, t: T): string | n
       return t('⏸️ {name} pausó el juego', { name: name(e.by) });
     case 'resume':
       return e.auto ? t('▶️ Se acabó la pausa: ¡a jugar!') : t('▶️ Se reanuda el juego');
+    case 'abort':
+      return t('🛑 {name} terminó la partida', { name: name(e.by) });
     default:
       return null;
   }

@@ -1,6 +1,7 @@
 'use client';
 
 import { savedScene } from './scenes';
+import { forgetRoom, rememberRoom } from './lastRoom';
 import { receiveRadio } from './radio';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import PartySocket from 'partysocket';
@@ -120,11 +121,16 @@ export function useRoom(code: string) {
         setPending(false);
         setJoinError(null);
         sessionStorage.setItem(joinedKey(code), '1');
+        rememberRoom(code);
       } else if (msg.t === 'peek') {
         setPeek(msg.room);
+        // sigues dentro de esta sala (estabas ausente): vuelves solo, sin pasar por la entrada
+        if (msg.room.member) hello();
+        else if (!sessionStorage.getItem(joinedKey(code))) forgetRoom(code);
         // Recibir «peek» significa que no estás dentro (aún no entras o te sacaron).
         setView(null);
       } else if (msg.t === 'kicked') {
+        forgetRoom(code);
         sessionStorage.removeItem(joinedKey(code));
         sessionStorage.removeItem(roomAvatarKey(code));
         setView(null);
@@ -166,6 +172,7 @@ export function useRoom(code: string) {
   const send = useCallback((msg: ClientMsg) => {
     trace('send', msg.t === 'chat' ? 'chat' : msg.t === 'radio' ? `radio ${msg.ms}ms` : msg);
     if (msg.t === 'leave') {
+      forgetRoom(code);
       sessionStorage.removeItem(joinedKey(code));
       sessionStorage.removeItem(roomAvatarKey(code));
     }

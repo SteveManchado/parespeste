@@ -4,13 +4,15 @@
 import { avatarArt } from './art';
 import { BACKS, FRAMES, PESTES } from './artManifest';
 
-export type Category = 'avatar' | 'back' | 'frame' | 'peste' | 'fondo' | 'emotes';
+export type Category = 'avatar' | 'back' | 'frame' | 'peste' | 'fondo' | 'titulo' | 'emotes';
 
 export type Price =
   | { type: 'free' }
   | { type: 'pelusas'; amount: number }
   | { type: 'level'; level: number }
-  | { type: 'premium'; bundle: string };
+  | { type: 'premium'; bundle: string }
+  /** solo se gana como premio de un reto (ver lib/challenges.ts) */
+  | { type: 'reward' };
 
 export type Rarity = 'comun' | 'raro' | 'epico' | 'legendario';
 
@@ -27,6 +29,8 @@ export interface Item {
   emoji?: string;
   /** aparece con la etiqueta «Nuevo» */
   fresh?: boolean;
+  /** paquete premium del que salía antes (quien lo compró lo sigue teniendo) */
+  was?: string;
 }
 
 export const CATEGORY_LABEL: Record<Category, string> = {
@@ -35,6 +39,7 @@ export const CATEGORY_LABEL: Record<Category, string> = {
   frame: 'Marcos',
   peste: 'La Peste',
   fondo: 'Fondos de perfil',
+  titulo: 'Títulos',
   emotes: 'Reacciones',
 };
 
@@ -44,6 +49,7 @@ export const CATEGORY_ICON: Record<Category, string> = {
   frame: '⭕',
   peste: '🪰',
   fondo: '🖼️',
+  titulo: '🏷️',
   emotes: '😂',
 };
 
@@ -53,7 +59,8 @@ export const CATEGORY_HINT: Record<Category, string> = {
   frame: 'El borde de tu avatar',
   peste: 'La primera persona que recibe cada Peste le pone su estilo, y todos la ven así',
   fondo: 'El fondo de tu tarjeta de perfil: lo ve quien abre tu perfil',
-  emotes: 'Reacciones para el chat',
+  titulo: 'Sale bajo tu nombre en tu tarjeta de perfil',
+  emotes: 'Reacciones para la sala y la partida',
 };
 
 /** Colecciones en el orden en que se muestran. */
@@ -76,6 +83,7 @@ export const SET_LABEL: Record<string, string> = {
   slime: 'Slime dorado',
   pijamada: 'Pijamada',
   lujo: 'Lujo',
+  retos: 'Premios de retos',
 };
 export const SET_ORDER = Object.keys(SET_LABEL);
 
@@ -91,6 +99,7 @@ export function rarityOf(i: Item): Rarity {
   const p = i.price;
   if (p.type === 'free') return 'comun';
   if (p.type === 'premium') return 'epico';
+  if (p.type === 'reward') return 'legendario';
   if (p.type === 'level') return p.level >= 15 ? 'legendario' : p.level >= 8 ? 'epico' : 'raro';
   return p.amount >= 1500 ? 'legendario' : p.amount >= 800 ? 'epico' : p.amount >= 400 ? 'raro' : 'comun';
 }
@@ -110,6 +119,11 @@ const free: Price = { type: 'free' };
 const pel = (amount: number): Price => ({ type: 'pelusas', amount });
 const lvl = (level: number): Price => ({ type: 'level', level });
 const prem = (bundle: string): Price => ({ type: 'premium', bundle });
+const reto: Price = { type: 'reward' };
+/** Título de perfil: el nombre es el texto que se muestra. */
+const tt = (key: string, name: string, desc: string, price: Price, set: string) => it('titulo', key, name, desc, price, set, { fresh: price.type !== 'free' });
+/** Antes era de un paquete premium: ahora se compra con muchas pelusas. */
+const was = (bundle: string) => ({ was: bundle });
 
 /** Avatar con emoji propio (compatible con versiones viejas). */
 const av = (key: string, name: string, desc: string, price: Price, set: string, emoji: string) => it('avatar', key, name, desc, price, set, { emoji });
@@ -146,9 +160,9 @@ export const ITEMS: Item[] = [
   av('cactus', 'Cactus', 'No lo abraces', pel(500), 'animales', '🌵'),
   av('capibara', 'Capibara', 'Tranquilidad total', lvl(6), 'animales', '🦫'),
   av('ajolote', 'Ajolote', 'Sonríe siempre', lvl(12), 'animales', '🦎'),
-  av('zorrillo', 'Zorrillo', 'El rey de la peste', prem('peste-total'), 'animales', '🦨'),
-  av('flamenco', 'Flamenco', 'Elegancia en una pata', prem('fiesta'), 'animales', '🦩'),
-  av('pulpo', 'Pulpo', 'Ocho calcetines a la vez', prem('fiesta'), 'animales', '🐙'),
+  it('avatar', 'zorrillo', 'Zorrillo', 'El rey de la peste', pel(3000), 'animales', { emoji: '🦨', ...was('peste-total') }),
+  it('avatar', 'flamenco', 'Flamenco', 'Elegancia en una pata', pel(2500), 'animales', { emoji: '🦩', ...was('fiesta') }),
+  it('avatar', 'pulpo', 'Pulpo', 'Ocho calcetines a la vez', pel(2500), 'animales', { emoji: '🐙', ...was('fiesta') }),
   av('unicornio', 'Unicornio', 'Brillante y apestoso', pel(500), 'fantasia', '🦄'),
   av('fantasma', 'Fantasma', 'El calcetín perdido', pel(600), 'fantasia', '👻'),
   av('dragon', 'Dragón', 'Seca la ropa con fuego', pel(800), 'fantasia', '🐲'),
@@ -220,7 +234,7 @@ export const ITEMS: Item[] = [
   nb('caramelo', 'Caramelos', 'Piruletas y dulces', pel(400), 'fiestas'),
   nb('navidad', 'Navidad', 'Con su calcetín colgado', pel(600), 'fiestas'),
   nb('halloween', 'Halloween', 'Murciélagos y calabazas', pel(600), 'fiestas'),
-  it('back', 'arcoiris', 'Arcoíris', 'Todos los colores', prem('fiesta'), 'fiestas'),
+  it('back', 'arcoiris', 'Arcoíris', 'Todos los colores', pel(2500), 'fiestas', was('fiesta')),
   nb('safari', 'Safari', 'Manchas y hojas', pel(400), 'aventura'),
   nb('marinero', 'Marinero', 'Rayas y ancla', pel(400), 'aventura'),
   nb('dinos', 'Dinosaurios', 'Rawr', pel(450), 'aventura'),
@@ -232,7 +246,7 @@ export const ITEMS: Item[] = [
   nb('arcade', 'Arcade', 'Inserta una moneda', lvl(6), 'gamer'),
   nb('vaporwave', 'Vaporwave', 'Atardecer retro', pel(700), 'gamer'),
   nb('vitral', 'Vitral', 'Luz de colores', pel(1000), 'lujo'),
-  it('back', 'dorado', 'Oro puro', 'Para presumir en cada robo', prem('dorado'), 'lujo'),
+  it('back', 'dorado', 'Oro puro', 'Para presumir en cada robo', pel(4000), 'lujo', was('dorado')),
   nb('diamante', 'Diamante negro', 'El dorso más exclusivo', pel(2500), 'lujo'),
   nb('slime', 'Slime dorado', 'Oro líquido y pegajoso', pel(1200), 'slime'),
 
@@ -256,7 +270,7 @@ export const ITEMS: Item[] = [
   nf('gemas', 'Gemas', 'Plata y piedras preciosas', pel(1200), 'brillo'),
   it('frame', 'corona', 'Corona', 'Solo para veteranos', lvl(10), 'brillo'),
   nf('pixel', 'Pixel', '8 bits de estilo', lvl(5), 'gamer'),
-  it('frame', 'neon', 'Neón', 'Estilo gamer', prem('neon'), 'gamer'),
+  it('frame', 'neon', 'Neón', 'Estilo gamer', pel(3000), 'gamer', was('neon')),
   nf('moscas', 'Moscas', 'Huele a Peste', lvl(13), 'especiales'),
   nf('dragon', 'Dragón', 'Te protege un dragón', pel(2000), 'especiales'),
   nf('slime', 'Slime dorado', 'Tres slimes cuidan tu cara', pel(1300), 'slime'),
@@ -268,7 +282,7 @@ export const ITEMS: Item[] = [
   np('chicle', 'Peste de chicle', 'Pegajosa', pel(700), 'elementos'),
   np('hielo', 'Peste congelada', 'El olor queda dentro… por ahora', pel(1000), 'elementos'),
   np('fuego', 'Peste en llamas', 'Quema en las manos', pel(1000), 'elementos'),
-  it('peste', 'radiactiva', 'Peste radiactiva', 'Brilla en la oscuridad', prem('peste-total'), 'elementos'),
+  it('peste', 'radiactiva', 'Peste radiactiva', 'Brilla en la oscuridad', pel(3500), 'elementos', was('peste-total')),
   np('momia', 'Peste momia', 'Vendada y polvorienta', pel(900), 'monstruos'),
   np('fantasma', 'Peste fantasma', 'Atraviesa los cestos', pel(900), 'monstruos'),
   np('vampiro', 'Peste vampiro', 'Te chupa los pares', pel(1000), 'monstruos'),
@@ -300,6 +314,32 @@ export const ITEMS: Item[] = [
   it('fondo', 'slime', 'Slime dorado', 'Brilla y se pega', pel(1600), 'slime', { fresh: true }),
   it('fondo', 'oro', 'Oro puro', 'Solo para leyendas de la lavandería', lvl(20), 'lujo', { fresh: true }),
 
+  it('fondo', 'limonada', 'Limonada', 'Fresca, con rodajas de limón', pel(450), 'dulces', { fresh: true }),
+  it('fondo', 'chicle', 'Chicle', 'Rosa, morado y pegajoso', pel(500), 'dulces', { fresh: true }),
+  it('fondo', 'sandia', 'Sandía', 'Con pepitas y todo', pel(600), 'naturaleza', { fresh: true }),
+  it('fondo', 'oceano', 'Océano', 'Olas para lavar a mano', pel(800), 'naturaleza', { fresh: true }),
+  it('fondo', 'bosque', 'Bosque', 'Pinos y luciérnagas', pel(1000), 'naturaleza', { fresh: true }),
+  it('fondo', 'arcoiris', 'Arcoíris pastel', 'Todos los colores, muy suaves', pel(1500), 'brillo', { fresh: true }),
+  it('fondo', 'peste', 'Nube de peste', 'Para quien se la llevó muchas veces', reto, 'retos', { fresh: true }),
+  it('fondo', 'aurora', 'Aurora', 'Solo para quien juega todos los días', reto, 'retos', { fresh: true }),
+
+  // ---------- Títulos (salen bajo tu nombre en tu tarjeta de perfil) ----------
+  tt('ninguno', 'Sin título', 'Solo tu nombre', free, 'clasicos'),
+  tt('novato', 'Aprendiz de lavandería', 'Todos empezamos aquí', free, 'clasicos'),
+  tt('calcetinero', 'Calcetinero', 'Le encantan los calcetines', pel(400), 'clasicos'),
+  tt('suavizante', 'Huele a suavizante', 'Siempre limpito', pel(600), 'lavanderia'),
+  tt('ninja', 'Ninja del cesto', 'Roba sin que lo veas', pel(1200), 'oficios'),
+  tt('sospechoso', 'Sospechoso de siempre', 'Seguro que tiene La Peste', pel(1500), 'especiales'),
+  tt('leyenda', 'Leyenda del tendedero', 'Todos hablan de sus pares', pel(5000), 'lujo'),
+  tt('veterano', 'Veterano de la secadora', 'Ha visto girar mucha ropa', lvl(10), 'clasicos'),
+  tt('maestro', 'Maestro de los pares', 'Nunca deja un calcetín solo', lvl(20), 'lujo'),
+  tt('campeon', 'Campeón de la lavandería', 'Reto: salir primero 25 veces', reto, 'retos'),
+  tt('incansable', 'Incansable', 'Reto: jugar 100 partidas', reto, 'retos'),
+  tt('cazador', 'Cazador de pares', 'Reto: guardar 500 pares', reto, 'retos'),
+  tt('iman', 'Imán de pestes', 'Reto: quedarte con La Peste 10 veces', reto, 'retos'),
+  tt('constante', 'Nunca falta', 'Reto: jugar 7 días seguidos', reto, 'retos'),
+  tt('enciclopedia', 'Enciclopedia andante', 'Reto: registrar todos los calcetines de la Calcepedia', reto, 'retos'),
+
   // ---------- Lanzamiento: Pack Pijamada (premium; arte en art-src/PROMPTS-tienda.md) ----------
   it('avatar', 'sheep', 'Ovejita dormilona', 'Cuenta humanos para dormirse', prem('pijamada'), 'pijamada', { emoji: '@sheep', fresh: true }),
   it('avatar', 'teddy', 'Osito de peluche', 'Abrazos garantizados', prem('pijamada'), 'pijamada', { emoji: '@teddy', fresh: true }),
@@ -321,7 +361,7 @@ export const ITEMS: Item[] = [
 
   // ---------- Reacciones ----------
   it('emotes', 'basicas', 'Reacciones básicas', '😂 🤢 😱 😏 🧦 👏 😭 🔥 🪰 💞', free, 'clasicos'),
-  it('emotes', 'peste-total', 'Pack Peste Total', '🤮 💀 👑 🧼 🦨 🫠', prem('peste-total'), 'especiales'),
+  it('emotes', 'peste-total', 'Pack Peste Total', '🤮 💀 👑 🧼 🦨 🫠', pel(2500), 'especiales', was('peste-total')),
   it('emotes', 'chisme', 'Pack Chisme y burla', '👀 🫢 😝 🙄 🫵 🍿 🤡 🧂 🤫 🤦', pel(800), 'especiales', { fresh: true }),
   it('emotes', 'gestos', 'Pack Gestos', '👍 👎 🙏 💪 👋 🤞 🫶 🙌 🫡', pel(500), 'especiales', { fresh: true }),
   it('emotes', 'caritas', 'Pack Caritas', '😍 🥰 😜 😎 🥳 🥺 😬 😰 😤 😡 😴 😌 🤔 🤯', pel(700), 'especiales', { fresh: true }),
@@ -338,10 +378,6 @@ export interface Bundle {
 
 /** Paquetes que se compran con dinero real (solo cosméticos: las pelusas no se venden, se ganan jugando). */
 export const BUNDLES: Bundle[] = [
-  { id: 'peste-total', name: 'Pack Peste Total', desc: 'Peste radiactiva + avatar Zorrillo + 6 reacciones', usd: 2.99, emoji: '🦨' },
-  { id: 'neon', name: 'Pack Arcade Neón', desc: 'Marco neón', usd: 2.99, emoji: '🕹️' },
-  { id: 'fiesta', name: 'Pack Fiesta', desc: 'Dorso arcoíris + Flamenco + Pulpo', usd: 1.99, emoji: '🎉' },
-  { id: 'dorado', name: 'Dorso de Oro', desc: 'El dorso más brillante de la lavandería', usd: 1.49, emoji: '✨' },
   {
     id: 'pijamada',
     name: 'Pack Pijamada',
@@ -378,7 +414,7 @@ export function getItem(id: string) {
 }
 
 export function bundleItems(bundle: string) {
-  return ITEMS.filter((i) => i.price.type === 'premium' && i.price.bundle === bundle);
+  return ITEMS.filter((i) => (i.price.type === 'premium' && i.price.bundle === bundle) || i.was === bundle);
 }
 
 /** Un paquete sale a la venta cuando TODO lo que trae ya tiene dibujo (así nadie paga por algo invisible). */
@@ -402,7 +438,14 @@ export const DEFAULT_EQUIPPED = {
   frame: 'frame:none',
   peste: 'peste:clasica',
   fondo: 'fondo:crema',
+  titulo: 'titulo:ninguno',
 };
 /** Fondos oscuros: la tarjeta usa letra clara. */
-export const DARK_FONDOS = new Set(['nocturno', 'arcade', 'galaxia', 'pijamada']);
+export const DARK_FONDOS = new Set(['nocturno', 'arcade', 'galaxia', 'pijamada', 'bosque', 'peste', 'aurora']);
+
+/** Texto del título que se muestra (nada si es «Sin título»). */
+export function titleText(id: string | null | undefined): string | null {
+  const i = id ? getItem(id.includes(':') ? id : `titulo:${id}`) : undefined;
+  return i && i.category === 'titulo' && i.key !== 'ninguno' ? i.name : null;
+}
 export type Equipped = typeof DEFAULT_EQUIPPED;

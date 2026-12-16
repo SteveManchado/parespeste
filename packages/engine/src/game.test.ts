@@ -660,3 +660,78 @@ describe('radio', () => {
     expect(g.viewFor('p1').settings.radio).toBe(true);
   });
 });
+
+describe('mazo de pares dobles', () => {
+  it('por defecto cada diseño trae 2 pares (la mitad de diseños)', () => {
+    const { g } = setup(4);
+    expect(g.start('p0').ok).toBe(true);
+    const all = [...g.s.players.flatMap((p) => p.hand), ...g.s.pile];
+    const count = new Map<string, number>();
+    for (const c of all) count.set(c.kind, (count.get(c.kind) ?? 0) + 1);
+    expect(count.get(PESTE_ID)).toBe(2);
+    const kinds = DECK_TABLE[4].kinds;
+    const designs = [...count.keys()].filter((k) => k !== PESTE_ID);
+    expect(designs.length).toBe(Math.ceil(kinds / 2));
+    // todos tienen 4 cartas, salvo uno con 2 si los pares son impares
+    const twos = designs.filter((k) => count.get(k) === 2).length;
+    expect(twos).toBe(kinds % 2);
+    expect(designs.every((k) => count.get(k) === 4 || count.get(k) === 2)).toBe(true);
+  });
+
+  it('con «pares diferentes» cada diseño sale una sola vez', () => {
+    const { g } = setup(4);
+    g.updateSettings('p0', { distinct: true });
+    g.start('p0');
+    const all = [...g.s.players.flatMap((p) => p.hand), ...g.s.pile];
+    const count = new Map<string, number>();
+    for (const c of all) count.set(c.kind, (count.get(c.kind) ?? 0) + 1);
+    expect([...count.values()].every((n) => n === 2)).toBe(true);
+  });
+});
+
+describe('el anfitrión termina la partida', () => {
+  it('todos vuelven a la sala sin cartas y solo el anfitrión puede hacerlo', () => {
+    const { g } = setup(3);
+    g.start('p0');
+    expect(g.abort('p1').ok).toBe(false);
+    expect(g.abort('p0').ok).toBe(true);
+    expect(g.s.phase).toBe('lobby');
+    expect(g.s.pile.length).toBe(0);
+    for (const p of g.s.players) expect(p.hand.length).toBe(0);
+    expect(g.abort('p0').ok).toBe(false);
+    expect(g.start('p0').ok).toBe(true);
+  });
+});
+
+describe('ausentes', () => {
+  it('quien se desconecta sigue en la sala mientras haya alguien conectado', () => {
+    const { g, advance } = setup(3);
+    g.start('p0');
+    g.setConnected('p1', false);
+    advance(10 * 60_000);
+    expect(g.expireDisconnected(60_000)).toBe(false);
+    expect(g.s.players.find((p) => p.id === 'p1')!.left).toBe(false);
+    // vuelve y sigue con sus cartas
+    g.join({ id: 'p1', name: 'P1', avatar: '🧦', cosmetics: cos });
+    expect(g.s.players.find((p) => p.id === 'p1')!.connected).toBe(true);
+  });
+
+  it('si no queda nadie conectado, todos salen después del tiempo de gracia', () => {
+    const { g, advance } = setup(2);
+    g.setConnected('p0', false);
+    advance(30_000);
+    g.setConnected('p1', false);
+    advance(40_000);
+    expect(g.expireDisconnected(60_000)).toBe(false);
+    advance(30_000);
+    expect(g.expireDisconnected(60_000)).toBe(true);
+    expect(g.s.players.length).toBe(0);
+  });
+
+  it('un ausente juega en automático la ronda que empieza sin él', () => {
+    const { g } = setup(3);
+    g.setConnected('p2', false);
+    g.start('p0');
+    expect(g.s.players.find((p) => p.id === 'p2')!.auto).toBe(true);
+  });
+});

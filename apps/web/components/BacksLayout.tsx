@@ -1,5 +1,6 @@
 'use client';
 
+import { useRef, useState } from 'react';
 import type { FreePos, Layout } from '@pp/engine';
 import { CardBack } from './bits';
 
@@ -34,11 +35,13 @@ function rng(seed: number) {
  *  sobra alto y falta ancho, así que la forma crece hacia abajo y los calcetines se pisan un poco más. */
 export function computeLayout(layout: Layout, n: number, seed: number, free?: (FreePos | null)[] | null, k = 1) {
   const pos: Pos[] = [];
+  /** solo en «libre»: cómo pasar de (x, y) entre 0 y 1 a la posición en el dibujo */
+  let span: { x0: number; xw: number; y0: number; yh: number } | null = null;
   let cw = 11;
   let height = 30;
   // margen arriba: el calcetín elegido se levanta un poco
   const lift = 6;
-  if (n === 0) return { cw, ch: cw * 1.4, height: 10, pos };
+  if (n === 0) return { cw, ch: cw * 1.4, height: 10, pos, span };
 
   switch (layout) {
     case 'fila': {
@@ -109,28 +112,14 @@ export function computeLayout(layout: Layout, n: number, seed: number, free?: (F
       break;
     }
     case 'libre': {
-      // como los colocó su dueño (x, y entre 0 y 1). Su cesto tiene otra forma que este dibujo:
-      // se busca el calcetín más grande y el alto justo para que ninguno tape a otro
-      const fs = Array.from({ length: n }, (_, i) => free?.[i] ?? ([n === 1 ? 0.5 : i / (n - 1), 0.5] as FreePos));
-      const MAX_H = 60 * k;
-      let h = 0;
-      for (cw = 11 * k; cw >= 5; cw -= 0.5) {
-        const ch = cw * 1.4;
-        const spanX = 100 - cw - 4;
-        h = 0;
-        for (let i = 0; i < n; i++) {
-          for (let j = i + 1; j < n; j++) {
-            if (Math.abs(fs[i][0] - fs[j][0]) * spanX >= cw * 1.06) continue;
-            const dy = Math.abs(fs[i][1] - fs[j][1]);
-            h = Math.max(h, dy > 0.001 ? (ch * 1.06) / dy : Infinity);
-          }
-        }
-        if (h <= MAX_H) break;
-      }
-      h = Math.min(h, MAX_H);
+      // como los colocó su dueño en «Cómo me ven» (x, y entre 0 y 1 dentro de la zona)
+      cw = (n > 14 ? 8 : n > 9 ? 9.5 : 11) * k;
       const ch = cw * 1.4;
+      const h = 34 * k;
+      span = { x0: cw / 2 + 2, xw: 100 - cw - 4, y0: lift + ch / 2, yh: h };
       for (let i = 0; i < n; i++) {
-        pos.push({ x: cw / 2 + 2 + fs[i][0] * (100 - cw - 4), y: lift + ch / 2 + fs[i][1] * h, r: 0 });
+        const f = free?.[i] ?? freeDefault(i, n);
+        pos.push({ x: span.x0 + f[0] * span.xw, y: span.y0 + f[1] * span.yh, r: 0 });
       }
       height = lift + ch + h + 3;
       break;
@@ -147,7 +136,16 @@ export function computeLayout(layout: Layout, n: number, seed: number, free?: (F
       break;
     }
   }
-  return { cw, ch: cw * 1.4, height, pos };
+  return { cw, ch: cw * 1.4, height, pos, span };
+}
+
+/** Dónde va un calcetín que aún no se ha movido en forma libre: una cuadrícula ordenada. */
+export function freeDefault(i: number, n: number): FreePos {
+  const cols = Math.min(n, 6);
+  const rows = Math.ceil(n / cols);
+  const col = i % cols;
+  const row = Math.floor(i / cols);
+  return [cols > 1 ? col / (cols - 1) : 0.5, rows > 1 ? row / (rows - 1) : 0.5];
 }
 
 interface Props {
@@ -167,14 +165,55 @@ interface Props {
   maxWidth?: number;
   /** Calcetines más grandes (ver `k` en computeLayout). */
   zoom?: number;
+  /** Forma libre: el dueño arrastra sus calcetines y aquí se avisa dónde soltó uno. */
+  onMove?: (i: number, pos: FreePos) => void;
 }
 
 /** Los calcetines de alguien boca abajo, colocados según la forma que eligió. */
-export function BacksLayout({ count, back, layout, seed, offer, aim, free, pickable, aimLabel, offerLabel, onAim, onPick, maxWidth = 620, zoom = 1 }: Props) {
-  const { cw, ch, height, pos } = computeLayout(layout, count, seed, free, zoom);
+export function BacksLayout({ count, back, layout, seed, offer, aim, free, pickable, aimLabel, offerLabel, onAim, onPick, maxWidth = 620, zoom = 1, onMove }: Props) {
+  const box = useRef<HTMLDivElement>(null);
+  const grab = useRef<{ i: number; dx: number; dy: number } | null>(null);
+  const [drag, setDrag] = useState<{ i: number; pos: FreePos } | null>(null);
+  const editable = layout === 'libre' && !!onMove;
+  // mientras se arrastra, ese calcetín va donde está el dedo
+  const shown = drag ? Array.from({ length: count }, (_, i) => (i === drag.i ? drag.pos : (free?.[i] ?? null))) : free;
+  const { cw, ch, height, pos, span } = computeLayout(layout, count, seed, shown, zoom);
+
+  const toFree = (e: React.PointerEvent): FreePos | null => {
+    const r = box.current?.getBoundingClientRect();
+    const g = grab.current;
+    if (!r || !g || !span) return null;
+    const x = ((e.clientX - r.left - g.dx) / r.width) * 100;
+    const y = ((e.clientY - r.top - g.dy) / r.width) * 100;
+    const clamp = (v: number) => Math.round(Math.min(1, Math.max(0, v)) * 1000) / 1000;
+    return [clamp((x - span.x0) / span.xw), clamp((y - span.y0) / span.yh)];
+  };
+  const down = (i: number) => (e: React.PointerEvent) => {
+    const r = box.current?.getBoundingClientRect();
+    if (!r) return;
+    e.preventDefault();
+    (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
+    // dónde se agarró el calcetín respecto a su centro
+    grab.current = { i, dx: e.clientX - r.left - (pos[i].x / 100) * r.width, dy: e.clientY - r.top - (pos[i].y / 100) * r.width };
+    setDrag({ i, pos: free?.[i] ?? freeDefault(i, count) });
+  };
+  const move = (e: React.PointerEvent) => {
+    if (!grab.current) return;
+    const f = toFree(e);
+    if (f) setDrag({ i: grab.current.i, pos: f });
+  };
+  const up = (e: React.PointerEvent) => {
+    const g = grab.current;
+    if (!g) return;
+    const f = toFree(e);
+    grab.current = null;
+    setDrag(null);
+    if (f) onMove!(g.i, f);
+  };
+
   return (
-    <div className="backs-wrap" style={{ maxWidth, ['--bh' as string]: height }} onMouseLeave={() => onAim?.(null)}>
-      <div className="backs" style={{ height: `${height}cqw` }}>
+    <div className={`backs-wrap ${editable ? 'editable' : ''}`} style={{ maxWidth, ['--bh' as string]: height }} onMouseLeave={() => onAim?.(null)}>
+      <div className="backs" ref={box} style={{ height: `${height}cqw` }}>
         {pos.map((p, i) => (
           <CardBack
             key={i}
@@ -185,12 +224,16 @@ export function BacksLayout({ count, back, layout, seed, offer, aim, free, picka
               position: 'absolute',
               left: `${p.x - cw / 2}cqw`,
               top: `${p.y - ch / 2}cqw`,
-              zIndex: aim === i ? 50 : i + 1,
+              zIndex: aim === i || drag?.i === i ? 50 : i + 1,
               ['--card-w' as string]: `${cw}cqw`,
               ['--r' as string]: `${p.r}deg`,
             }}
             onMouseEnter={pickable ? () => onAim?.(i) : undefined}
             onClick={pickable ? () => onPick?.(i) : undefined}
+            onPointerDown={editable ? down(i) : undefined}
+            onPointerMove={editable ? move : undefined}
+            onPointerUp={editable ? up : undefined}
+            onPointerCancel={editable ? up : undefined}
           >
             {aim === i && aimLabel ? (
               <span className="card-tag aim-tag">{aimLabel}</span>
