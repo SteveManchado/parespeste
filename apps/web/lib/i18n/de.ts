@@ -1381,4 +1381,10 @@ export const DE: Record<string, string> = {
   "Reto: jugar 7 días seguidos": "Herausforderung: 7 Tage am Stück spielen",
   "Enciclopedia andante": "Wandelndes Lexikon",
   "Reto: registrar todos los calcetines de la Calcepedia": "Herausforderung: alle Socken der Sockenpädie erfassen",
+  "Es tu favorito": "Ist dein Favorit",
+  "Marcar como favorito": "Als Favorit markieren",
+  "Sale en tu perfil y, en lo posible, en el mazo de tus partidas": "Erscheint in deinem Profil und, wenn möglich, im Stapel deiner Spiele",
+  "⭐ Tu favorito: {sock}. Toca otro calcetín para cambiarlo": "⭐ Dein Favorit: {sock}. Tippe auf eine andere Socke, um ihn zu ändern",
+  "⭐ Toca un calcetín y márcalo como favorito: aparecerá en el mazo de tus partidas": "⭐ Tippe auf eine Socke und markiere sie als Favorit: Sie kommt in den Stapel deiner Spiele",
+  "Elígelo en la Calcepedia con la estrella ⭐": "Wähle ihn in der Sockenpädie mit dem Stern ⭐",
 };

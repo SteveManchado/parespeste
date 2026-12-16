@@ -1381,4 +1381,10 @@ export const PT: Record<string, string> = {
   "Reto: jugar 7 días seguidos": "Desafio: jogar 7 dias seguidos",
   "Enciclopedia andante": "Enciclopédia ambulante",
   "Reto: registrar todos los calcetines de la Calcepedia": "Desafio: registrar todas as meias da Meiapédia",
+  "Es tu favorito": "É a sua favorita",
+  "Marcar como favorito": "Marcar como favorita",
+  "Sale en tu perfil y, en lo posible, en el mazo de tus partidas": "Aparece no seu perfil e, se possível, no baralho das suas partidas",
+  "⭐ Tu favorito: {sock}. Toca otro calcetín para cambiarlo": "⭐ Sua favorita: {sock}. Toque outra meia para trocar",
+  "⭐ Toca un calcetín y márcalo como favorito: aparecerá en el mazo de tus partidas": "⭐ Toque uma meia e marque como favorita: ela vai aparecer no baralho das suas partidas",
+  "Elígelo en la Calcepedia con la estrella ⭐": "Escolha na Meiapédia com a estrela ⭐",
 };

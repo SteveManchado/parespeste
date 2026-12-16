@@ -9,7 +9,7 @@ import { Rich, useT, type T } from '@/lib/i18n';
 import { askConfirm } from '@/components/Confirm';
 import { sfx } from '@/lib/sound';
 import { SUPABASE_ANON_KEY, SUPABASE_URL } from '@/lib/config';
-import { SOCKS } from '@pp/engine';
+import { getSock } from '@pp/engine';
 import { Sock } from '@/components/Sock';
 import { openProfile } from '@/components/ProfileCard';
 import { equippedKey, type Profile } from '@/lib/profile';
@@ -99,26 +99,14 @@ function PublicProfilePanel({ p, t }: { p: Profile; t: T }) {
         onChange={(e) => updateProfile((x) => ({ ...x, bio: e.target.value.replace(/[\r\n]+/g, ' ').slice(0, 140) }))}
       />
       <div className="pp-label">{t('Calcetín favorito')}</div>
-      <div className="fav-picker" role="radiogroup" aria-label={t('Calcetín favorito')}>
-        <button type="button" role="radio" aria-checked={!p.fav} className={!p.fav ? 'on' : ''} onClick={() => updateProfile((x) => ({ ...x, fav: undefined }))}>
-          <span className="none">✕</span>
-          <small>{t('Ninguno')}</small>
-        </button>
-        {SOCKS.map((s) => (
-          <button
-            type="button"
-            key={s.id}
-            role="radio"
-            aria-checked={p.fav === s.id}
-            className={p.fav === s.id ? 'on' : ''}
-            onClick={() => updateProfile((x) => ({ ...x, fav: s.id }))}
-            title={t(s.name)}
-          >
-            <Sock kind={s.id} size={34} />
-            <small>{t(s.name)}</small>
-          </button>
-        ))}
-      </div>
+      {/* se elige con la estrella de la Calcepedia */}
+      <Link className="fav-current" href="/ranking?tab=calcepedia">
+        {p.fav ? <Sock kind={p.fav} size={40} /> : <span className="none">☆</span>}
+        <span>
+          <b>{p.fav ? t(getSock(p.fav).name) : t('Ninguno')}</b>
+          <small className="muted">{t('Elígelo en la Calcepedia con la estrella ⭐')}</small>
+        </span>
+      </Link>
       <div className="row" style={{ marginTop: 12 }}>
         <button
           type="button"

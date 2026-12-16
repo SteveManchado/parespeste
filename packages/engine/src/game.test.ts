@@ -735,3 +735,28 @@ describe('ausentes', () => {
     expect(g.s.players.find((p) => p.id === 'p2')!.auto).toBe(true);
   });
 });
+
+describe('calcetín favorito', () => {
+  it('el mazo incluye el favorito de cada jugador', () => {
+    for (let seed = 1; seed <= 30; seed++) {
+      let t = 0;
+      const g = new Game('FAV', rng(seed), () => t);
+      const favs = ['unicornio', 'taco', 'rana', 'gamer', 'nube', 'dino', 'pulpo', 'cactus'];
+      favs.forEach((f, i) => g.join({ id: `p${i}`, name: `P${i}`, avatar: '🧦', cosmetics: cos, fav: f }));
+      g.updateSettings('p0', { maxPlayers: 8 });
+      expect(g.start('p0').ok).toBe(true);
+      const all = new Set([...g.s.players.flatMap((p) => p.hand), ...g.s.pile].map((c) => c.kind));
+      for (const f of favs) expect(all.has(f)).toBe(true);
+    }
+  });
+
+  it('también con pares diferentes, y un favorito que no existe no rompe nada', () => {
+    const { g } = setup(3);
+    g.join({ id: 'p0', name: 'P0', avatar: '🧦', cosmetics: cos, fav: 'pina' });
+    g.join({ id: 'p1', name: 'P1', avatar: '🧦', cosmetics: cos, fav: 'nada' });
+    g.updateSettings('p0', { distinct: true });
+    expect(g.start('p0').ok).toBe(true);
+    const kinds = [...g.s.players.flatMap((p) => p.hand), ...g.s.pile].map((c) => c.kind);
+    expect(kinds.filter((k) => k === 'pina').length).toBe(2);
+  });
+});

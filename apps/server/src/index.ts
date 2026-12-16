@@ -417,7 +417,9 @@ export class Room extends Server<Env> {
       // el último fondo que eligió como anfitrión
       if (typeof msg.scene === 'string' && /^[a-z0-9-]{1,24}$/.test(msg.scene)) g.s.settings.scene = msg.scene;
     }
-    const p = g.join({ id: pid, name, avatar, cosmetics: cleanCosmetics(msg.cosmetics), layout, watch: isNew && msg.watch === true });
+    // su calcetín favorito (el motor solo usa los que existen)
+    const fav = typeof msg.fav === 'string' && /^[a-z0-9-]{1,24}$/.test(msg.fav) ? msg.fav : undefined;
+    const p = g.join({ id: pid, name, avatar, cosmetics: cleanCosmetics(msg.cosmetics), layout, watch: isNew && msg.watch === true, fav });
     // enlazada a su cuenta (para ver su perfil y agregarlo)
     p.account = account;
     if (isNew) {

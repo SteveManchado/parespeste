@@ -9,7 +9,7 @@ import { authEnabled } from '@/lib/auth';
 import { COLLECTIBLE, sockInfo } from '@/lib/calcepedia';
 import { CHALLENGES, ROMAN, challengeState, claimChallenge, type Challenge } from '@/lib/challenges';
 import { CATEGORY_LABEL, RARITY_LABEL, RARITY_ORDER, getItem, type Rarity } from '@/lib/cosmetics';
-import { SPECIAL_AT, currentStreak, useProfile, type Profile } from '@/lib/profile';
+import { SPECIAL_AT, currentStreak, updateProfile, useProfile, type Profile } from '@/lib/profile';
 import { sfx } from '@/lib/sound';
 import { useT, type T } from '@/lib/i18n';
 import { Icon, ico } from '@/lib/icons';
@@ -184,6 +184,11 @@ function Calcepedia({ profile, t }: { profile: Profile | null; t: T }) {
     )
     .sort((a, b) => RARITY_ORDER.indexOf(sockInfo(a).rarity) - RARITY_ORDER.indexOf(sockInfo(b).rarity));
   const sel = open ? getSock(open) : null;
+  const fav = profile?.fav ?? null;
+  const toggleFav = (k: string) => {
+    sfx.select();
+    updateProfile((p) => ({ ...p, fav: p.fav === k ? undefined : k }));
+  };
 
   return (
     <section className="calcepedia">
@@ -192,6 +197,11 @@ function Calcepedia({ profile, t }: { profile: Profile | null; t: T }) {
           <h2>{ico(t('📖 Calcepedia'))}</h2>
           <p className="muted">
             {t('Cada par que guardas queda registrado. Junta {n} pares de un calcetín para desbloquear su media especial, o gánala en los retos', { n: SPECIAL_AT })}
+          </p>
+          <p className="muted small calce-fav-line">
+            {fav
+              ? ico(t('⭐ Tu favorito: {sock}. Toca otro calcetín para cambiarlo', { sock: t(getSock(fav).name) }))
+              : ico(t('⭐ Toca un calcetín y márcalo como favorito: aparecerá en el mazo de tus partidas'))}
           </p>
         </div>
         <div className="calce-count">
@@ -238,11 +248,16 @@ function Calcepedia({ profile, t }: { profile: Profile | null; t: T }) {
       <div className="calce-grid">
         {ids.map((k) => {
           const n = count(k);
-          const known = n > 0 || k === PESTE_ID || special(k);
+          const known = n > 0 || k === PESTE_ID || special(k) || fav === k;
           const info = sockInfo(k);
           return (
             <button key={k} type="button" className={`calce-card r-${info.rarity} ${known ? '' : 'unknown'} ${special(k) ? 'is-special' : ''}`} onClick={() => setOpen(k)}>
               <span className="rarity-dot" title={t(RARITY_LABEL[info.rarity])} />
+              {fav === k && (
+                <span className="calce-fav" title={t('Calcetín favorito')}>
+                  {ico('⭐')}
+                </span>
+              )}
               <CardFace kind={k} special={special(k)} style={{ ['--card-w' as string]: '62px' }} />
               <b>{known ? t(getSock(k).name) : '???'}</b>
               {k !== PESTE_ID && (
@@ -266,7 +281,7 @@ function Calcepedia({ profile, t }: { profile: Profile | null; t: T }) {
               {open !== PESTE_ID && <CardFace kind={open} special className={special(open) ? '' : 'locked'} style={{ ['--card-w' as string]: '96px' }} />}
             </div>
             <span className={`rarity-pill r-${sockInfo(open).rarity}`}>{t(RARITY_LABEL[sockInfo(open).rarity])}</span>
-            <h2>{count(open) > 0 || open === PESTE_ID || special(open) ? t(sel.name) : '???'}</h2>
+            <h2>{count(open) > 0 || open === PESTE_ID || special(open) || fav === open ? t(sel.name) : '???'}</h2>
             <p>{t(sockInfo(open).desc)}</p>
             {open !== PESTE_ID && (
               <>
@@ -279,6 +294,14 @@ function Calcepedia({ profile, t }: { profile: Profile | null; t: T }) {
                     : t('Llevas {n} pares guardados. Con {max} desbloqueas su media especial', { n: count(open), max: SPECIAL_AT })}
                 </p>
               </>
+            )}
+            {open !== PESTE_ID && (
+              <div className="calce-fav-box">
+                <button type="button" className={`btn ${fav === open ? 'butter' : 'ghost'}`} aria-pressed={fav === open} onClick={() => toggleFav(open)}>
+                  {ico(fav === open ? '⭐' : '☆')} {fav === open ? t('Es tu favorito') : t('Marcar como favorito')}
+                </button>
+                <small className="muted">{t('Sale en tu perfil y, en lo posible, en el mazo de tus partidas')}</small>
+              </div>
             )}
             {open !== PESTE_ID && count(open) === 0 && (
               <Link href="/" className="btn small">

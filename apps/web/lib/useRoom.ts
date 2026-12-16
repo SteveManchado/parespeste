@@ -75,6 +75,8 @@ export function useRoom(code: string) {
         scene: savedScene(),
         // «👀 Mirar» en la portada: se entra solo a mirar (?ver=1)
         watch: new URLSearchParams(window.location.search).get('ver') === '1',
+        // tu calcetín favorito (estrella en la Calcepedia): el mazo lo incluye si se puede
+        fav: p.fav,
         token,
       } satisfies ClientMsg),
     );

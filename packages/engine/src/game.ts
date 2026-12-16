@@ -117,9 +117,13 @@ export function dealPlan(players: number, pairs = 0): { hand: number; kinds: num
 }
 
 /** Diseño de cada par del mazo (sin La Peste). Con pares dobles, cada diseño se repite en 2 pares
- *  (si el número de pares es impar, uno sale una sola vez). */
-export function deckKinds(pairs: number, distinct: boolean, rand: () => number = Math.random): string[] {
-  const ids = shuffle(SOCKS.map((s) => s.id), rand);
+ *  (si el número de pares es impar, uno sale una sola vez). Los favoritos de los jugadores entran
+ *  primero (hasta llenar los diseños); el resto se sortea. */
+export function deckKinds(pairs: number, distinct: boolean, rand: () => number = Math.random, favs: string[] = []): string[] {
+  const valid = new Set(SOCKS.map((s) => s.id));
+  const chosen = shuffle([...new Set(favs.filter((f) => valid.has(f)))], rand);
+  const rest = shuffle(SOCKS.map((s) => s.id).filter((id) => !chosen.includes(id)), rand);
+  const ids = [...chosen, ...rest];
   if (distinct) return ids.slice(0, pairs);
   const designs = ids.slice(0, Math.ceil(pairs / 2));
   const out: string[] = [];
@@ -138,6 +142,8 @@ export interface PlayerInfo {
   account?: string | null;
   /** Entra solo a mirar: queda como espectador y no se sienta en la siguiente ronda. */
   watch?: boolean;
+  /** Su calcetín favorito: el mazo lo incluye siempre que se pueda. */
+  fav?: string;
 }
 
 export interface PlayerState extends PlayerInfo {
@@ -429,6 +435,7 @@ export class Game {
       existing.avatar = info.avatar || existing.avatar;
       existing.cosmetics = info.cosmetics ?? existing.cosmetics;
       if (info.layout && LAYOUTS.includes(info.layout)) existing.layout = info.layout;
+      existing.fav = info.fav;
       if (existing.auto && !existing.bot) existing.auto = false;
       existing.timeouts = 0;
       if (!this.s.hostId) this.s.hostId = existing.id;
@@ -439,6 +446,7 @@ export class Game {
       name: (info.name || 'Jugador').slice(0, 16),
       avatar: info.avatar || '🧦',
       cosmetics: info.cosmetics,
+      fav: info.fav,
       bot: !!info.bot,
       connected: true,
       hand: [],
@@ -687,7 +695,8 @@ export class Game {
     const cfg = dealPlan(n, this.s.settings.pairs);
 
     const deck: Card[] = [];
-    for (const k of [...deckKinds(cfg.kinds, !!this.s.settings.distinct, this.rand), PESTE_ID]) {
+    const favs = this.s.players.filter((p) => !p.bot && p.fav).map((p) => p.fav!);
+    for (const k of [...deckKinds(cfg.kinds, !!this.s.settings.distinct, this.rand, favs), PESTE_ID]) {
       deck.push(this.card(k), this.card(k));
     }
     shuffle(deck, this.rand);
