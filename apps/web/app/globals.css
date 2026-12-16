@@ -13453,21 +13453,17 @@ a.calce-card small {
 .fondo-helado,
 .panel.fondo-helado[class] {
   background:
-    radial-gradient(circle 2px at 20% 30%, #ff6b9a 98%, transparent), radial-gradient(circle 2px at 70% 60%, #6bc7ff 98%, transparent),
-    radial-gradient(circle 2px at 45% 80%, #ffd36e 98%, transparent),
-    repeating-linear-gradient(90deg, #ffe3ee 0 34px, #fff6d9 34px 68px, #dff7ea 68px 102px);
-  background-size:
-    60px 60px,
-    60px 60px,
-    60px 60px,
-    auto;
+    radial-gradient(circle 2px at 12px 18px, #ff6b9a 98%, transparent) 0 0 / 60px 60px,
+    radial-gradient(circle 2px at 42px 36px, #6bc7ff 98%, transparent) 0 0 / 60px 60px,
+    radial-gradient(circle 2px at 27px 50px, #ffd36e 98%, transparent) 0 0 / 60px 60px,
+    repeating-linear-gradient(90deg, #ffe3ee 0 44px, #fff6d9 44px 88px, #dff7ea 88px 132px);
 }
 .fondo-desierto,
 .panel.fondo-desierto[class] {
   background:
-    radial-gradient(ellipse 70% 35% at 20% 100%, #e7b56f 60%, transparent 61%),
-    radial-gradient(ellipse 80% 40% at 85% 105%, #d89c55 60%, transparent 61%),
-    radial-gradient(circle at 75% 25%, #fff1c2 0 7%, transparent 8%),
+    radial-gradient(ellipse 260px 70px at 20% 100%, #e7b56f 60%, transparent 61%),
+    radial-gradient(ellipse 300px 80px at 88% 104%, #d89c55 60%, transparent 61%),
+    radial-gradient(circle 22px at calc(100% - 60px) 40px, #fff1c2 92%, transparent),
     linear-gradient(180deg, #ffd8a8, #ffeccf);
 }
 .fondo-tablero,
@@ -13484,10 +13480,11 @@ a.calce-card small {
 .fondo-cerezo,
 .panel.fondo-cerezo[class] {
   background:
-    radial-gradient(circle 5px at 15% 20%, #ff9ec4 95%, transparent), radial-gradient(circle 4px at 60% 35%, #ffc2d9 95%, transparent),
-    radial-gradient(circle 6px at 85% 15%, #ff9ec4 95%, transparent), radial-gradient(circle 4px at 35% 70%, #ffc2d9 95%, transparent),
+    radial-gradient(circle 5px at 15px 20px, #ff9ec4 95%, transparent) 0 0 / 120px 100px,
+    radial-gradient(circle 4px at 72px 35px, #ffc2d9 95%, transparent) 0 0 / 120px 100px,
+    radial-gradient(circle 6px at 102px 15px, #ff9ec4 95%, transparent) 0 0 / 120px 100px,
+    radial-gradient(circle 4px at 42px 70px, #ffc2d9 95%, transparent) 0 0 / 120px 100px,
     linear-gradient(180deg, #fff0f6, #ffe1ec);
-  background-size: 120px 100px;
 }
 .fondo-volcan,
 .panel.fondo-volcan[class] {
@@ -13510,11 +13507,17 @@ a.calce-card small {
 }
 .fondo-retro,
 .panel.fondo-retro[class] {
+  /* horizonte a 90px del borde de abajo en la tarjeta; en la miniatura, a la mitad */
+  --hz: min(45%, 90px);
   background:
-    linear-gradient(transparent 55%, rgba(255, 60, 200, 0.55) 55% 56%, transparent 56%),
-    repeating-linear-gradient(90deg, transparent 0 38px, rgba(255, 80, 220, 0.45) 38px 40px),
-    radial-gradient(circle at 50% 55%, #ffd36e 0 16%, #ff6a9a 17%, transparent 30%),
-    linear-gradient(180deg, #1b0b3a, #3a1060 55%, #160628 56%);
+    repeating-linear-gradient(0deg, rgba(255, 80, 220, 0.5) 0 2px, transparent 2px 22px) 0 100% / 100% var(--hz) no-repeat,
+    repeating-linear-gradient(90deg, transparent 0 38px, rgba(255, 80, 220, 0.4) 38px 40px) 0 100% / 100% var(--hz) no-repeat,
+    linear-gradient(transparent calc(100% - var(--hz)), rgba(255, 60, 200, 0.6) calc(100% - var(--hz)) calc(100% - var(--hz) + 2px), transparent calc(100% - var(--hz) + 2px)),
+    radial-gradient(circle var(--sun, 34px) at 50% calc(100% - var(--hz)), #ffd36e 60%, #ff6a9a 98%, transparent),
+    linear-gradient(180deg, #1b0b3a, #3a1060 calc(100% - var(--hz)), #160628 calc(100% - var(--hz)));
+}
+.fondo-swatch.fondo-retro {
+  --sun: 16px;
 }
 .fondo-luciernagas,
 .panel.fondo-luciernagas[class] {
@@ -13575,9 +13578,9 @@ a.calce-card small {
 .fondo-tendedero,
 .panel.fondo-tendedero[class] {
   background:
-    radial-gradient(ellipse 4px 7px at 20% 24%, #ff7a7a 95%, transparent), radial-gradient(ellipse 4px 7px at 40% 26%, #6bc7ff 95%, transparent),
-    radial-gradient(ellipse 4px 7px at 60% 26%, #ffd36e 95%, transparent), radial-gradient(ellipse 4px 7px at 80% 24%, #7bd99f 95%, transparent),
-    linear-gradient(176deg, transparent 18%, #8a6d4d 18.5% 19.5%, transparent 20%),
+    radial-gradient(ellipse 5px 9px at 30% 30px, #ff7a7a 92%, transparent), radial-gradient(ellipse 5px 9px at 48% 33px, #6bc7ff 92%, transparent),
+    radial-gradient(ellipse 5px 9px at 66% 33px, #ffd36e 92%, transparent), radial-gradient(ellipse 5px 9px at 84% 30px, #7bd99f 92%, transparent),
+    linear-gradient(transparent 20px, #8a6d4d 20px 22px, transparent 22px),
     linear-gradient(180deg, #cfeaff, #fff6e6);
 }
 .fondo-eterno,
