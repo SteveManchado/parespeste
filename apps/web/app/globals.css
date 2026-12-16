@@ -2871,13 +2871,20 @@ a,
   bottom: -20%;
   height: auto;
 }
-/* marcos cuyo aro no está en el centro del dibujo: se colocan para que el hueco caiga justo sobre el avatar */
-.frame-img.fr-corona { left: -8.8%; top: -28.7%; width: 118.4%; height: 136.0%; }
-.frame-img.fr-fenix { left: -32%; top: -55.9%; width: 164.3%; height: 162.8%; }
-.frame-img.fr-corona-real { left: -11.1%; top: -44%; width: 123.2%; height: 155.7%; }
-.frame-img.fr-dragon { left: -16.3%; top: -36.6%; width: 149.4%; height: 161.2%; }
-.frame-img.fr-fuego { left: -21.1%; top: -31.8%; width: 141.5%; height: 149%; }
-.frame-img.fr-cactus { left: -17.9%; top: -20.8%; width: 133.3%; height: 132.6%; }
+/* marcos cuyo aro no está en el centro del dibujo (alas, corona, cola…): el marco se queda entero en su
+   caja de siempre y es el avatar el que se encoge y baja hasta caer en el hueco, así nada se corta */
+.avatar.has-frame.f-fenix { transform: translate(calc(var(--size) * -0.001), calc(var(--size) * 0.208)) scale(0.852); }
+.avatar.f-fenix .frame-img { left: -32%; top: -56.6%; width: 164.3%; height: 164.3%; }
+.avatar.has-frame.f-corona-real { transform: translate(calc(var(--size) * -0.004), calc(var(--size) * 0.146)) scale(0.899); }
+.avatar.f-corona-real .frame-img { left: -27.3%; top: -44%; width: 155.7%; height: 155.7%; }
+.avatar.has-frame.f-dragon { transform: translate(calc(var(--size) * -0.073), calc(var(--size) * 0.052)) scale(0.868); }
+.avatar.f-dragon .frame-img { left: -22.2%; top: -36.6%; width: 161.2%; height: 161.2%; }
+.avatar.has-frame.f-corona { transform: translate(calc(var(--size) * -0.004), calc(var(--size) * 0.111)); }
+.avatar.f-corona .frame-img { left: -19.6%; top: -31.1%; width: 140%; height: 140%; }
+.avatar.has-frame.f-fuego { transform: translate(calc(var(--size) * 0.003), calc(var(--size) * 0.069)) scale(0.94); }
+.avatar.f-fuego .frame-img { left: -24.8%; top: -31.8%; width: 149%; height: 149%; }
+.avatar.has-frame.f-cactus { transform: translate(calc(var(--size) * 0.013), calc(var(--size) * 0.047)); }
+.avatar.f-cactus .frame-img { left: -21.3%; top: -24.7%; width: 140%; height: 140%; }
 .avatar.f-neon.has-frame {
   background: none;
 }
