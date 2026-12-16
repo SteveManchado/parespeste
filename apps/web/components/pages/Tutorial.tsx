@@ -101,7 +101,7 @@ const STEPS: Step[] = [
   },
   {
     title: '🎯 El objetivo',
-    text: 'Todos los calcetines vienen en **pares**, menos **La Peste** 🪰, que nunca se puede guardar. Gana quien se queda sin calcetines. Quien termina con La Peste, **pierde**',
+    text: 'Todos los calcetines vienen en **pares**, menos **La Peste** 🪰: en cada ronda hay **2 Pestes** y ninguna se puede guardar, ni siquiera juntas. Gana quien se queda sin calcetines. Quien termina con La Peste, **pierde**',
     at: 'mid',
     next: 'Siguiente',
   },
@@ -144,7 +144,7 @@ const STEPS: Step[] = [
   },
   {
     title: '🪰 Esta es La Peste',
-    text: 'Te tocó La Peste. No tiene pareja, así que no se puede guardar: tu plan es que **alguien te la robe**. Nadie sabe que la tienes 🤫',
+    text: 'Te tocó una de las **2 Pestes**. No se puede guardar, ni siquiera con la otra Peste: tu plan es que **alguien te la robe**. Nadie sabe que la tienes 🤫',
     focus: 'peste',
     at: 'top',
     next: 'Siguiente',

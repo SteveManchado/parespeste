@@ -24,7 +24,7 @@ export function Rules() {
       <article className="prose panel">
         <h1 className="page-title">{ico(t('📖 Cómo jugar a ParesPeste'))}</h1>
         <p>
-          <B k="Un juego de cartas para 2 a 8 personas. Todos los calcetines vienen en pares, menos **La Peste** 🪰: esa nunca se puede guardar" />
+          <B k="Un juego de cartas para 2 a 8 personas. Todos los calcetines vienen en pares, menos **La Peste** 🪰: en cada ronda hay **2 Pestes** y ninguna se puede guardar, ni siquiera juntas" />
         </p>
         <p className="rules-goal">
           <B k="🎯 **Objetivo:** quedarte sin calcetines. El último que tenga calcetines, normalmente con La Peste, **pierde**" />
