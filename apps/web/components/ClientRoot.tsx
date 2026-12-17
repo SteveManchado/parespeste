@@ -9,6 +9,7 @@ import { SocialBoot } from './Social';
 import { ProfileHost } from './ProfileCard';
 import { BugReportHost } from './BugReport';
 import { ConfirmHost } from './Confirm';
+import { BackToRoom } from './BackToRoom';
 import { installBugTrail } from '@/lib/bugReport';
 import { installScrollHints } from '@/lib/scrollHints';
 
@@ -58,6 +59,7 @@ export function ClientRoot({ children }: { children: React.ReactNode }) {
       <ProfileHost />
       <BugReportHost />
       <ConfirmHost />
+      <BackToRoom />
     </>
   );
 }

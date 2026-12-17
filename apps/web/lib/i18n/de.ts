@@ -1951,4 +1951,5 @@ export const DE: Record<string, string> = {
   "Solo puedes estar en una sala a la vez. Sigues dentro de la sala {code}": "Du kannst nur in einem Raum gleichzeitig sein. Du bist noch in Raum {code}",
   "Volver a la sala {code}": "Zurück zu Raum {code}",
   "Salir de esa y entrar aquí": "Dort raus und hier rein",
+  "Sigues en una sala": "Du bist noch in einem Raum",
 };
