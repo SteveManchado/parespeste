@@ -294,7 +294,10 @@ export function RoomClient({ code }: { code: string }) {
     const base = rewardFor(me.place, view.players.length, me.pairs, loser);
     const r = counts ? base : { ...base, xp: 0 };
     const before = getProfile();
-    if (claimReward(`${view.code}-${view.round}`, r, me.place === 1, loser, me.pairs, counts)) {
+    // la clave lleva la hora (del servidor) en que empezó la ronda: si la sala se vacía y alguien
+    // reusa el código, la ronda vuelve a ser la 1 y con solo «código-ronda» el premio ya salía cobrado
+    const key = `${view.code}-${view.round}${view.clock ? `-${view.clock.start}` : ''}`;
+    if (claimReward(key, r, me.place === 1, loser, me.pairs, counts)) {
       // los pares de la ronda quedan en tu Calcepedia (las rondas solo contra bots no cuentan)
       const kinds = [...new Set(myKinds.current)];
       const { found, specials } = counts ? recordPairs(myKinds.current) : { found: [], specials: [] };

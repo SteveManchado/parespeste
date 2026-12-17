@@ -13725,7 +13725,8 @@ body:has(.hand-preview) .tuto-coach {
 
 /* ================= FIN DE RONDA: todo en una pantalla =================
    Cabecera (quién perdió), puestos, lo que ganaste, tus calcetines (coleccionables) y los retos,
-   que se reclaman aquí. Nada se desliza salvo la lista de retos (y los puestos si son muchos). */
+   que se reclaman aquí. En pantallas grandes nada se desliza salvo la lista de retos (y los puestos
+   si son muchos); en el celular vertical se desliza todo el cuerpo (ver abajo). */
 .end-backdrop {
   padding: 8px;
 }
@@ -13953,22 +13954,37 @@ body:has(.hand-preview) .tuto-coach {
   text-align: center;
   font-size: 0.78rem;
 }
-/* celular en vertical (o ventana angosta): una columna; los puestos van en una tira compacta */
+/* celular en vertical (o ventana angosta): una columna que se desliza entera. Apretar cada
+   tarjeta para que todo quepa hacía que los retos (y los pares) se montaran sobre los botones;
+   así cabecera y botones quedan fijos y todo lo demás se lee completo deslizando */
 @media (max-width: 640px) {
   .end-body {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto auto auto minmax(0, 1fr);
-    grid-template-areas: 'podium' 'loot' 'collect' 'retos';
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .end-body > .end-card {
+    flex: none;
   }
   .end-podium {
-    max-height: 24dvh;
+    overflow: visible;
+    gap: 3px;
+  }
+  /* filas más bajitas: con 6 jugadores lo que ganaste y los retos siguen asomando sin deslizar */
+  .end-podium .podium-row {
+    padding-block: 2px;
+  }
+  .end-podium .podium-row .avatar {
+    --size: 26px !important;
   }
   /* en el celular no hay sitio para el anuncio sin que haya que desplazarse */
   .end-ad {
     display: none;
   }
-  .end-retos {
-    min-height: 120px;
+  .end-retos ul {
+    flex: none;
+    overflow: visible;
   }
   .end-head {
     gap: 10px;
@@ -13981,7 +13997,10 @@ body:has(.hand-preview) .tuto-coach {
   }
   .end-actions .btn {
     flex: 1 1 40%;
+    min-width: 0;
     padding-inline: 10px;
+    white-space: normal;
+    line-height: 1.1;
   }
 }
 /* celular acostado: poca altura; tres columnas (lo ganado y los puestos · tus pares · retos),
@@ -13991,15 +14010,63 @@ body:has(.hand-preview) .tuto-coach {
   .end-ad {
     display: none;
   }
+  /* los puestos (lo más importante) con su propia columna a toda la altura: debajo de lo ganado
+     solo cabían 2 filas y el nombre quedaba en una letra */
   .end-body {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr) minmax(0, 1.2fr);
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 0.9fr) minmax(0, 1.1fr);
     grid-template-rows: auto minmax(0, 1fr);
     grid-template-areas:
-      'loot collect retos'
+      'podium loot retos'
       'podium collect retos';
   }
+  /* sin pares que mostrar, lo ganado ocupa la columna entera en vez de dejar un hueco */
+  .end-body:not(:has(.end-collect)) {
+    grid-template-areas:
+      'podium loot retos'
+      'podium loot retos';
+  }
+  /* filas compactas para que quepan más jugadores y su nombre */
+  .end-podium .podium-row {
+    gap: 6px;
+    padding: 2px 6px;
+  }
+  .end-podium .podium-row .pos {
+    width: 26px;
+    font-size: 1.1rem;
+  }
+  .modal.results.end .end-podium .podium-row .avatar {
+    --size: 24px !important;
+  }
+  .end-podium .podium-row > .muted {
+    font-size: 0.8rem;
+    white-space: nowrap;
+  }
+  .end-podium .podium-row .grow {
+    font-size: 0.88rem;
+  }
+  /* columna angosta: «Reclamar» baja a su propia línea en vez de taparle los premios al reto */
+  .end-retos li {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .end-retos li > :last-child {
+    grid-column: 2;
+    justify-self: start;
+  }
+  /* si aun así no cabe (pantallas muy bajitas), se desliza en vez de montarse sobre los botones */
+  .end-body {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  /* tus pares se deslizan dentro de su tarjeta, sin salirse de ella */
+  .end-collect {
+    display: flex;
+    flex-direction: column;
+  }
   .end-socks {
+    flex: 1 1 auto;
+    min-height: 0;
     flex-wrap: wrap;
+    align-content: flex-start;
     overflow: auto;
   }
   .end-card {
@@ -14007,6 +14074,15 @@ body:has(.hand-preview) .tuto-coach {
   }
   .end-note {
     display: none;
+  }
+  /* los botones en una sola fila: la altura es lo que falta */
+  .end-actions {
+    flex-wrap: nowrap;
+  }
+  .end-actions .btn {
+    flex: 1 1 0;
+    min-width: 0;
+    padding-block: 6px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
