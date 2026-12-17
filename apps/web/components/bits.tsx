@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { BugReportButton } from './BugReport';
-import { ADSENSE_CLIENT, SITE_URL } from '@/lib/config';
+import { ADS_ON, ADSENSE_CLIENT, SITE_URL } from '@/lib/config';
 import { usePathname } from 'next/navigation';
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
@@ -416,7 +416,8 @@ export function Footer() {
 /** Espacio publicitario. Sin AdSense configurado muestra un recuadro (o nada en producción). */
 export function AdSlot({ slot, variant = 'banner' }: { slot?: string; variant?: 'banner' | 'rail' }) {
   const client = ADSENSE_CLIENT;
-  const showPlaceholder = process.env.NEXT_PUBLIC_SHOW_AD_PLACEHOLDERS === '1';
+  // con los anuncios apagados no queda ni el recuadro de prueba
+  const showPlaceholder = ADS_ON && process.env.NEXT_PUBLIC_SHOW_AD_PLACEHOLDERS === '1';
   const ref = useRef<HTMLModElement>(null);
   const t = useT();
   useEffect(() => {

@@ -43,6 +43,10 @@ export function useRoom(code: string) {
   const [replaced, setReplaced] = useState(false);
   /** El anfitrión te sacó: esta sala ya no te deja entrar. */
   const [kicked, setKicked] = useState(false);
+  /** Ya estás en otra sala (este código): solo se puede estar en una a la vez. */
+  const [elsewhere, setElsewhere] = useState<string | null>(null);
+  /** Entraste a otra sala (este código) y saliste de esta. */
+  const [moved, setMoved] = useState<string | null>(null);
   const offset = useRef(0);
   const sock = useRef<PartySocket | null>(null);
   const seq = useRef(0);
@@ -51,9 +55,11 @@ export function useRoom(code: string) {
    * Entra (o vuelve a entrar) en la sala. `avatar`: un ícono solo para esta sala;
    * `null` lo olvida y vuelves a usar el de tu perfil; sin nada, se mantiene el que hubiera.
    */
-  const hello = useCallback(async (avatar?: string | null) => {
+  const hello = useCallback(async (avatar?: string | null, moveFrom?: string) => {
     if (!sock.current) return;
     setReplaced(false);
+    setElsewhere(null);
+    setMoved(null);
     if (avatar === null) sessionStorage.removeItem(roomAvatarKey(code));
     else if (avatar) sessionStorage.setItem(roomAvatarKey(code), avatar);
     const p = getProfile();
@@ -79,6 +85,8 @@ export function useRoom(code: string) {
         fav: p.fav,
         legends: p.legends,
         token,
+        // «Salir de esa y entrar aquí»: la otra sala te suelta
+        moveFrom,
       } satisfies ClientMsg),
     );
   }, [code]);
@@ -117,7 +125,7 @@ export function useRoom(code: string) {
         const v = msg.view;
         trace('recv', `state ${v.phase}${v.step ? `/${v.step}` : ''} r=${v.robberId ?? '-'} v=${v.victimId ?? '-'} hand=${v.hand.length} pause=${v.pause ? 1 : 0}`);
         noteRoom(code, v);
-      } else if (msg.t !== 'chat' && msg.t !== 'emote' && msg.t !== 'radio' && msg.t !== 'radioRec') trace('recv', msg.t === 'error' || msg.t === 'joinError' ? `${msg.t}: ${msg.error}` : msg.t);
+      } else if (msg.t !== 'chat' && msg.t !== 'emote' && msg.t !== 'radio' && msg.t !== 'radioRec') trace('recv', msg.t === 'error' || msg.t === 'joinError' ? `${msg.t}: ${msg.error}` : msg.t === 'elsewhere' ? `elsewhere ${msg.code}` : msg.t);
       if (msg.t === 'state') {
         offset.current = msg.serverNow - Date.now();
         setView(msg.view);
@@ -145,6 +153,16 @@ export function useRoom(code: string) {
         setView(null);
         setPending(false);
         setReplaced(true);
+      } else if (msg.t === 'elsewhere') {
+        setPending(false);
+        setElsewhere(msg.code);
+      } else if (msg.t === 'moved') {
+        // entraste a otra sala: esta ya no te espera
+        forgetRoom(code);
+        sessionStorage.removeItem(joinedKey(code));
+        setView(null);
+        setPending(false);
+        setMoved(msg.to);
       } else if (msg.t === 'joinError') {
         setPending(false);
         setJoinError(msg.error);
@@ -187,5 +205,10 @@ export function useRoom(code: string) {
 
   const serverNow = useCallback(() => Date.now() + offset.current, []);
 
-  return { view, peek, pending, joinError, join: hello, chat, errors, emotes, connected, send, serverNow, replaced, kicked };
+  /** Sale de la otra sala y entra en esta. */
+  const moveHere = useCallback(() => {
+    if (elsewhere) void hello(undefined, elsewhere);
+  }, [elsewhere, hello]);
+
+  return { view, peek, pending, joinError, join: hello, chat, errors, emotes, connected, send, serverNow, replaced, kicked, elsewhere, moved, moveHere };
 }

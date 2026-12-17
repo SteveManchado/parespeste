@@ -1944,4 +1944,11 @@ export const IT: Record<string, string> = {
   "Espera a que termine la nota de voz": "Aspetta che finisca la nota vocale",
   "Grabando nota de voz": "Sta registrando una nota vocale",
   "Por ahora el juego no muestra anuncios ni usa cookies de publicidad": "Per ora il gioco non mostra pubblicità né usa cookie pubblicitari",
+  "Entraste a otra sala": "Sei entrato in un’altra stanza",
+  "Solo puedes estar en una sala a la vez, así que saliste de esta": "Puoi stare in una sola stanza alla volta, quindi sei uscito da questa",
+  "Ir a la sala {code}": "Vai alla stanza {code}",
+  "Ya estás en otra sala": "Sei già in un’altra stanza",
+  "Solo puedes estar en una sala a la vez. Sigues dentro de la sala {code}": "Puoi stare in una sola stanza alla volta. Sei ancora nella stanza {code}",
+  "Volver a la sala {code}": "Torna alla stanza {code}",
+  "Salir de esa y entrar aquí": "Esci da quella ed entra qui",
 };

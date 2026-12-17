@@ -381,13 +381,16 @@ export function RoomClient({ code }: { code: string }) {
 
   // Con la cuenta iniciada se entra directo con tu ícono. Si alguien de la sala ya lo tiene,
   // antes de entrar se te avisa y eliges otro solo para esta sala.
-  const autoJoin = auth.ready && !!auth.user && !autoFailed && !room.joinError && !clash;
+  const autoJoin = auth.ready && !!auth.user && !autoFailed && !room.joinError && !clash && !room.elsewhere;
+  // tu propia cuenta (desde otro dispositivo) no te «quita» el ícono: al entrar aquí, ocupas tú su lugar
+  const myAccount = auth.user?.id;
+  const othersTaken = (room.peek?.taken ?? []).filter((x) => !(myAccount && x.account === myAccount));
   useEffect(() => {
     if (view || !room.peek || room.pending || !profile || !auth.ready) return;
     if (!auth.user || autoTried.current) return;
     autoTried.current = true;
     if (wasJoined(code)) return; // vuelves solo, con el ícono que ya tenías en la sala
-    if (room.peek.taken.some((x) => x.avatar === avatarEmoji(profile))) {
+    if (othersTaken.some((x) => x.avatar === avatarEmoji(profile))) {
       setSoloRoom(true);
       setClash(true);
       return;
@@ -480,6 +483,46 @@ export function RoomClient({ code }: { code: string }) {
     );
   }
 
+  if (!view && room.moved) {
+    return (
+      <div className="table no-scene">
+        <div className="panel modal center" style={{ margin: 'auto', maxWidth: 420 }}>
+          <div style={{ fontSize: '2.6rem' }}><Icon name="leave" /></div>
+          <h2>{t('Entraste a otra sala')}</h2>
+          <p className="muted">{t('Solo puedes estar en una sala a la vez, así que saliste de esta')}</p>
+          <div className="actions" style={{ justifyContent: 'center' }}>
+            <button className="btn ghost" onClick={() => router.push('/')}>
+              {t('Volver')}
+            </button>
+            <button className="btn" onClick={() => router.push(`/sala/${room.moved}`)}>
+              {t('Ir a la sala {code}', { code: room.moved })}
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (!view && room.elsewhere) {
+    return (
+      <div className="table no-scene">
+        <div className="panel modal center" style={{ margin: 'auto', maxWidth: 440 }}>
+          <div style={{ fontSize: '2.6rem' }}>{ico('🧺')}</div>
+          <h2>{t('Ya estás en otra sala')}</h2>
+          <p className="muted">{t('Solo puedes estar en una sala a la vez. Sigues dentro de la sala {code}', { code: room.elsewhere })}</p>
+          <div className="actions" style={{ justifyContent: 'center', flexWrap: 'wrap' }}>
+            <button className="btn" onClick={() => router.push(`/sala/${room.elsewhere}`)}>
+              {t('Volver a la sala {code}', { code: room.elsewhere })}
+            </button>
+            <button className="btn ghost" onClick={() => room.moveHere()}>
+              {t('Salir de esa y entrar aquí')}
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   if (!view && room.replaced) {
     return (
       <div className="table no-scene">
@@ -515,7 +558,7 @@ export function RoomClient({ code }: { code: string }) {
       <div className="table no-scene">
         <JoinModal
           code={code}
-          taken={pk.taken}
+          taken={othersTaken}
           info={info}
           error={room.joinError}
           busy={room.pending}

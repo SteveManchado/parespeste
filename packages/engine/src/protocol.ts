@@ -1,7 +1,7 @@
 import type { Cosmetics, Layout, PublicView, Phase, Settings } from './game';
 
 export type ClientMsg =
-  | { t: 'hello'; name: string; avatar: string; cosmetics: Cosmetics; layout?: Layout; pub?: boolean; scene?: string; token?: string; watch?: boolean; fav?: string; legends?: string[] }
+  | { t: 'hello'; name: string; avatar: string; cosmetics: Cosmetics; layout?: Layout; pub?: boolean; scene?: string; token?: string; watch?: boolean; fav?: string; legends?: string[]; moveFrom?: string }
   | { t: 'sit' }
   | { t: 'settings'; patch: Partial<Settings> }
   /** cosmetics: estilos al azar que elige quien lo añade (el cliente conoce el catálogo) */
@@ -56,6 +56,10 @@ export type ServerMsg =
   | { t: 'emote'; from: string; emote: string }
   | { t: 'radio'; from: string; audio: string; mime: string; ms: number }
   | { t: 'radioRec'; from: string; on: boolean }
+  /** Ya estás en otra sala (solo se puede estar en una a la vez): vuelve a ella o sal de ella para entrar aquí. */
+  | { t: 'elsewhere'; code: string }
+  /** Entraste a otra sala (desde aquí o desde otro dispositivo): saliste de esta. */
+  | { t: 'moved'; to: string }
   | { t: 'peek'; room: RoomPeek }
   | { t: 'joinError'; error: string }
   /** Tu cuenta entró a esta sala desde otro dispositivo: ese ocupa tu lugar y este queda fuera. */
@@ -68,7 +72,8 @@ export interface RoomPeek {
   phase: Phase;
   players: number;
   max: number;
-  taken: { avatar: string; name: string }[];
+  /** account: la cuenta de quien lo tiene (si es la tuya, desde otro dispositivo, no te lo quita). */
+  taken: { avatar: string; name: string; account?: string }[];
   /** Se puede entrar solo a mirar. */
   spectate?: boolean;
   /** Ya estás dentro de esta sala (ausente): al abrirla vuelves solo. */

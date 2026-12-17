@@ -167,7 +167,7 @@ export class Room extends Server<Env> {
       phase: g.s.phase,
       players: g.s.players.filter((p) => !p.left).length,
       max: g.s.settings.maxPlayers,
-      taken: [...g.s.players, ...g.s.spectators].filter((p) => !p.left).map((p) => ({ avatar: p.avatar, name: p.name })),
+      taken: [...g.s.players, ...g.s.spectators].filter((p) => !p.left).map((p) => ({ avatar: p.avatar, name: p.name, ...(p.account ? { account: p.account } : {}) })),
       spectate: g.s.settings.spectate !== false,
     };
   }
@@ -370,6 +370,79 @@ export class Room extends Server<Env> {
    * una cuenta ocupa un solo lugar, así que si ya está dentro desde otro dispositivo,
    * esta conexión toma ese lugar y la anterior queda fuera con un aviso.
    */
+  // ----- una sala a la vez -----
+
+  /** Quién es cada jugador para el registro de salas (su cuenta o, sin cuenta, su navegador). */
+  private keyOf = new Map<string, string>();
+
+  /** El registro de «en qué sala está cada uno» (vive en la lista de salas). */
+  private async seats(body: { op: 'set' | 'get' | 'clear'; key: string; code?: string }): Promise<string | null> {
+    try {
+      const stub = await getServerByName(this.env.RoomList, 'main');
+      const res = await stub.fetch('https://rooms/seat', { method: 'POST', body: JSON.stringify(body) });
+      const out = (await res.json()) as { code?: string | null };
+      return out.code ?? null;
+    } catch {
+      return null; // si el registro falla, se deja entrar
+    }
+  }
+
+  /** Le pregunta (o le pide) algo a otra sala. */
+  private async callRoom(code: string, what: 'has' | 'drop', key: string): Promise<boolean> {
+    try {
+      const stub = await getServerByName(this.env.Room, code);
+      const res = await stub.fetch(`https://room/${what}`, { method: 'POST', body: JSON.stringify({ key, to: this.game.s.code }) });
+      return ((await res.json()) as { ok?: boolean }).ok === true;
+    } catch {
+      return false;
+    }
+  }
+
+  /** La otra sala donde sigues dentro (si el registro quedó viejo, se comprueba en esa sala). */
+  private async whereElse(key: string): Promise<string | null> {
+    const code = await this.seats({ op: 'get', key });
+    if (!code || code === this.game.s.code) return null;
+    if (await this.callRoom(code, 'has', key)) return code;
+    void this.seats({ op: 'clear', key, code });
+    return null;
+  }
+
+  /** El jugador de esta sala que corresponde a esa cuenta o navegador. */
+  private pidFor(key: string): string | null {
+    const g = this.game;
+    const live = (id: string | undefined) => {
+      const m = id ? g.member(id) : undefined;
+      return m && !m.left && !m.bot ? m.id : null;
+    };
+    if (key.startsWith('g:')) return live(this.pids.get(key.slice(2)));
+    return live([...g.s.players, ...g.s.spectators].find((p) => p.account === key && !p.left)?.id);
+  }
+
+  /** Otras salas preguntan si sigues aquí, o te sacan porque entraste a otra. */
+  async onRequest(req: Request): Promise<Response> {
+    const url = new URL(req.url);
+    const body = (await req.json().catch(() => null)) as { key?: string; to?: string } | null;
+    const key = typeof body?.key === 'string' ? body.key : '';
+    const pid = key ? this.pidFor(key) : null;
+    if (url.pathname === '/has') return Response.json({ ok: !!pid });
+    if (url.pathname === '/drop' && pid) {
+      const g = this.game;
+      const name = g.member(pid)?.name ?? '';
+      g.leave(pid);
+      this.keyOf.delete(pid);
+      const to = typeof body?.to === 'string' ? body.to.slice(0, 8) : '';
+      for (const c of this.getConnections()) {
+        if (this.pids.get(c.id) !== pid) continue;
+        this.pids.delete(c.id);
+        this.send(c, { t: 'moved', to });
+      }
+      this.system(`${name} se fue`);
+      this.update();
+      return Response.json({ ok: true });
+    }
+    return Response.json({ ok: false });
+  }
+
   private async hello(conn: Connection, msg: Extract<ClientMsg, { t: 'hello' }>) {
     const token = typeof msg.token === 'string' && msg.token ? msg.token : null;
     const who = token ? await verifySession(this.env, token) : null;
@@ -397,6 +470,17 @@ export class Room extends Server<Env> {
     }
 
     const isNew = !pid || !g.member(pid);
+    // una sola sala a la vez: tu cuenta (o, sin cuenta, este navegador)
+    const key = account ?? `g:${conn.id}`;
+    if (isNew) {
+      const other = await this.whereElse(key);
+      if (other && msg.moveFrom !== other) {
+        this.send(conn, { t: 'elsewhere', code: other });
+        this.send(conn, { t: 'peek', room: this.peek() });
+        return;
+      }
+      if (other) await this.callRoom(other, 'drop', key);
+    }
     const avatar = clean(msg.avatar, 8) || '🧦';
     if (g.avatarTaken(avatar, isNew ? undefined : pid)) {
       this.send(conn, { t: 'joinError', error: 'Ese ícono ya lo tiene alguien en la sala. Elige otro' });
@@ -428,7 +512,9 @@ export class Room extends Server<Env> {
     if (isNew) {
       this.chatFrom.set(pid, this.chatSeq); // no ve lo que se habló antes de llegar
       this.system(`${p.name} llegó a la lavandería`);
+      void this.seats({ op: 'set', key, code: g.s.code });
     }
+    this.keyOf.set(pid, key);
     this.sendChat(conn, pid);
     this.update();
   }
@@ -603,11 +689,15 @@ export class Room extends Server<Env> {
         res = g.sit(pid);
         if (res.ok) this.system(`${me.name} quiere jugar`);
         break;
-      case 'leave':
+      case 'leave': {
         g.leave(pid);
         this.system(`${me.name} se fue`);
         this.pids.delete(conn.id);
+        const key = this.keyOf.get(pid);
+        if (key) void this.seats({ op: 'clear', key, code: g.s.code });
+        this.keyOf.delete(pid);
         break;
+      }
       default:
         return;
     }
@@ -752,6 +842,7 @@ export class RoomList extends Server<Env> {
   async onRequest(req: Request): Promise<Response> {
     const url = new URL(req.url);
     if (req.method === 'POST' && url.pathname === '/discord') return this.discord(req);
+    if (req.method === 'POST' && url.pathname === '/seat') return this.seat(req);
     const rooms = await this.load();
     if (req.method === 'POST' && url.pathname === '/update') {
       const body = (await req.json()) as (RoomSummary & { remove?: boolean }) | null;
@@ -777,6 +868,17 @@ export class RoomList extends Server<Env> {
     // primero las salas abiertas (para jugar), luego las partidas que se pueden mirar
     const list = [...rooms.values()].sort((a, b) => Number(!!a.watch) - Number(!!b.watch) || b.players - a.players).slice(0, 30);
     return Response.json(list);
+  }
+
+  /** En qué sala está cada cuenta (o navegador): para que nadie esté en dos a la vez. */
+  private async seat(req: Request): Promise<Response> {
+    const b = (await req.json().catch(() => null)) as { op?: string; key?: string; code?: string } | null;
+    const key = typeof b?.key === 'string' && b.key.length <= 80 ? `seat:${b.key}` : '';
+    if (!key) return Response.json({ code: null });
+    const cur = (await this.ctx.storage.get<string>(key)) ?? null;
+    if (b?.op === 'set' && typeof b.code === 'string') await this.ctx.storage.put(key, b.code.slice(0, 8));
+    else if (b?.op === 'clear' && cur === b.code) await this.ctx.storage.delete(key);
+    return Response.json({ code: b?.op === 'get' ? cur : null });
   }
 
   // avisos de Discord de todas las salas: se limitan aquí para no saturar el canal
