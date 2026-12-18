@@ -1,3 +1,17 @@
+# ParesPeste · real-time multiplayer card game
+
+**Play: [parespeste.v3d1.com](https://parespeste.v3d1.com)** · TypeScript · Cloudflare Workers + Durable Objects · Next.js · Supabase
+
+Collect pairs of socks, steal from your neighbours and don't get stuck with the Plague. Players join rooms that run in real time on Cloudflare Durable Objects.
+
+- **Authoritative server:** the room deals, validates every move and sends each player only their own cards, so nobody can cheat by watching network traffic.
+- **Shared rules engine:** pure TypeScript package with tests, used by both the server and the web client.
+- **Monorepo:** `packages/engine`, `apps/server` (Cloudflare), `apps/web` (Next.js on Vercel).
+
+> Documentación completa en español abajo.
+
+---
+
 # 🧦 ParesPeste
 
 Juego de cartas multijugador por salas: junta pares de calcetines, róbale a tus vecinos y no te quedes con **La Peste** 🪰.
