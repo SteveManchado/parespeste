@@ -142,13 +142,13 @@ export function Mano({
       </div>
 
       <div className="mano-tools" role="toolbar" aria-label={t('Tu mano')}>
-        <button type="button" className={`tool ${faces ? 'on' : ''}`} aria-pressed={faces} disabled={hideFaces} onClick={() => setFaces(!faces)} title={t('Voltear tus calcetines (solo para ti)')}>
+        <button type="button" className={`tool tool-show ${faces ? 'on' : ''}`} aria-pressed={faces} disabled={hideFaces} onClick={() => setFaces(!faces)} title={t('Voltear tus calcetines (solo para ti)')}>
           <Icon name={faces ? 'spectate' : 'hide'} />
           <span className="tool-lbl">{t('Mostrar')}</span>
         </button>
         <button
           type="button"
-          className="tool"
+          className="tool tool-shuffle"
           disabled={n < 2}
           title={t('Cambia qué calcetín está en cada lugar')}
           onClick={() => {
@@ -161,7 +161,7 @@ export function Mano({
         </button>
         <button
           type="button"
-          className={`tool ${offerMode || me.offer !== null ? 'on' : ''}`}
+          className={`tool tool-offer ${offerMode || me.offer !== null ? 'on' : ''}`}
           aria-pressed={offerMode || me.offer !== null}
           disabled={n === 0}
           title={me.offer !== null ? t('Quitar el calcetín que ofreces') : t('Marca un calcetín para tentar a quien te robe')}

@@ -13610,11 +13610,12 @@ a.calce-card small {
 .tuto-game[data-focus~='drawer'] .clothesline,
 .tuto-game[data-focus~='steal'] .steal-layer .backs-slot,
 .tuto-game[data-focus~='hand'] .my-area .hand,
-.tuto-game[data-focus~='hide'] .hand-tools .tool:nth-child(1),
-.tuto-game[data-focus~='peek'] .hand-tools .tool:nth-child(2),
-.tuto-game[data-focus~='auto'] .hand-tools .tool:nth-child(3),
-.tuto-game[data-focus~='shuffle'] .mano-tools .tool:nth-child(3),
-.tuto-game[data-focus~='offer'] .mano-tools .tool:nth-child(4),
+.tuto-game[data-focus~='hide'] .hand-tools .tool-hide,
+.tuto-game[data-focus~='peek'] .hand-tools .tool-peek,
+.tuto-game[data-focus~='auto'] .hand-tools .tool-auto,
+.tuto-game[data-focus~='basket'] .fold-basket,
+.tuto-game[data-focus~='shuffle'] .mano-tools .tool-shuffle,
+.tuto-game[data-focus~='offer'] .mano-tools .tool-offer,
 .tuto-game[data-focus~='mano'] .mano-board,
 .tuto-game[data-focus~='act'] .main-act .btn,
 .tuto-game[data-focus~='place'] .mano-act .btn,
@@ -13625,8 +13626,9 @@ a.calce-card small {
   border-radius: 14px;
   animation: tuto-glow 1.4s ease-in-out infinite;
 }
-/* con «Mi mano» abierta, el cuadro de ayuda no tapa la ventana */
-body:has(.mano-modal-box) .tuto-coach {
+/* con «Mi mano» o «Tu cesto» abiertos, el cuadro de ayuda no tapa la ventana */
+body:has(.mano-modal-box) .tuto-coach,
+body:has(.basket-modal-box) .tuto-coach {
   display: none;
 }
 /* mientras te guía, la pista de abajo sobra: una sola indicación a la vez */
@@ -14762,8 +14764,31 @@ html.in-room .chat .msgs * {
 .table.stage .seat.compact .avatar {
   box-shadow: 0 3px 0 rgba(0, 0, 0, 0.12);
 }
+/* cuántos calcetines le quedan: arriba a la derecha, encima del marco ilustrado */
+.table.stage .seat.compact .n {
+  position: absolute;
+  z-index: 3;
+  top: -6px;
+  right: -8px;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 5px;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  background: var(--paper);
+  border: 2px solid var(--line);
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.15);
+  font-family: var(--font-title);
+  font-weight: 900;
+  font-size: 0.78rem;
+  line-height: 1;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
 .table.stage .seat.compact .ok {
   position: absolute;
+  z-index: 3;
   right: -4px;
   bottom: -4px;
   width: 22px;

@@ -1000,6 +1000,11 @@ export class Game {
   reorder(id: string, order: string[]): Result {
     const p = this.player(id);
     if (!p) return fail('No estás en la partida');
+    // con tus calcetines ya en la mesa no se cambian de lugar: podrías poner La Peste donde apunta el ladrón
+    // (barajar sí: es al azar)
+    if (this.s.phase === 'turn' && this.s.step === 'steal' && this.s.victimId === id && !this.waitingSteal()) {
+      return fail('Tus calcetines ya están en la mesa: no puedes cambiarlos de lugar');
+    }
     if (order.length !== p.hand.length) return fail('Orden inválido');
     const map = new Map(p.hand.map((c) => [c.id, c]));
     const next: Card[] = [];

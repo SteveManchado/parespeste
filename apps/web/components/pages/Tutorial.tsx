@@ -126,7 +126,7 @@ const STEPS: Step[] = [
   },
   {
     title: '🎯 La meta',
-    text: 'Quédate sin calcetines. Ojo con las **2 Pestes** 🪰: nunca hacen par y quien termine con una, pierde (y huele fatal)',
+    text: 'Quédate sin calcetines: **el último que tenga calcetines pierde**. Ojo con las **2 Pestes** 🪰: nunca hacen par, así que suelen ser las que te dejan atrapado (y huelen fatal)',
     at: 'mid',
     next: 'Siguiente',
   },
@@ -205,6 +205,13 @@ const STEPS: Step[] = [
     next: 'Siguiente',
   },
   {
+    title: '🧺 Tu cesto',
+    text: 'Mientras alguien roba, tu cesto se pliega en este botón. Tócalo para ver tus calcetines: ahí puedes **esconderlos** y **ordenarlos** arrastrándolos',
+    focus: 'basket',
+    at: 'top',
+    next: 'Siguiente',
+  },
+  {
     title: '👀 Turno de Hilo',
     text: 'Le roba a Lana. Mira cómo duda antes de elegir',
     focus: 'steal',
@@ -252,7 +259,7 @@ const STEPS: Step[] = [
   },
   {
     title: '✓ ¡Listo!',
-    text: 'Ya no te queda nada por hacer: robaste, colgaste tus pares y sacaste de la lavadora. Pulsa **¡Listo!** para pasar el turno',
+    text: 'Ya no te queda nada por hacer: robaste, colgaste tus pares y sacaste de la lavadora. Pulsa **¡Listo!** y prepárate: ahora **te roban a ti**',
     focus: 'act',
     at: 'top',
     allow: ['end'],
@@ -260,7 +267,7 @@ const STEPS: Step[] = [
   },
   {
     title: '🖐️ Tu mano',
-    text: 'Ahora Lana te va a robar. Antes de cada robo acomodas tu **mano**: arrastra, gira o elige una forma. Tus calcetines no salen a la mesa hasta que lo digas',
+    text: 'Ahora Lana te va a robar. Antes de cada robo acomodas tu **mano**: elige una forma y arrastra los calcetines para cambiarlos de lugar (en **Libre** también los giras). No salen a la mesa hasta que lo digas',
     focus: 'mano',
     at: 'top',
     next: 'Siguiente',

@@ -944,6 +944,22 @@ describe('ordenar la mano antes de que te roben', () => {
     expect(g.steal(r, 0).ok).toBe(true);
   });
 
+  it('con los calcetines ya en la mesa, el robado no puede cambiarlos de lugar (barajar sí)', () => {
+    const { g, advance } = setup(3, 5);
+    g.start('p0');
+    readyAll(g);
+    advance(Math.max(0, g.s.holdUntil ?? 0) + 1000);
+    const v = g.player(g.s.victimId)!;
+    const rev = () => [...v.hand].reverse().map((c) => c.id);
+    expect(g.reorder(v.id, rev()).ok).toBe(true);
+    g.arrangeReady(v.id);
+    expect(g.reorder(v.id, rev()).ok).toBe(false);
+    expect(g.shuffleHand(v.id).ok).toBe(true);
+    // los demás sí ordenan su cesto
+    const other = g.s.players.find((p) => p.id !== v.id && p.id !== g.s.robberId)!;
+    expect(g.reorder(other.id, [...other.hand].reverse().map((c) => c.id)).ok).toBe(true);
+  });
+
   it('si se acaba el tiempo se roba igual, como esté la mano', () => {
     const { g, advance } = turns();
     advance(15_000);

@@ -28,7 +28,8 @@ interface Props {
   /** Estás eligiendo qué calcetín ofrecer al ladrón. */
   offering?: boolean;
   onTap: (card: Card) => void;
-  onReorder: (order: string[]) => void;
+  /** Sin él no se arrastra (p. ej. cuando te roban: tus calcetines ya están en la mesa). */
+  onReorder?: (order: string[]) => void;
   onArrange?: (pos: Record<string, FreePos>) => void;
 }
 
@@ -208,7 +209,7 @@ export function Hand({ cards, skin, back, selected, fresh, shaking, targetIndex,
     if (!d) return;
     const dx = e.clientX - d.sx;
     const dy = e.clientY - d.sy;
-    if (!d.active && Math.hypot(dx, dy) > 8) d.active = true;
+    if (!d.active && onReorder && Math.hypot(dx, dy) > 8) d.active = true;
     if (d.active) setDragPos({ id: d.id, dx, dy });
   };
 
@@ -239,7 +240,7 @@ export function Hand({ cards, skin, back, selected, fresh, shaking, targetIndex,
       // el que mueves queda encima
       const next = [...order.filter((c) => c.id !== d.id), card];
       setOrder(next);
-      onReorder(next.map((c) => c.id));
+      onReorder?.(next.map((c) => c.id));
       bump((n) => n + 1);
       return;
     }
@@ -266,7 +267,7 @@ export function Hand({ cards, skin, back, selected, fresh, shaking, targetIndex,
     const r = refs.current.get(tgt.id)!.getBoundingClientRect();
     next.splice(e.clientX > r.left + r.width / 2 ? at + 1 : at, 0, card);
     setOrder(next);
-    onReorder(next.map((c) => c.id));
+    onReorder?.(next.map((c) => c.id));
   };
 
   useLayoutEffect(() => {

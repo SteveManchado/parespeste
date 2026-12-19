@@ -1941,7 +1941,9 @@ export function MyZone({
               offering={(isVictim && view.step === 'steal') || offerMode}
               canSelect={canPair}
               onTap={tapCard}
-              onReorder={(order) => send({ t: 'reorder', order })}
+              // si te están robando, tus calcetines ya están en la mesa: cambiarlos de lugar dejaría poner
+              // La Peste justo donde apunta el ladrón
+              onReorder={isVictim && stealing && stealLeft === 0 ? undefined : (order) => send({ t: 'reorder', order })}
             />
   ) : null;
 
@@ -1983,7 +1985,7 @@ export function MyZone({
               <div className="hand-tools" role="toolbar" aria-label={t('Tu cesto')}>
                 <button
                   type="button"
-                  className={`tool ${settings.cover || hidden ? 'on' : ''}`}
+                  className={`tool tool-hide ${settings.cover || hidden ? 'on' : ''}`}
                   aria-pressed={settings.cover || hidden}
                   disabled={me.count === 0}
                   title={t('Tapa tus calcetines: se ven al pasar el ratón o al mantenerlos pulsados')}
@@ -1995,7 +1997,7 @@ export function MyZone({
                 {!prep && (
                 <button
                   type="button"
-                  className={`tool ${hotPeek ? 'hot' : ''}`}
+                  className={`tool tool-peek ${hotPeek ? 'hot' : ''}`}
                   disabled={me.count === 0}
                   title={t('Acomoda tus calcetines tal como los verá quien te robe: forma, lugares, giro, barajar y ofrecer')}
                   onClick={() => setPeek(true)}
@@ -2006,7 +2008,7 @@ export function MyZone({
                 )}
                 <button
                   type="button"
-                  className={`tool ${settings.autoPairs ? 'on' : ''}`}
+                  className={`tool tool-auto ${settings.autoPairs ? 'on' : ''}`}
                   aria-pressed={settings.autoPairs}
                   disabled={me.count < 2}
                   title={t('Guarda tus pares solo cuando puedes juntar')}
@@ -2125,17 +2127,21 @@ function Seat({
   const showProfile = useShowProfile(view);
   const isR = view.robberId === p.id;
   const isV = view.victimId === p.id;
-  // preparación: cada quien busca sus pares; de los demás solo se ve su cara y si ya terminó
+  // preparación: cada quien busca sus pares; de los demás se ve su cara, cuántos calcetines le quedan
+  // y si ya terminó
   if (view.phase === 'prep') {
     return (
       <button
         type="button"
         className={`seat compact ${p.ready ? 'ready' : ''} ${p.id === view.you ? 'me' : ''}`}
-        title={p.ready ? t('{name}: listo', { name: p.name }) : p.name}
+        title={`${p.ready ? t('{name}: listo', { name: p.name }) : p.name} · ${t('{n} calcetines', { n: p.count })}`}
         onClick={() => showProfile(p)}
       >
         <span className="av-wrap">
           <Avatar emoji={p.avatar} frame={p.cosmetics.frame} size={40} />
+          <span className="n" aria-label={t('{n} calcetines', { n: p.count })}>
+            {p.count}
+          </span>
           {p.ready && (
             <span className="ok" aria-label={t('Listo')}>
               <Icon name="check" />

@@ -312,7 +312,7 @@ export function Home() {
               <h2>{ico(t('📖 ¿Cómo se juega?'))}</h2>
               <ol className="how-list">
                 {[
-                  'Quédate sin calcetines. Quien termine con **La Peste** 🪰 pierde',
+                  'Quédate sin calcetines: el último que tenga calcetines (casi siempre con **La Peste** 🪰) pierde',
                   'Al empezar, guarda tus pares: toca dos calcetines iguales',
                   'En tu turno, róbale un calcetín a tu vecino sin verlo',
                   'Si hace par, guárdalo. Si no, saca uno de la lavadora 🫧',
