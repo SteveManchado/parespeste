@@ -1769,6 +1769,21 @@ export function MyZone({
   // quien robó ya hizo todo: el turno pasa cuando pulsa «¡Listo!» (así ve lo que robó o sacó)
   const canEnd = robberAct && !mustDraw && !pending && view.hand.length > 0;
   const hotPeek = isVictim && view.step === 'steal';
+  // cuando te toca (ya puedes robar, o te van a robar) «Mi mano» y «Tu cesto» se cierran solos: si
+  // no, tapan la mesa y no te enteras. Si estabas esperando a que el otro acomodara, suena el aviso
+  const canSteal = isRobber && stealing && stealLeft === 0 && !holding;
+  const waitedSteal = useRef(false);
+  if (isRobber && stealing && (stealLeft > 0 || holding)) waitedSteal.current = true;
+  useEffect(() => {
+    if (!canSteal) return;
+    setPeek(false);
+    setBasketOpen(false);
+    if (waitedSteal.current) sfx.turn();
+    waitedSteal.current = false;
+  }, [canSteal]);
+  useEffect(() => {
+    if (hotPeek) setPeek(false);
+  }, [hotPeek]);
   const skin = equippedKey(profile, 'peste');
   const myBack = equippedKey(profile, 'back');
   const nextRobber = robber ? nextActive(view.players, robber.id, (-view.dir) as 1 | -1) : null;
