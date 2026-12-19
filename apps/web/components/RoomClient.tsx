@@ -771,6 +771,19 @@ function TopBar({
           <span className="hide-sm">{copied ? ` ${t('¡Copiado!')}` : ` ${t('Invitar')}`}</span>
         </button>
       )}
+      {/* en la sala de espera puedes ir a la tienda o al ranking: sigues en la sala y vuelves con «Volver a la sala» */}
+      {!inGame && (
+        <>
+          <Link href="/tienda" className="btn ghost small lobby-link" title={t('Tienda')} aria-label={t('Tienda')}>
+            <Icon name="shop" />
+            <span className="hide-sm">{t('Tienda')}</span>
+          </Link>
+          <Link href="/ranking" className="btn ghost small lobby-link" title={t('Ranking')} aria-label={t('Ranking')}>
+            <Icon name="trophy" />
+            <span className="hide-sm">{t('Ranking')}</span>
+          </Link>
+        </>
+      )}
       {inGame && view.clock && <GameClock clock={view.clock} pause={view.pause} serverNow={serverNow} />}
       {!connected && <span className="tag coral">{t('Reconectando…')}</span>}
       <span className="spacer" />

@@ -15463,3 +15463,15 @@ html.in-room .chat .msgs * {
   border: 0;
   box-shadow: none;
 }
+
+/* sala de espera: atajos a la tienda y al ranking (sigues en la sala) */
+.table-top .lobby-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  text-decoration: none;
+}
+.table-top .lobby-link .ico {
+  width: 20px;
+  height: 20px;
+}

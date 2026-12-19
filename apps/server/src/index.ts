@@ -52,6 +52,8 @@ async function verifySession(env: Env, token: string): Promise<{ id: string; fri
 }
 
 const GRACE_MS = 60_000;
+/** En la sala de espera (o entre rondas) se espera más: se puede ir a la tienda o al ranking y volver. */
+const LOBBY_GRACE_MS = 10 * 60_000;
 const HEARTBEAT_MS = 60_000;
 /** Avisos de Discord: como mucho 20 por minuto en total (entre todas las salas). */
 const DISCORD_MAX_PER_MIN = 20;
@@ -748,13 +750,19 @@ export class Room extends Server<Env> {
     this.checkClosed();
   }
 
+  /** Cuánto se espera a que vuelva alguien antes de cerrar una sala sin nadie conectado. */
+  private grace() {
+    const ph = this.game.s.phase;
+    return ph === 'lobby' || ph === 'over' ? LOBBY_GRACE_MS : GRACE_MS;
+  }
+
   private schedule() {
     if (this.timer) clearTimeout(this.timer);
     this.timer = null;
     const g = this.game;
     const now = Date.now();
     const times: number[] = [];
-    const wake = g.nextWakeup(GRACE_MS);
+    const wake = g.nextWakeup(this.grace());
     if (wake !== null) times.push(wake);
     const autos = g.pendingAuto();
     if (autos.length) {
@@ -777,7 +785,7 @@ export class Room extends Server<Env> {
     if (g.s.round !== round) this.system(`¡Ronda ${g.s.round}! A buscar pares…`);
     if (paused && !g.s.pause) this.system('▶️ Se acabó la pausa: ¡a jugar!');
     const changedState = g.s.round !== round || (paused && !g.s.pause) || (counting && g.s.startAt === null);
-    const expired = g.expireDisconnected(GRACE_MS);
+    const expired = g.expireDisconnected(this.grace());
     if (expired) {
       this.system('Alguien no volvió: sus calcetines se repartieron');
       this.checkClosed();
