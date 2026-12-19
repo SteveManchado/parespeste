@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { PESTE_ID, getSock } from '@pp/engine';
 import { Avatar, CardBack, CardFace, Footer, TopNav } from '@/components/bits';
 import { FxBack } from '@/components/BackFx';
-import { ItemArt } from '@/components/PrizeArt';
+import { CategoryIcon, ItemArt } from '@/components/PrizeArt';
 import { Ranking } from '@/components/Ranking';
 import { authEnabled } from '@/lib/auth';
 import { COLLECTIBLE, LEGENDS, sockInfo, specialAt, specialTier } from '@/lib/calcepedia';
@@ -86,7 +86,7 @@ function PrizeChips({ c, t }: { c: Challenge; t: T }) {
       )}
       {items.map((item) => (
         <span key={item.id} className="price-chip prize" title={t(CATEGORY_LABEL[item.category])}>
-          {ico(CATEGORY_ICON[item.category])} {t(item.name)}
+          <CategoryIcon c={item.category} /> {t(item.name)}
         </span>
       ))}
       {c.prize.sock && (

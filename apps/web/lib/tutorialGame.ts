@@ -51,7 +51,7 @@ export function createTutorialGame(me: { name: string; avatar: string; cosmetics
   };
   const g = new Game('TUTO', rand);
   g.join({ id: ME, name: me.name, avatar: me.avatar, cosmetics: me.cosmetics });
-  g.join({ id: LANA, name: 'Bot Lana', avatar: '🐑', bot: true, layout: 'abanico', cosmetics: { back: 'cesto', frame: 'none', peste: 'clasica' } });
+  g.join({ id: LANA, name: 'Bot Lana', avatar: '@sheep', bot: true, layout: 'abanico', cosmetics: { back: 'cesto', frame: 'none', peste: 'clasica' } });
   g.join({ id: HILO, name: 'Bot Hilo', avatar: '🦔', bot: true, layout: 'fila', cosmetics: { back: 'cesto', frame: 'none', peste: 'clasica' } });
   g.s.settings.randomSeats = false;
   g.start(ME);

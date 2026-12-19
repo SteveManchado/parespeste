@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import {
   DICE_MS,
+  REVEAL_MS,
   PAIR_OPTIONS,
   PAUSE_OPTIONS,
   SCENE_RANDOM,
@@ -15,6 +16,7 @@ import {
   getSock,
   PREP_OPTIONS,
   TURN_OPTIONS,
+  ARRANGE_OPTIONS,
   type Card,
   type ChatMsg,
   type ClientMsg,
@@ -46,9 +48,12 @@ import { availableScenes, resolveScene, saveScene, sceneProps } from '@/lib/scen
 import { hush, say } from '@/lib/voice';
 import { hushRadio, radioSupported, setRadioFilter, useAirBusy, useOnAir, useRadioRecorder, useRecording } from '@/lib/radio';
 import { Rich, trServer, useT, type T } from '@/lib/i18n';
-import { burst, confetti, flyPair, pulse } from '@/lib/fx';
+import { burst, confetti, flyPair, flySteal, notePick, pulse } from '@/lib/fx';
 import { AdSlot, Avatar, AvatarInline, CardBack, CardFace, Emote, LangPicker, PopMenu, RotateButton, Seg, Switch, ThemeToggle } from './bits';
 import { Hand } from './Hand';
+import { CardField } from './CardField';
+import { Mano } from './Mano';
+import { spotsFor } from '@/lib/field';
 import { BacksLayout, LAYOUT_INFO, freeDefault } from './BacksLayout';
 import { JoinModal } from './JoinModal';
 import { Art, Sock, sockName } from './Sock';
@@ -95,8 +100,15 @@ export function RoomClient({ code }: { code: string }) {
   const [fx, setFx] = useState<{ id: number; from: string; emote: string }[]>([]);
   const [fresh, setFresh] = useState<Set<string>>(new Set());
   const [showResults, setShowResults] = useState(false);
+  // cierre: antes de los resultados, cómo terminó la ronda
+  const [closing, setClosing] = useState(false);
   const [reward, setReward] = useState<Reward | null>(null);
   const [editing, setEditing] = useState(false);
+  // en la sala nada se selecciona como texto (salvo el chat): ver «SALA: NADA SE SELECCIONA» en globals.css
+  useEffect(() => {
+    document.documentElement.classList.add('in-room');
+    return () => document.documentElement.classList.remove('in-room');
+  }, []);
   // en el celular en vertical, radio y reacciones se guardan tras un solo botón (el chat queda a la vista)
   const [social, setSocial] = useState(false);
   const auth = useAuth();
@@ -163,6 +175,7 @@ export function RoomClient({ code }: { code: string }) {
           myKinds.current = [];
           setFresh(new Set());
           setShowResults(false);
+          setClosing(false);
           setReward(null);
           sfx.turn();
           toast(t('¡Nueva ronda! Busca tus pares 🧦'), 'good');
@@ -181,6 +194,7 @@ export function RoomClient({ code }: { code: string }) {
           if (e.robber === me) {
             sfx.steal();
             setFresh(new Set([e.cardId]));
+            flySteal(e.cardId);
             if (e.kind === PESTE_ID) {
               // en modo stream esto solo lo ve la ventana flotante
               if (streamRef.current.on) streamRef.current.notice(t('¡Uy! Te llevaste La Peste 🪰'), 'warn');
@@ -273,7 +287,7 @@ export function RoomClient({ code }: { code: string }) {
             sfx.win();
             confetti(90);
           }
-          setTimeout(() => setShowResults(true), 900);
+          setTimeout(() => setClosing(true), 700);
           break;
       }
     }
@@ -688,7 +702,17 @@ export function RoomClient({ code }: { code: string }) {
 
       {dice.length > 0 && <DiceOverlay ev={dice[0]} view={view} onDone={() => setDice((d) => d.slice(1))} />}
 
-      {showResults && view.phase === 'over' && dice.length === 0 && (
+      {closing && view.phase === 'over' && dice.length === 0 && (
+        <ClosingScene
+          view={view}
+          onDone={() => {
+            setClosing(false);
+            setShowResults(true);
+          }}
+        />
+      )}
+
+      {showResults && !closing && view.phase === 'over' && dice.length === 0 && (
         <Results view={view} reward={reward} send={send} onClose={() => setShowResults(false)} onLeave={askLeave} />
       )}
     </div>
@@ -938,6 +962,7 @@ function LobbyView({
   const isHost = view.hostId === view.you;
   const showProfile = useShowProfile(view);
   const s = view.settings;
+  const arrange = s.arrangeSeconds ?? (s.stealWait === false ? 0 : 15);
   const n = view.players.length;
   const cfg = dealPlan(Math.max(2, n), s.pairs ?? 0);
   const host = view.players.find((p) => p.id === view.hostId) ?? null;
@@ -963,7 +988,9 @@ function LobbyView({
     : isHost
       ? seatsTaken < 2
         ? ''
-        : t('¡Todos listos! Pulsa Empezar')
+        : view.phase === 'over'
+          ? t('¡Todos listos! Pulsa Otra ronda')
+          : t('¡Todos listos! Pulsa Empezar')
       : t('Todos listos. {name} empieza la partida…', { name: host?.name ?? t('el anfitrión') });
   const settingsBody = (
     <>
@@ -1068,10 +1095,10 @@ function LobbyView({
             </div>
             <div className="setting-row">
               <label>
-                {t('Cuenta atrás para robar')}
-                <small>{s.stealWait === false ? t('Se roba en cuanto empieza el turno') : t('3 segundos de espera antes de cada robo')}</small>
+                {t('Tiempo para acomodar')}
+                <small>{arrange ? t('Antes de que te roben tienes {n} s para acomodar tus calcetines', { n: arrange }) : t('Te roban en cuanto empieza el turno')}</small>
               </label>
-              <Switch label={t('Cuenta atrás para robar')} on={s.stealWait !== false} onChange={(v) => isHost && send({ t: 'settings', patch: { stealWait: v } })} />
+              <Seg options={ARRANGE_OPTIONS} value={arrange} disabled={!isHost} format={(v) => (v ? `${v}s` : t('No'))} onChange={(v) => send({ t: 'settings', patch: { arrangeSeconds: v } })} />
             </div>
             <p className="muted" style={{ fontSize: '0.88rem', marginBottom: 0 }}>
               <Rich
@@ -1212,8 +1239,9 @@ function LobbyView({
               </div>
             );
           })}
+          {/* las sillas se llenan en orden: solo la siguiente libre añade un bot (así se sienta donde tocaste) */}
           {Array.from({ length: Math.max(0, total - n) }).map((_, i) =>
-            isHost ? (
+            isHost && i === 0 ? (
               <button
                 key={`free-${i}`}
                 type="button"
@@ -1469,11 +1497,13 @@ export function GameView({
   const byId = (id: string | null) => view.players.find((p) => p.id === id);
   const robber = byId(view.robberId);
   const victim = byId(view.victimId);
+  const me = byId(view.you);
   const isRobber = view.robberId === view.you;
   const isVictim = view.victimId === view.you;
   const prep = view.phase === 'prep';
   const mustDraw = isRobber && view.step === 'act' && !!view.stolen && !view.stolen.matched && !view.drew && view.pileCount > 0 && !hasPair(view.hand);
   const stealLeft = useStealWait(view);
+  const revealing = useReveal(view);
   const tallPhone = useTallPhone();
   // abierta: te toca sacar o alguien acaba de sacar (hasta que termina su turno)
   const washerOpen = view.phase === 'turn' && view.step === 'act' && (mustDraw || view.drew);
@@ -1490,7 +1520,7 @@ export function GameView({
     // mientras robas, el cesto de tu vecino ocupa la mesa (en el celular acostado tapa el tuyo un momento);
     // mientras te roban, tus dorsos se ven grandes y tu cesto se achica un poco
     <div
-      className={`table-body solo ${isRobber && view.phase === 'turn' && view.step === 'steal' ? 'robbing' : ''} ${isVictim && view.phase === 'turn' && view.step === 'steal' ? 'robbed' : ''}`}
+      className={`table-body solo ${isRobber && view.phase === 'turn' && view.step === 'steal' ? 'robbing' : ''} ${isVictim && view.phase === 'turn' && view.step === 'steal' ? 'robbed' : ''} ${!isVictim && view.phase === 'turn' && view.step === 'steal' ? 'stealing' : ''} ${prep ? 'prep' : ''} ${revealing ? 'revealing' : ''}`}
     >
       <div className="table-main">
         {/* asientos */}
@@ -1528,24 +1558,23 @@ export function GameView({
               <div className="backs-slot">
                 {/* durante los dados también se espera, pero la cuenta solo se ve en los últimos 3 s */}
                 {stealLeft > 0 && stealLeft <= 3 && <StealCountdown left={stealLeft} mine={isRobber} />}
-              <BacksLayout
+              <CardField
                 count={victim.count}
+                spots={spotsFor(victim.layout, victim.count, victim.layoutSeed, victim.free)}
                 back={victim.cosmetics.back}
                 fx={victim.cosmetics.efecto}
-                layout={victim.layout}
-                seed={victim.layoutSeed}
                 offer={victim.offer}
                 aim={view.aim}
                 aimLabel={isRobber ? (window.matchMedia('(hover: hover)').matches ? t('🎯 Clic para robar') : t('🎯 Toca otra vez')) : t('🎯 {name} apunta', { name: robber?.name })}
                 offerLabel={isRobber ? t('🎣 {name} te lo ofrece', { name: victim.name }) : t('🎣 Ofrecido')}
-                free={victim.free}
-                zoom={tallPhone ? 1.6 : 1}
                 pickable={isRobber && !stealLeft}
                 onAim={(i) => isRobber && !stealLeft && send({ t: 'aim', index: i })}
-                onPick={(i) => {
+                onPick={(i, el) => {
                   if (stealLeft) return;
-                  if (view.aim === i || window.matchMedia('(hover: hover)').matches) send({ t: 'steal', index: i });
-                  else send({ t: 'aim', index: i });
+                  if (view.aim === i || window.matchMedia('(hover: hover)').matches) {
+                    notePick(el);
+                    send({ t: 'steal', index: i });
+                  } else send({ t: 'aim', index: i });
                 }}
               />
               </div>
@@ -1592,6 +1621,14 @@ export function GameView({
         <MyZone view={view} send={send} fresh={fresh} settings={settings} stream={stream} />
       </div>
 
+      {revealing && <RevealScene view={view} />}
+
+      {/* te van a robar: tu Mano ocupa la mesa para que la acomodes (y la sigues viendo hasta que te roban) */}
+      {isVictim && view.phase === 'turn' && view.step === 'steal' && me && !revealing && (
+        <div className="mano-layer">
+          <Mano view={view} me={me} send={send} mode="stage" robber={robber} waitLeft={stealLeft} hideFaces={stream.on} />
+        </div>
+      )}
     </div>
   );
 }
@@ -1639,6 +1676,11 @@ export function MyZone({
   const canPair = !!me && ((prep && !me.ready) || (isRobber && view.step === 'act'));
   const mustDraw = isRobber && view.step === 'act' && !!view.stolen && !view.stolen.matched && !view.drew && view.pileCount > 0;
   const robberAct = isRobber && view.step === 'act';
+  // mientras alguien elige qué robar, tu cesto se pliega en un botón: la mesa es para el cesto del robado
+  const stealing = view.phase === 'turn' && view.step === 'steal' && !isVictim;
+  const [unfold, setUnfold] = useState(false);
+  useEffect(() => setUnfold(false), [stealing, view.robberId]);
+  const folded = stealing && !unfold && !popup;
   // pares por guardar: con ellos no se puede seguir (ni «¡Listo!», ni lavadora, ni terminar)
   const pending = !!me && ((prep && !me.ready) || robberAct) && hasPair(view.hand);
   const canDraw = mustDraw && !pending;
@@ -1763,12 +1805,7 @@ export function MyZone({
   else if (isRobber && view.step === 'steal') hint = { em: '🫳', tone: 'go', text: R('¡Tu turno! Elige un calcetín del cesto de **{name}**', { name: victim?.name }) };
   else if (isRobber && mustDraw)
     hint = { em: '🫧', tone: 'go', text: R('El calcetín **¡Nuevo!** no tiene pareja en tu cesto: saca uno de la **lavadora**') };
-  else if (isRobber)
-    hint = {
-      em: '✅',
-      tone: 'go',
-      text: R('Ya está: pulsa **Terminar turno**'),
-    };
+  else if (isRobber) hint = { em: '✅', tone: 'go', text: R('¡Listo! Tu turno pasa solo') };
   else if (isVictim && view.step === 'steal')
     hint = {
       em: '😬',
@@ -1797,12 +1834,23 @@ export function MyZone({
   return (
     <>
         {!view.spectator && me && (
-          <div className="my-area">
+          <div className={`my-area ${folded ? 'folded' : ''}`}>
             <div className={`hint ${hint.tone ?? ''}`}>
               <span className="em">{ico(hint.em)}</span>
               <span>{hint.text}</span>
             </div>
-            {hidden ? (
+            {folded ? (
+              <button type="button" className="fold-basket" onClick={() => setUnfold(true)} title={t('Ver tu cesto')}>
+                <span className="fold-backs" aria-hidden>
+                  {Array.from({ length: Math.min(5, me.count) }, (_, i) => (
+                    <CardBack key={i} back={myBack} style={{ ['--i' as string]: i - (Math.min(5, me.count) - 1) / 2 }} />
+                  ))}
+                </span>
+                <span className="fold-lbl">
+                  <Icon name="basket" /> {t('Tu cesto')} <b>{me.count}</b>
+                </span>
+              </button>
+            ) : hidden ? (
               <BlindHand
                 count={me.count}
                 back={myBack}
@@ -1832,6 +1880,7 @@ export function MyZone({
             )}
             {/* estante: herramientas del cesto (siempre a la vista, con su nombre) y la acción del
                 momento, siempre en el mismo sitio: al cambiar no se mueve nada */}
+            {!folded && (
             <div className="actions">
               <div className="hand-tools" role="toolbar" aria-label={t('Tu cesto')}>
                 <button
@@ -1849,11 +1898,11 @@ export function MyZone({
                   type="button"
                   className={`tool ${hotPeek ? 'hot' : ''}`}
                   disabled={me.count === 0}
-                  title={t('Mira tus calcetines como los verá quien te robe y elige su forma')}
+                  title={t('Acomoda tus calcetines tal como los verá quien te robe: forma, lugares, giro, barajar y ofrecer')}
                   onClick={() => setPeek(true)}
                 >
                   <Icon name="spectate" />
-                  <span className="tool-lbl">{t('Cómo me ven')}</span>
+                  <span className="tool-lbl">{t('Mi mano')}</span>
                 </button>
                 <button
                   type="button"
@@ -1866,43 +1915,6 @@ export function MyZone({
                   <Icon name="basket" />
                   <span className="tool-lbl">{t('Auto')}</span>
                 </button>
-                <button
-                  type="button"
-                  className="tool"
-                  disabled={me.count < 2 || me.layout === 'libre'}
-                  title={me.layout === 'libre' ? t('En forma libre los colocas tú en «Cómo me ven»') : t('Barajar tu cesto')}
-                  onClick={() => {
-                    sfx.select();
-                    send({ t: 'shuffle' });
-                  }}
-                >
-                  <Icon name="shuffle" />
-                  <span className="tool-lbl">{t('Barajar')}</span>
-                </button>
-                <button
-                  type="button"
-                  className={`tool ${offerMode || me.offer !== null ? 'on' : ''}`}
-                  aria-pressed={offerMode || me.offer !== null}
-                  disabled={!canOffer}
-                  title={
-                    me.offer !== null
-                      ? t('Quitar el calcetín que ofreces')
-                      : t('Marca un calcetín para tentar a quien te robe: queda puesto hasta que te roben')
-                  }
-                  onClick={() => {
-                    sfx.select();
-                    if (me.offer !== null) {
-                      setOfferMode(false);
-                      send({ t: 'offer', index: null });
-                    } else {
-                      setSelected([]);
-                      setOfferMode(!offerMode);
-                    }
-                  }}
-                >
-                  {ico('🎣')}
-                  <span className="tool-lbl">{me.offer !== null ? t('Quitar') : t('Ofrecer')}</span>
-                </button>
               </div>
               <div className="main-act">
                 {prep && !me.ready ? (
@@ -1913,18 +1925,19 @@ export function MyZone({
                   <button className="btn lav pulse" onClick={() => send({ t: 'draw' })}>
                     {ico(t('🫧 Sacar de la lavadora'))}
                   </button>
-                ) : robberAct ? (
-                  <button className={`btn ${pending || mustDraw ? 'ghost' : 'pulse'}`} aria-disabled={pending || mustDraw} onClick={() => send({ t: 'end' })}>
-                    {ico(t('✓ Terminar turno'))}
-                  </button>
-                ) : me.offer !== null && view.phase === 'turn' ? (
-                  <button type="button" className="btn ghost" onClick={() => send({ t: 'offer', index: null })}>
-                    {ico(t('✋ Dejar de ofrecer'))}
+                ) : robberAct && view.doneAt ? (
+                  <span className="turn-passing" role="status">
+                    <Icon name="arrow-right" /> {t('Pasando el turno')}
+                  </span>
+                ) : stealing && unfold ? (
+                  <button type="button" className="btn ghost" onClick={() => setUnfold(false)}>
+                    {t('Guardar mi cesto')}
                   </button>
                 ) : null}
               </div>
             </div>
-            {peek && <HandPreview me={me} hand={view.hand} send={send} hot={hotPeek} onClose={() => setPeek(false)} />}
+            )}
+            {peek && <HandPreview view={view} me={me} send={send} onClose={() => setPeek(false)} />}
           </div>
         )}
         {view.spectator && (
@@ -2002,6 +2015,36 @@ function Seat({
   const showProfile = useShowProfile(view);
   const isR = view.robberId === p.id;
   const isV = view.victimId === p.id;
+  // preparación: cada quien busca sus pares; de los demás solo se ve su cara y si ya terminó
+  if (view.phase === 'prep') {
+    return (
+      <button
+        type="button"
+        className={`seat compact ${p.ready ? 'ready' : ''} ${p.id === view.you ? 'me' : ''}`}
+        title={p.ready ? t('{name}: listo', { name: p.name }) : p.name}
+        onClick={() => showProfile(p)}
+      >
+        <span className="av-wrap">
+          <Avatar emoji={p.avatar} frame={p.cosmetics.frame} size={40} />
+          {p.ready && (
+            <span className="ok" aria-label={t('Listo')}>
+              <Icon name="check" />
+            </span>
+          )}
+        </span>
+        {bubble && (
+          <span key={bubble.id} className="say-bubble">
+            {bubble.text}
+          </span>
+        )}
+        {fx.map((f) => (
+          <span key={f.id} className="emote-bubble">
+            <Emote e={f.emote} />
+          </span>
+        ))}
+      </button>
+    );
+  }
   const cls = ['seat', isR ? 'robber' : '', isV ? 'victim' : '', p.out ? 'out' : '', p.id === view.you ? 'me' : ''].join(' ');
   return (
     <div
@@ -2015,7 +2058,6 @@ function Seat({
     >
       {view.phase === 'turn' && isR && <span className="role">{ico(t('🫳 Roba'))}</span>}
       {view.phase === 'turn' && isV && <span className="role">{ico(t('😬 Le roban'))}</span>}
-      {view.phase === 'prep' && p.ready && <span className="role">{ico(t('✓ Listo'))}</span>}
       <span className="av-wrap">
         <Avatar emoji={p.avatar} frame={p.cosmetics.frame} size={44} />
         <RecDot id={p.id} me={p.id === view.you} />
@@ -2067,60 +2109,87 @@ function Seat({
   );
 }
 
-/** Vista previa: tu mano tal cual la ve quien te roba (dorsos, forma y orden), y puedes cambiar
- *  la forma o revolver ahí mismo antes de que te roben. */
-function HandPreview({ me, hand, send, hot, onClose }: { me: PublicPlayer; hand: Card[]; send: Send; hot: boolean; onClose: () => void }) {
+/** ¿Estamos en la revelación? (los últimos REVEAL_MS de la espera del inicio de los turnos) */
+function useReveal(view: PublicView) {
+  const serverNow = useContext(ServerNowCtx);
+  const until = view.holdUntil ?? null;
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    if (!until) return setOn(false);
+    const from = until - REVEAL_MS;
+    const tick = () => {
+      const n = serverNow();
+      setOn(n >= from && n < until);
+    };
+    tick();
+    const a = setTimeout(tick, Math.max(0, from - serverNow()) + 20);
+    const b = setTimeout(tick, Math.max(0, until - serverNow()) + 20);
+    return () => {
+      clearTimeout(a);
+      clearTimeout(b);
+    };
+  }, [until, serverNow]);
+  return on;
+}
+
+/** REVELACIÓN: al empezar los turnos, cuántos calcetines tiene cada uno, quién empieza (el que menos
+ *  tiene) y a quién le roba (su vecino con más). Solo se mira: dura unos segundos. */
+function RevealScene({ view }: { view: PublicView }) {
   const t = useT();
-  // forma libre: se arrastran aquí mismo, tal como los verá quien te robe
-  const move = (i: number, pos: FreePos) => {
-    const map: Record<string, FreePos> = {};
-    hand.forEach((c, j) => {
-      map[c.id] = j === i ? pos : (me.free?.[j] ?? freeDefault(j, hand.length));
-    });
-    send({ t: 'arrange', pos: map });
-  };
+  const players = view.players.filter((p) => !p.left && !p.out);
+  const robber = view.players.find((p) => p.id === view.robberId);
+  const victim = view.players.find((p) => p.id === view.victimId);
+  if (!robber || !victim) return null;
+  const min = Math.min(...players.map((p) => p.count));
+  const me = view.you;
+  return (
+    <div className="reveal-layer" role="status">
+      <div className="reveal">
+        <h2>{t('¿Quién empieza?')}</h2>
+        <div className="reveal-counts">
+          {players.map((p, i) => (
+            <div key={p.id} className={`reveal-p ${p.id === robber.id ? 'starter' : ''} ${p.id === victim.id ? 'target' : ''}`} style={{ ['--i' as string]: i }}>
+              <Avatar emoji={p.avatar} frame={p.cosmetics.frame} size={44} />
+              <span className="reveal-n">{p.count}</span>
+              <small>{p.id === me ? t('Tú') : p.name}</small>
+            </div>
+          ))}
+        </div>
+        <div className="reveal-line">
+          <span className="reveal-who">
+            <Avatar emoji={robber.avatar} frame={robber.cosmetics.frame} size={56} />
+            <b>{robber.id === me ? t('Tú') : robber.name}</b>
+          </span>
+          <span className="reveal-arrow" aria-hidden>
+            <Icon name="steal" />
+            <i />
+          </span>
+          <span className="reveal-who">
+            <Avatar emoji={victim.avatar} frame={victim.cosmetics.frame} size={56} />
+            <b>{victim.id === me ? t('Tú') : victim.name}</b>
+          </span>
+        </div>
+        <p className="reveal-why">
+          {robber.count === min && players.filter((p) => p.count === min).length === 1
+            ? t('Empieza quien tiene menos calcetines y le roba a su vecino con más')
+            : t('Hubo empate: los dados decidieron')}
+        </p>
+      </div>
+    </div>
+  );
+}
+
+/** «Cómo me ven»: la Mano abierta a mano, para dejarla lista antes de que te roben. */
+function HandPreview({ view, me, send, onClose }: { view: PublicView; me: PublicPlayer; send: Send; onClose: () => void }) {
   useEffect(() => {
     const esc = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
     window.addEventListener('keydown', esc);
     return () => window.removeEventListener('keydown', esc);
   }, [onClose]);
   return (
-    <div className="modal-backdrop" onClick={onClose}>
-      <div className="modal panel hand-preview" role="dialog" aria-label={t('Así te ven los demás')} onClick={(e) => e.stopPropagation()}>
-        <button type="button" className="modal-x" onClick={onClose} aria-label={t('Cerrar')}>
-          ✕
-        </button>
-        <h2 className="hand-preview-title"><Icon name="spectate" /> {t('Así te ven los demás')}</h2>
-        <p className="muted hand-preview-sub">
-          {t('Esto ve quien te roba: tus {n} calcetines boca abajo, en forma de {shape}', { n: me.count, shape: t(LAYOUT_INFO[me.layout].label).toLowerCase() })}
-        </p>
-        <div className="hand-preview-backs">
-          <BacksLayout
-            count={me.count}
-            back={me.cosmetics.back}
-            fx={me.cosmetics.efecto}
-            layout={me.layout}
-            seed={me.layoutSeed}
-            offer={me.offer}
-            aim={null}
-            free={me.free}
-            pickable={false}
-            offerLabel={t('🎣 Ofrecido')}
-            onMove={hand.length === me.count ? move : undefined}
-          />
-          {me.layout === 'libre' && me.count > 0 && <span className="free-hint">{ico(t('✋ Arrastra tus calcetines a donde quieras'))}</span>}
-        </div>
-        <LayoutPicker me={me} hot={hot} send={send} />
-        <div className="actions">
-          {me.count > 1 && me.layout !== 'libre' && (
-            <button type="button" className="btn ghost small" onClick={() => send({ t: 'shuffle' })}>
-              {ico(t('🔀 Barajar'))}
-            </button>
-          )}
-          <button type="button" className="btn" onClick={onClose}>
-            {t('Listo')}
-          </button>
-        </div>
+    <div className="modal-backdrop mano-backdrop" onClick={onClose}>
+      <div className="modal panel mano-modal-box" role="dialog" onClick={(e) => e.stopPropagation()}>
+        <Mano view={view} me={me} send={send} mode="modal" onClose={onClose} />
       </div>
     </div>
   );
@@ -2374,7 +2443,7 @@ function RadioDock({
             onPointerCancel={stop}
             onContextMenu={(e) => e.preventDefault()}
           >
-            {state === 'rec' ? <span className="radio-left">{left}</span> : busy ? '⏳' : '🎙️'}
+            {state === 'rec' ? <span className="radio-left">{left}</span> : <Icon name={busy ? 'waiting' : 'mic'} />}
           </button>
         )}
       </div>
@@ -2417,7 +2486,7 @@ function eventText(e: GameEvent, name: (id: string) => string, t: T): string | n
   }
 }
 
-function Chat({ chat, send, view, autoFocus = false }: { chat: ChatMsg[]; send: Send; view: PublicView; autoFocus?: boolean }) {
+function Chat({ chat, send, view, autoFocus = false, onClose }: { chat: ChatMsg[]; send: Send; view: PublicView; autoFocus?: boolean; onClose?: () => void }) {
   const [tab, setTab] = useState<'chat' | 'log'>('chat');
   const [text, setText] = useState('');
   const box = useRef<HTMLDivElement>(null);
@@ -2450,6 +2519,11 @@ function Chat({ chat, send, view, autoFocus = false }: { chat: ChatMsg[]; send: 
             onClick={() => prefs.setChatMuted(!prefs.chatMuted)}
           >
             {ico(prefs.chatMuted ? '🔇' : '🔔')}
+          </button>
+        )}
+        {onClose && (
+          <button type="button" className="chat-close" onClick={onClose} aria-label={t('Cerrar')}>
+            <Icon name="close" />
           </button>
         )}
       </div>
@@ -2651,6 +2725,118 @@ function PrizeChips({ prize }: { prize: Prize }) {
  * Arriba quién perdió; luego el puesto de cada uno, lo que ganaste, los calcetines que juntaste
  * (coleccionables) y los retos, que se reclaman aquí mismo con su premio a la vista.
  */
+/** CIERRE: cómo terminó la ronda (la última jugada), en qué orden salió cada uno y quién se quedó
+ *  con La Peste. Se pasa solo a los resultados en unos segundos (o al tocar «Ver resultados»). */
+const CLOSING_MS = 6500;
+function ClosingScene({ view, onDone }: { view: PublicView; onDone: () => void }) {
+  const t = useT();
+  const me = view.you;
+  const nameOf = (id?: string | null) => (id === me ? t('Tú') : (view.players.find((p) => p.id === id)?.name ?? t('Alguien')));
+  useEffect(() => {
+    const id = setTimeout(onDone, CLOSING_MS);
+    return () => clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const evs = view.events;
+  /** Cómo salió alguien: lo último que le pasó antes de su «salió». */
+  const howOut = (id: string): string => {
+    const mine = id === me;
+    const at = evs.findIndex((e) => e.type === 'out' && e.id === id);
+    for (let i = at - 1; at >= 0 && i >= 0; i--) {
+      const e = evs[i];
+      if (e.type === 'steal' && e.victim === id) {
+        if (mine) return t('{name} te robó tu último calcetín', { name: nameOf(e.robber) });
+        if (e.robber === me) return t('Le robaste su último calcetín');
+        return t('{name} le robó su último calcetín', { name: nameOf(e.robber) });
+      }
+      if (e.type === 'pair' && e.by === id) return mine ? t('Guardaste tu último par') : t('Guardó su último par');
+      if (e.type === 'turn') break;
+    }
+    return mine ? t('Te quedaste sin calcetines') : t('Se quedó sin calcetines');
+  };
+  const order = [...view.players].filter((p) => p.place !== null && p.id !== view.loserId).sort((a, b) => (a.place ?? 99) - (b.place ?? 99));
+  const gone = view.players.filter((p) => p.left && p.place === null);
+  const loser = view.players.find((p) => p.id === view.loserId);
+  const last = [...evs].reverse().find((e) => e.type === 'out');
+  /** La última jugada, como frase completa. */
+  const lastLine = (() => {
+    if (!last || last.type !== 'out') return null;
+    const at = evs.indexOf(last);
+    for (let i = at - 1; i >= 0; i--) {
+      const e = evs[i];
+      if (e.type === 'steal' && e.victim === last.id) {
+        if (e.robber === me) return t('Le robaste el último calcetín a {name}', { name: nameOf(last.id) });
+        if (last.id === me) return t('{name} te robó tu último calcetín', { name: nameOf(e.robber) });
+        return t('{a} le robó el último calcetín a {b}', { a: nameOf(e.robber), b: nameOf(last.id) });
+      }
+      if (e.type === 'pair' && e.by === last.id) return last.id === me ? t('Guardaste tu último par') : t('{name} guardó su último par', { name: nameOf(last.id) });
+      if (e.type === 'turn') break;
+    }
+    return last.id === me ? t('Te quedaste sin calcetines') : t('{name} se quedó sin calcetines', { name: nameOf(last.id) });
+  })();
+  const medal = (n: number | null) => (n === 1 ? 'gold' : n === 2 ? 'silver' : n === 3 ? 'bronze' : null);
+  return (
+    <div className="modal-backdrop closing-backdrop" onClick={onDone}>
+      <div className="panel modal closing" role="dialog" aria-label={t('Así terminó la ronda')} onClick={(e) => e.stopPropagation()}>
+        <header className="closing-head">
+          <Art name={loser?.id === me ? 'fly-laugh' : loser ? 'stink' : 'trophy'} />
+          <div>
+            <h2>{loser ? (loser.id === me ? t('¡Te quedaste con La Peste!') : t('{name} se quedó con La Peste', { name: loser.name })) : t('¡Nadie se quedó con La Peste!')}</h2>
+            {lastLine && (
+              <p className="closing-last">
+                <Icon name="steal" /> {t('La última jugada')}: <b>{lastLine}</b>
+              </p>
+            )}
+          </div>
+        </header>
+        <ol className="closing-list">
+          {order.map((p, i) => {
+            const m = medal(p.place);
+            return (
+              <li key={p.id} className={p.id === me ? 'me' : ''} style={{ ['--i' as string]: i }}>
+                <span className="closing-pos">{m ? <Icon name={m} /> : `#${p.place}`}</span>
+                <Avatar emoji={p.avatar} frame={p.cosmetics.frame} size={34} />
+                <span className="closing-who">
+                  <b>{nameOf(p.id)}</b>
+                  <small>{p.left ? t('Se fue de la sala') : howOut(p.id)}</small>
+                </span>
+              </li>
+            );
+          })}
+          {gone.map((p, i) => (
+            <li key={p.id} className="gone" style={{ ['--i' as string]: order.length + i }}>
+              <span className="closing-pos">
+                <Icon name="leave" />
+              </span>
+              <Avatar emoji={p.avatar} frame={p.cosmetics.frame} size={34} />
+              <span className="closing-who">
+                <b>{p.name}</b>
+                <small>{t('Se fue de la sala')}</small>
+              </span>
+            </li>
+          ))}
+          {loser && (
+            <li className={`loser ${loser.id === me ? 'me' : ''}`} style={{ ['--i' as string]: order.length + gone.length }}>
+              <span className="closing-pos">
+                <Icon name="fly" />
+              </span>
+              <Avatar emoji={loser.avatar} frame={loser.cosmetics.frame} size={34} />
+              <span className="closing-who">
+                <b>{nameOf(loser.id)}</b>
+                <small>{t('Se quedó solo con La Peste')}</small>
+              </span>
+            </li>
+          )}
+        </ol>
+        <button type="button" className="btn closing-go" onClick={onDone}>
+          {t('Ver resultados')}
+          <i className="closing-bar" style={{ animationDuration: `${CLOSING_MS}ms` }} aria-hidden />
+        </button>
+      </div>
+    </div>
+  );
+}
+
 function Results({ view, reward, send, onClose, onLeave }: { view: PublicView; reward: Reward | null; send: Send; onClose: () => void; onLeave: () => void }) {
   const profile = useProfile();
   const t = useT();
@@ -2937,10 +3123,7 @@ function ChatDock({ chat, send, view, paused = false }: { chat: ChatMsg[]; send:
       {open && (
         <div className="sheet-backdrop" onClick={() => setOpen(false)}>
           <div className="sheet" onClick={(e) => e.stopPropagation()}>
-            <Chat chat={chat} send={send} view={view} autoFocus />
-            <button className="btn ghost small" style={{ marginTop: 8 }} onClick={() => setOpen(false)}>
-              {t('Cerrar')}
-            </button>
+            <Chat chat={chat} send={send} view={view} autoFocus onClose={() => setOpen(false)} />
           </div>
         </div>
       )}

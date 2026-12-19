@@ -251,34 +251,37 @@ const STEPS: Step[] = [
     done: (g) => !findPair(mine(g).hand),
   },
   {
+    title: '✓ Tu turno pasa solo',
+    text: 'Ya no te queda nada por hacer: cuando robaste, colgaste tus pares y (si hacía falta) sacaste de la lavadora, el turno pasa solo',
+    at: 'top',
+    next: 'Siguiente',
+    act: async (c) => {
+      c.g.endTurn(ME);
+      c.refresh();
+      await c.wait(500);
+    },
+  },
+  {
+    title: '🖐️ Tu mano',
+    text: 'Ahora Lana te va a robar. Antes de cada robo tienes unos segundos para acomodar tu **mano**: arrastra, gira o elige una forma. Lana solo ve los dorsos',
+    focus: 'mano',
+    at: 'top',
+    next: 'Siguiente',
+  },
+  {
     title: '🔀 Barajar',
-    text: '💡 Antes de terminar, revuelve tu cesto para despistar. Pulsa **Barajar**',
+    text: 'Pulsa **Barajar**: los calcetines cambian de lugar y Lana ya no sabe cuál es cuál',
     focus: 'shuffle',
     at: 'top',
     done: (_g, d) => d.did.has('shuffle'),
   },
   {
-    title: '👁️ Cómo me ven',
-    text: 'Así ve tu cesto quien te roba. Ábrelo, cambia la forma si quieres y ciérralo',
-    focus: 'peek',
-    at: 'top',
-    done: (_g, d) => d.did.has('peek-close'),
-  },
-  {
     title: '🎣 Ofrecer',
-    text: 'Pulsa **Ofrecer** y toca **La Peste**: quien te robe la verá marcada. ¿Caerá?',
+    text: 'Pulsa **Ofrecer** y toca **La Peste**: Lana la verá marcada. ¿Caerá?',
     focus: 'offer peste',
     at: 'top',
     allow: ['offer'],
     done: (g) => mine(g).hand.find((c) => c.id === mine(g).offer)?.kind === PESTE_ID,
-  },
-  {
-    title: '✓ Terminar turno',
-    text: '💡 Tu rutina: roba, cuelga pares, baraja y ofrece. Ahora pulsa **Terminar turno**',
-    focus: 'act',
-    at: 'top',
-    allow: ['end'],
-    done: (g) => g.s.robberId !== ME,
   },
   {
     title: '😬 Lana te roba',
@@ -466,7 +469,7 @@ export function Tutorial() {
   useEffect(() => {
     if (!watchPeek) return;
     const id = setInterval(() => {
-      const open = !!document.querySelector('.hand-preview');
+      const open = !!document.querySelector('.mano-modal-box');
       if (open) mark('peek-open');
       else if (did.current.has('peek-open')) mark('peek-close');
     }, 250);

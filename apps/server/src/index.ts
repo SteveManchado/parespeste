@@ -545,7 +545,7 @@ export class Room extends Server<Env> {
     if (!me) return;
 
     let res: { ok: boolean; error?: string } = { ok: true };
-    const isPlay = ['ready', 'steal', 'pair', 'draw', 'end'].includes(msg.t);
+    const isPlay = ['ready', 'steal', 'pair', 'draw', 'end', 'arrangeReady'].includes(msg.t);
 
     switch (msg.t) {
       case 'settings':
@@ -631,6 +631,9 @@ export class Room extends Server<Env> {
         break;
       case 'arrange':
         res = g.arrange(pid, msg.pos && typeof msg.pos === 'object' ? msg.pos : {});
+        break;
+      case 'arrangeReady':
+        res = g.arrangeReady(pid);
         break;
       case 'offer':
         res = g.offerCard(pid, msg.index === null ? null : Number(msg.index), typeof msg.card === 'string' ? msg.card : null);

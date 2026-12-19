@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Game, DECK_TABLE, DICE_MS, MAX_PAUSES, PAIR_OPTIONS, PESTE_ID, START_COUNTDOWN_MS, STEAL_WAIT_MS, dealPlan, deckKinds, findPair } from './index';
+import { Game, ARRANGE_OPTIONS, DECK_TABLE, DICE_MS, MAX_PAUSES, PAIR_OPTIONS, PESTE_ID, START_COUNTDOWN_MS, STEAL_WAIT_MS, END_BEAT_MS, REVEAL_MS, dealPlan, deckKinds, findPair } from './index';
 
 function rng(seed: number) {
   let s = seed >>> 0;
@@ -290,7 +290,10 @@ describe('pausa de los dados', () => {
       // tras los dados, la cuenta atrás para robar; luego el tiempo del turno entero
       expect(g.s.stealAt! - g.s.holdUntil!).toBe(STEAL_WAIT_MS);
       expect(g.s.deadline! - g.s.stealAt!).toBe(g.s.settings.turnSeconds * 1000);
+      // después de los dados, la revelación (quién empieza y a quién roba)
       advance(rolls * DICE_MS);
+      expect(g.holding()).toBe(true);
+      advance(REVEAL_MS);
       expect(g.holding()).toBe(false);
       expect(g.pendingAuto()).toEqual([]);
       advance(STEAL_WAIT_MS);
@@ -890,7 +893,7 @@ describe('ofrecer desde tu turno', () => {
     const seen = g.viewFor(thief).players.find((p) => p.id === r.id)!;
     expect(seen.offer).toBe(r.hand.findIndex((c) => c.id === 'x2'));
     // te roban otro calcetín: la marca se va (no se queda pegada para la próxima)
-    advance(STEAL_WAIT_MS + 10);
+    expect(g.arrangeReady(r.id).ok).toBe(true);
     const other = r.hand.findIndex((c) => c.id !== 'x2');
     expect(g.steal(thief, other).ok).toBe(true);
     expect(g.viewFor(thief).players.find((p) => p.id === r.id)!.offer).toBeNull();
@@ -908,5 +911,179 @@ describe('ofrecer desde tu turno', () => {
     // el toque llega tarde, con el índice 0 (que ahora es otra carta) y el id de la robada
     g.offerCard(v.id, 0, target);
     expect(g.viewFor(r).players.find((p) => p.id === v.id)!.offer).toBeNull();
+  });
+});
+
+describe('ordenar la mano antes de que te roben', () => {
+  /** Turnos empezados, sin dados de por medio. */
+  function turns(seed = 5) {
+    const { g, advance } = setup(3, seed);
+    g.start('p0');
+    readyAll(g);
+    advance(DICE_MS * 8);
+    return { g, advance };
+  }
+
+  it('quien va a ser robado tiene su ventana; con «Listo» ya le pueden robar', () => {
+    const { g, advance } = setup(3, 5);
+    g.start('p0');
+    readyAll(g);
+    const hold = g.s.holdUntil ?? 0;
+    const start = Math.max(hold, 0);
+    expect(g.s.stealAt! - start).toBe(15_000);
+    advance(Math.max(0, hold) + 1000);
+    const r = g.s.robberId!;
+    const v = g.s.victimId!;
+    expect(g.steal(r, 0).ok).toBe(false);
+    // solo el robado puede decir que terminó
+    expect(g.arrangeReady(r).ok).toBe(false);
+    expect(g.arrangeReady(v).ok).toBe(true);
+    expect(g.waitingSteal()).toBe(false);
+    expect(g.s.deadline! - g.s.stealAt!).toBe(g.s.settings.turnSeconds * 1000);
+    expect(g.s.events.at(-1)).toMatchObject({ type: 'arranged', id: v });
+    expect(g.steal(r, 0).ok).toBe(true);
+  });
+
+  it('si se acaba el tiempo se roba igual, como esté la mano', () => {
+    const { g, advance } = turns();
+    advance(15_000);
+    expect(g.waitingSteal()).toBe(false);
+    expect(g.steal(g.s.robberId!, 0).ok).toBe(true);
+  });
+
+  it('a un bot (o a quien juega en automático) solo se le espera la cuenta corta', () => {
+    const { g, advance } = setup(3, 5);
+    g.start('p0');
+    g.s.players.forEach((p) => (p.auto = true));
+    readyAll(g);
+    advance(DICE_MS * 8);
+    const r = g.player(g.s.robberId)!;
+    g.steal(r.id, 0);
+    for (let pr = findPair(r.hand); pr; pr = findPair(r.hand)) g.pair(r.id, pr[0].id, pr[1].id);
+    if (g.mustDraw()) g.draw(r.id);
+    for (let pr = findPair(r.hand); pr; pr = findPair(r.hand)) g.pair(r.id, pr[0].id, pr[1].id);
+    if (g.s.phase !== 'turn') return;
+    g.endTurn(r.id);
+    if (g.s.phase !== 'turn') return;
+    expect(g.s.stealAt! - (g as unknown as { now(): number }).now()).toBe(STEAL_WAIT_MS);
+  });
+
+  it('el anfitrión elige el tiempo; 0 es sin ventana', () => {
+    const { g } = setup(3, 5);
+    expect(ARRANGE_OPTIONS).toContain(15);
+    expect(g.updateSettings('p0', { arrangeSeconds: 7 }).ok).toBe(true);
+    expect(g.s.settings.arrangeSeconds).toBe(15);
+    expect(g.updateSettings('p0', { arrangeSeconds: 0 }).ok).toBe(true);
+    g.start('p0');
+    readyAll(g);
+    expect(g.s.stealAt).toBeNull();
+  });
+
+  it('en forma libre se guarda el giro, y barajar cambia los calcetines pero no los lugares', () => {
+    const { g } = turns();
+    const v = g.player(g.s.victimId)!;
+    expect(g.setLayout(v.id, 'libre').ok).toBe(true);
+    const pos: Record<string, number[]> = {};
+    v.hand.forEach((c, i) => (pos[c.id] = [i / 10, 0.5, i === 0 ? 400 : 0]));
+    expect(g.arrange(v.id, pos).ok).toBe(true);
+    // 400° es lo mismo que 40°; sin giro no se guarda el tercer número
+    expect(v.free[v.hand[0].id]).toEqual([0, 0.5, 40]);
+    expect(v.free[v.hand[1].id]).toEqual([0.1, 0.5]);
+    const spots = JSON.stringify(g.viewFor(g.s.robberId!).players.find((p) => p.id === v.id)!.free);
+    const before = v.hand.map((c) => c.id).join();
+    for (let i = 0; i < 5 && v.hand.map((c) => c.id).join() === before; i++) g.shuffleHand(v.id);
+    expect(v.hand.map((c) => c.id).join()).not.toBe(before);
+    // quien roba ve los mismos lugares, en el mismo orden
+    expect(JSON.stringify(g.viewFor(g.s.robberId!).players.find((p) => p.id === v.id)!.free)).toBe(spots);
+  });
+});
+
+describe('el turno pasa solo cuando ya no queda nada que hacer', () => {
+  /** Hasta el momento de robar (el robado dice «Listo» enseguida). */
+  function toSteal(seed: number) {
+    const { g, advance } = setup(3, seed);
+    g.start('p0');
+    readyAll(g);
+    advance(DICE_MS * 8);
+    g.arrangeReady(g.s.victimId!);
+    return { g, advance };
+  }
+
+  it('tras robar y guardar pares, pasa el turno a la pausa corta (sin botón)', () => {
+    let checked = 0;
+    for (let seed = 1; seed < 40 && checked < 5; seed++) {
+      const { g, advance } = toSteal(seed);
+      const r = g.s.robberId!;
+      g.steal(r, 0);
+      const p = g.player(r)!;
+      for (let pr = findPair(p.hand); pr; pr = findPair(p.hand)) g.pair(r, pr[0].id, pr[1].id);
+      if (g.mustDraw()) g.draw(r);
+      for (let pr = findPair(p.hand); pr; pr = findPair(p.hand)) g.pair(r, pr[0].id, pr[1].id);
+      if (g.s.phase !== 'turn' || g.s.robberId !== r) continue;
+      expect(g.turnDone()).toBe(true);
+      expect(g.viewFor(r).doneAt).toBe(g.s.doneAt);
+      advance(END_BEAT_MS - 10);
+      expect(g.tick()).toBe(false);
+      expect(g.s.robberId).toBe(r);
+      advance(20);
+      expect(g.tick()).toBe(true);
+      expect(g.s.robberId).not.toBe(r);
+      expect(g.s.step).toBe('steal');
+      expect(g.s.doneAt).toBeNull();
+      checked++;
+    }
+    expect(checked).toBeGreaterThan(0);
+  });
+
+  it('con pares por guardar o la lavadora pendiente no pasa solo', () => {
+    let checked = 0;
+    for (let seed = 1; seed < 60 && checked < 3; seed++) {
+      const { g } = toSteal(seed);
+      const r = g.s.robberId!;
+      g.steal(r, 0);
+      if (g.s.phase !== 'turn') continue;
+      if (findPair(g.player(r)!.hand) || g.mustDraw()) {
+        expect(g.turnDone()).toBe(false);
+        expect(g.s.doneAt ?? null).toBeNull();
+        checked++;
+      }
+    }
+    expect(checked).toBeGreaterThan(0);
+  });
+
+  it('la pausa corre la hora de pasar el turno', () => {
+    for (let seed = 1; seed < 60; seed++) {
+      const { g, advance } = toSteal(seed);
+      const r = g.s.robberId!;
+      g.steal(r, 0);
+      const p = g.player(r)!;
+      for (let pr = findPair(p.hand); pr; pr = findPair(p.hand)) g.pair(r, pr[0].id, pr[1].id);
+      if (g.mustDraw()) continue;
+      if (!g.turnDone()) continue;
+      const at = g.s.doneAt!;
+      expect(g.requestPause(r).ok).toBe(true);
+      advance(5000);
+      expect(g.tick()).toBe(false);
+      g.resume(r);
+      expect(g.s.doneAt).toBe(at + 5000);
+      return;
+    }
+    throw new Error('ninguna semilla sirvió');
+  });
+});
+
+describe('revelación al empezar los turnos', () => {
+  it('nadie roba durante la revelación y la vista dice hasta cuándo dura', () => {
+    const { g, advance } = setup(3, 7);
+    g.start('p0');
+    readyAll(g);
+    expect(g.s.phase).toBe('turn');
+    const v = g.viewFor('p0');
+    expect(v.holdUntil).toBe(g.s.holdUntil);
+    expect(g.holding()).toBe(true);
+    expect(g.steal(g.s.robberId!, 0).ok).toBe(false);
+    advance(g.s.holdUntil! + 1);
+    expect(g.holding()).toBe(false);
+    expect(g.viewFor('p0').holdUntil).toBeNull();
   });
 });
