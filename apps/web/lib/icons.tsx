@@ -28,7 +28,7 @@ export const EMOJI_ICON: Record<string, IconName> = {
   '🚪': 'leave', '🪑': 'seat', '🤖': 'bot', '👁': 'spectate', '💬': 'chat', '✉': 'invite', '📨': 'invite',
   '🔔': 'bell', '🔇': 'muted', '🔊': 'sound', '🎙': 'mic', '📻': 'narrator', '🎥': 'stream', '📶': 'signal',
   '🐞': 'bug', '⚠': 'warning', '✏': 'edit',
-  '🎣': 'steal', '✋': 'take', '🫳': 'discard', '🎲': 'dice', '🔀': 'shuffle', '🔁': 'rematch', '🔄': 'rematch',
+  '🎣': 'steal', '✋': 'take', '🫳': 'discard', '🖐': 'take', '🎲': 'dice', '🔀': 'shuffle', '🔁': 'rematch', '🔄': 'rematch',
   '⏳': 'waiting', '⏱': 'timer', '⏸': 'pause', '⏰': 'hurry', '🎯': 'target', '🤝': 'fairplay', '📱': 'rotate',
   '💨': 'stink', '🧦': 'sock', '🧺': 'basket',
   '✓': 'check', '✔': 'check', '✅': 'check', '✕': 'close', '✖': 'close', '❌': 'close', '👀': 'spectate',
