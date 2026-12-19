@@ -127,7 +127,6 @@ export function Mano({
             aim={mode === 'stage' ? view.aim : null}
             offer={me.offer}
             aimLabel={t('👀 {name} apunta aquí', { name: robber?.name ?? '' })}
-            offerLabel={t('🎣 Ofrecido')}
             onChange={synced ? change : undefined}
             onTap={tap}
           />

@@ -1604,7 +1604,8 @@ export function GameView({
                 offer={victim.offer}
                 aim={view.aim}
                 aimLabel={isRobber ? (window.matchMedia('(hover: hover)').matches ? t('🎯 Clic para robar') : t('🎯 Toca otra vez')) : t('🎯 {name} apunta', { name: robber?.name })}
-                offerLabel={isRobber ? t('🎣 {name} te lo ofrece', { name: victim.name }) : t('🎣 Ofrecido')}
+                // quien ofrece ya ve su calcetín marcado: sin letrero (debajo de la carta quedaba tapado)
+                offerLabel={isRobber ? t('🎣 {name} te lo ofrece', { name: victim.name }) : isVictim ? undefined : t('🎣 Ofrecido')}
                 pickable={isRobber}
                 onAim={(i) => isRobber && send({ t: 'aim', index: i })}
                 onPick={(i, el) => {

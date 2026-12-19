@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { Card } from '@pp/engine';
 import { BackFx } from './BackFx';
 import { CardBack, CardFace } from './bits';
-import { Icon } from '@/lib/icons';
+import { Icon, ico } from '@/lib/icons';
 import { CARD_RATIO, FIELD_RATIO, cardW, clampSpot, type Spot } from '@/lib/field';
 
 interface Props {
@@ -154,9 +154,14 @@ export function CardField({ count, spots, back, fx, faces, skin, aim = null, off
           const moving = live?.i === i;
           const tag =
             aim === i && aimLabel ? (
-              <span className="card-tag aim-tag">{aimLabel}</span>
+              <span className="card-tag aim-tag">{ico(aimLabel)}</span>
             ) : offer === i && offerLabel ? (
-              <span className="card-tag offer-tag">{offerLabel}</span>
+              <span className="card-tag offer-tag">{ico(offerLabel)}</span>
+            ) : offer === i ? (
+              // sin letrero (lo ve quien ofrece): un anzuelo en la esquina basta
+              <span className="offer-mark" aria-hidden>
+                <Icon name="steal" />
+              </span>
             ) : null;
           const cls = `${pickable ? 'pickable' : ''} ${aim === i ? 'targeted' : ''} ${offer === i ? 'offered' : ''}`;
           return (
@@ -167,7 +172,8 @@ export function CardField({ count, spots, back, fx, faces, skin, aim = null, off
                 left: `${(s.x - cw / 2) * 100}cqw`,
                 top: `${(s.y / FIELD_RATIO - (cw * CARD_RATIO) / 2) * 100}cqw`,
                 width: `${cw * 100}cqw`,
-                zIndex: moving ? 80 : sel === i ? 70 : aim === i ? 60 : i + 1,
+                // con letrero va encima de las demás (si no, el letrero queda tapado por la de al lado)
+                zIndex: moving ? 80 : sel === i ? 70 : aim === i ? 60 : offer === i && offerLabel ? 55 : i + 1,
                 transform: `rotate(${s.r}deg)`,
                 ['--unrot' as string]: `${-s.r}deg`,
               }}

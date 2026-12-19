@@ -15313,7 +15313,10 @@ html.in-room .chat .msgs * {
   padding: 16px 22px;
   max-width: min(92%, 420px);
   border-radius: 22px;
-  background: rgba(255, 253, 247, 0.9);
+  background: var(--glass);
+  color: var(--ink);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
   box-shadow: 0 3px 0 var(--line), 0 10px 26px rgba(59, 47, 74, 0.12);
   text-align: center;
   animation: steal-in 0.3s ease-out both;
@@ -15405,7 +15408,8 @@ html.in-room .chat .msgs * {
 .steal-tools-hint {
   padding: 3px 10px;
   border-radius: 999px;
-  background: rgba(255, 253, 247, 0.88);
+  background: var(--glass);
+  color: var(--ink);
   font-size: 0.78rem;
   font-weight: 700;
 }
@@ -15474,4 +15478,40 @@ html.in-room .chat .msgs * {
 .table-top .lobby-link .ico {
   width: 20px;
   height: 20px;
+}
+
+/* ---------- modo noche: lo que va sobre colores claros fijos (mantequilla, menta) lleva tinta oscura ---------- */
+[data-theme='night'] .steal-wait-time,
+[data-theme='night'] .fold-lbl b,
+[data-theme='night'] .basket-head h2 b,
+[data-theme='night'] .mano-tools .tool.on,
+[data-theme='night'] .mano-shapes button.on {
+  color: #2a2238;
+}
+[data-theme='night'] .steal-wait p b {
+  color: #ff9db1;
+}
+
+/* el calcetín que ofreces, visto por ti: un anzuelo en la esquina (sin letrero) */
+.cfield-card .offer-mark {
+  position: absolute;
+  top: -0.9cqw;
+  right: -0.9cqw;
+  z-index: 3;
+  width: max(26px, 4.4cqw);
+  height: max(26px, 4.4cqw);
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #fff;
+  border: 2px solid var(--butter-d, #e9b949);
+  box-shadow: 0 2px 0 rgba(59, 47, 74, 0.3);
+  transform: rotate(var(--unrot, 0deg));
+}
+.cfield-card .offer-mark .ico {
+  width: 72%;
+  height: 72%;
+}
+[data-theme='night'] .closing-list li.loser small {
+  color: #ffd2ca;
 }
