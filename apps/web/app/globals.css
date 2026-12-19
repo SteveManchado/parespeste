@@ -13617,6 +13617,8 @@ a.calce-card small {
 .tuto-game[data-focus~='shuffle'] .mano-tools .tool-shuffle,
 .tuto-game[data-focus~='offer'] .mano-tools .tool-offer,
 .tuto-game[data-focus~='mano'] .mano-board,
+.tuto-game[data-focus~='shapes'] .mano-shapes,
+.tuto-game[data-focus~='libre'] .mano-shapes button:first-child,
 .tuto-game[data-focus~='act'] .main-act .btn,
 .tuto-game[data-focus~='place'] .mano-act .btn,
 .tuto-game[data-focus~='peste'] .my-area .hand [data-kind='peste'],

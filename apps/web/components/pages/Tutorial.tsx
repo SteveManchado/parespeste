@@ -293,12 +293,34 @@ const STEPS: Step[] = [
     text: 'Ahora Lana te va a robar. Antes de cada robo acomodas tu **mano**: elige una forma y arrastra los calcetines para cambiarlos de lugar (en **Libre** también los giras). No salen a la mesa hasta que lo digas',
     focus: 'mano',
     at: 'top',
-    unlock: ['shapes', 'peek'],
+    unlock: ['peek'],
     next: 'Siguiente',
   },
   {
+    title: '✋ Libre',
+    text: 'Toca **Libre** y arrastra un calcetín a donde quieras. Al tocar uno aparece un botón redondo debajo: arrástralo para girarlo',
+    focus: 'libre',
+    at: 'top',
+    unlock: ['shapes'],
+    done: (_g, d) => d.did.has('free-move'),
+  },
+  {
+    title: '📐 Formas',
+    text: 'Ahora toca otra forma, por ejemplo **Abanico**: tus calcetines se acomodan solos',
+    focus: 'shapes',
+    at: 'top',
+    done: (g) => mine(g).layout !== 'libre',
+  },
+  {
+    title: '↔️ Cambiar de lugar',
+    text: 'En una forma, arrastra un calcetín encima de otro para cambiarlos de lugar',
+    focus: 'mano',
+    at: 'top',
+    done: (_g, d) => d.did.has('reorder'),
+  },
+  {
     title: '🔀 Barajar',
-    text: 'Pulsa **Barajar**: los calcetines cambian de lugar y Lana ya no sabe cuál es cuál',
+    text: 'Pulsa **Barajar**: los calcetines se mezclan entre los lugares de la forma y Lana ya no sabe cuál es cuál',
     focus: 'shuffle',
     at: 'top',
     unlock: ['shuffle'],
@@ -347,7 +369,7 @@ const STEPS: Step[] = [
   },
   {
     title: '🏁 Ahora tú',
-    text: 'Ahora sin ayuda: puedes ganar o perder. En el turno de un bot, pulsa **▶**. ¡Suerte!',
+    text: 'Ahora sin ayuda, como en una partida normal: los bots juegan solos y puedes ganar o perder. ¡Suerte!',
     at: 'mid',
     next: '¡A jugar!',
   },
@@ -563,6 +585,8 @@ export function Tutorial() {
         }
         return;
       }
+      // mover un calcetín en Libre (al pasar a Libre también se manda su sitio: eso no cuenta)
+      const wasFree = g.player(ME)?.layout === 'libre';
       let r: Result | null = null;
       switch (m.t) {
         case 'pair':
@@ -587,7 +611,11 @@ export function Tutorial() {
           r = g.offerCard(ME, m.index, m.card);
           break;
         case 'reorder':
+          // el tutorial no tiene cuenta atrás: mientras tu Mano sigue abierta, tus calcetines aún no
+          // están en la mesa y se pueden cambiar de lugar
+          if (holdArrange) g.s.stealAt = Number.MAX_SAFE_INTEGER;
           r = g.reorder(ME, m.order);
+          calm(g);
           break;
         case 'shuffle':
           r = g.shuffleHand(ME);
@@ -609,10 +637,13 @@ export function Tutorial() {
       if (r && !r.ok && r.error) {
         sfx.nope();
         toast(trServer(t, r.error), 'warn');
-      } else mark(m.t);
+      } else {
+        mark(m.t);
+        if (m.t === 'arrange' && wasFree) mark('free-move');
+      }
       refresh();
     },
-    [busy, free, cur, refresh, t, toast, mark],
+    [busy, free, cur, refresh, t, toast, mark, holdArrange],
   );
 
   const runAct = async (act?: (c: Ctx) => Promise<void>, then?: () => void) => {
@@ -628,7 +659,7 @@ export function Tutorial() {
     if (alive.current) then?.();
   };
 
-  // en la parte libre: el turno de un bot se ve al pulsar ▶ (si ya saliste, siguen solos)
+  // en la parte libre los bots juegan solos, como en una partida normal
   const botTurn = useCallback(async (c: Ctx, id: string) => {
     await botSteal(c, id, (hand, offer) => (offer && Math.random() < 0.5 ? hand.findIndex((x) => x.id === offer) : -1), 1);
     await botFinish(c, id);
@@ -638,12 +669,14 @@ export function Tutorial() {
   const robber = view?.players.find((p) => p.id === view.robberId);
   const victim = view?.players.find((p) => p.id === view.victimId);
   const botPlays = free && view?.phase === 'turn' && !!robber?.bot;
+  // si te roba a ti, espera a que pongas tus calcetines en la mesa
+  const botWaits = botPlays && view?.step === 'steal' && holdArrange;
   useEffect(() => {
-    if (!botPlays || !me?.out || busy || !g) return;
-    const id = setTimeout(() => runAct((c) => botTurn(c, robber!.id)), 900);
+    if (!botPlays || botWaits || busy || !g) return;
+    const id = setTimeout(() => runAct((c) => botTurn(c, robber!.id)), 1100);
     return () => clearTimeout(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [botPlays, me?.out, busy, view?.robberId, view?.step]);
+  }, [botPlays, botWaits, busy, view?.robberId, view?.step]);
 
   // si saltaste la explicación antes de los turnos, los bots también buscan sus pares
   const botsPending = free && view?.phase === 'prep' && view.players.some((p) => p.bot && !p.ready);
@@ -718,13 +751,6 @@ export function Tutorial() {
         <>
           <h3>{ico(onMe ? t('😬 {a} te roba a ti', { a: robber.name }) : t('👀 {a} le roba a {b}', { a: robber.name, b: victim.name }))}</h3>
           {me.out && <p>{t('Ya saliste: mira cómo termina')}</p>}
-          {!me.out && (
-            <div className="tuto-btns">
-              <button type="button" className="btn" disabled={busy} onClick={() => runAct((c) => botTurn(c, robber.id))}>
-                {ico(busy ? t('Jugando…') : t('▶ Ver la jugada de {name}', { name: robber.name }))}
-              </button>
-            </div>
-          )}
         </>
       );
     } else if (myAct && !mustDraw && !findPair(view.hand)) {
