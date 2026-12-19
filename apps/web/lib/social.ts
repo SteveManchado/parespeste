@@ -308,6 +308,8 @@ export interface PublicProfile {
   efecto?: string | null;
   /** si tiene la versión especial de su calcetín favorito */
   favSpecial?: boolean | null;
+  /** su logro favorito (id de un reto cobrado; las versiones viejas de `public_profile` no lo traen) */
+  favGoal?: string | null;
   /** historial de partidas (solo si lo hizo público) */
   history?: GameRecord[] | null;
   xp: number;
@@ -328,8 +330,8 @@ export async function getPublicProfile(uid: string): Promise<PublicProfile | nul
   if (!sb) return null;
   const { data, error } = await sb.rpc('public_profile', { uid });
   if (error || !Array.isArray(data) || !data.length) return null;
-  const row = data[0] as PublicProfile & { fav_special?: boolean | null };
-  return { ...row, favSpecial: row.favSpecial ?? row.fav_special ?? null };
+  const row = data[0] as PublicProfile & { fav_special?: boolean | null; fav_goal?: string | null };
+  return { ...row, favSpecial: row.favSpecial ?? row.fav_special ?? null, favGoal: row.favGoal ?? row.fav_goal ?? null };
 }
 
 export async function requestFriend(id: string): Promise<string> {

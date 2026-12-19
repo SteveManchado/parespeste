@@ -12,6 +12,7 @@ import { SUPABASE_ANON_KEY, SUPABASE_URL } from '@/lib/config';
 import { getSock } from '@pp/engine';
 import { openProfile } from '@/components/ProfileCard';
 import { equippedKey, type Profile } from '@/lib/profile';
+import { ROMAN, favGoalOf } from '@/lib/challenges';
 
 import { Icon, ico } from '@/lib/icons';
 export default function Cuenta() {
@@ -64,10 +65,11 @@ export default function Cuenta() {
   );
 }
 
-/** Lo que ven los demás al tocar tu nombre: «sobre mí» y calcetín favorito. */
+/** Lo que ven los demás al tocar tu nombre: «sobre mí», calcetín favorito y logro favorito. */
 function PublicProfilePanel({ p, t }: { p: Profile; t: T }) {
   const auth = useAuth();
   const bio = p.bio ?? '';
+  const goal = favGoalOf(p);
   return (
     <div className="panel public-profile" id="perfil" style={{ marginTop: 16 }}>
       <h2>{ico(t('🪪 Tu perfil público'))}</h2>
@@ -119,6 +121,15 @@ function PublicProfilePanel({ p, t }: { p: Profile; t: T }) {
         <span>
           <b>{p.fav ? t(getSock(p.fav).name) : t('Ninguno')}</b>
           <small className="muted">{ico(t('Elígelo en la Calcepedia con la estrella ⭐'))}</small>
+        </span>
+      </Link>
+      <div className="pp-label">{t('Logro favorito')}</div>
+      {/* se elige en un reto ya cobrado */}
+      <Link className="fav-current" href="/ranking?tab=retos">
+        <span className={`none ${goal ? 'goal' : ''}`}>{ico(goal ? goal.icon : '☆')}</span>
+        <span>
+          <b>{goal ? `${t(goal.name)} ${ROMAN[goal.tier]}` : t('Ninguno')}</b>
+          <small className="muted">{t('Elígelo en Retos: abre uno que ya cobraste y toca «Mostrar en mi tarjeta»')}</small>
         </span>
       </Link>
       <div className="row" style={{ marginTop: 12 }}>

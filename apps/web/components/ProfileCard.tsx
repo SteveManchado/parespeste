@@ -9,6 +9,7 @@ import { authEnabled, useAuth } from '@/lib/auth';
 import { DARK_FONDOS, getItem, titleText } from '@/lib/cosmetics';
 import { useT } from '@/lib/i18n';
 import { levelOf, useProfile } from '@/lib/profile';
+import { ROMAN, challengeById, favGoalOf } from '@/lib/challenges';
 import { acceptFriend, getPublicProfile, requestFriend, sendVisit, useSocial, type PublicProfile } from '@/lib/social';
 import { Avatar, CardBack, CardFace } from './bits';
 import { FxBack } from './BackFx';
@@ -139,6 +140,7 @@ function ProfileCard({ seed, onClose }: { seed: ProfileSeed; onClose: () => void
           bio: local.bio?.trim() || null,
           fav: local.fav ?? null,
           favSpecial: !!local.fav && !!local.specials?.includes(local.fav),
+          favGoal: favGoalOf(local)?.id ?? null,
           history: local.history ?? [],
           since: remote?.since ?? null,
           state: null,
@@ -183,6 +185,7 @@ function ProfileCard({ seed, onClose }: { seed: ProfileSeed; onClose: () => void
   };
 
   const since = prof?.since ? new Date(prof.since) : null;
+  const goal = challengeById(prof?.favGoal);
 
   return (
     <div className="modal-backdrop" onClick={onClose}>
@@ -226,6 +229,19 @@ function ProfileCard({ seed, onClose }: { seed: ProfileSeed; onClose: () => void
         ) : prof ? (
           <p className="muted pf-bio empty">{me ? t('Aún no escribiste nada sobre ti') : t('Aún no escribió nada sobre sí')}</p>
         ) : null}
+
+        {goal && (
+          <div className="pf-goal" title={t('Logro favorito')}>
+            <span className="pf-goal-ico">{ico(goal.icon)}</span>
+            <span className="pf-goal-body">
+              <small className="muted">{ico(t('⭐ Logro favorito'))}</small>
+              <b>
+                {t(goal.name)} {ROMAN[goal.tier]}
+              </b>
+              <small className="muted">{t(goal.goal === 1 && goal.one ? goal.one : goal.desc, { n: goal.goal })}</small>
+            </span>
+          </div>
+        )}
 
         <div className="pf-style">
           <div className="pf-tile">

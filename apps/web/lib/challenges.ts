@@ -209,4 +209,44 @@ export function claimChallenge(id: string): boolean {
   return true;
 }
 
+/** Cuántos retos se pueden anclar a la vez. */
+export const MAX_PINS = 3;
+
+/** Tus retos anclados que aún no cobraste, en el orden en que los anclaste. */
+export function pinnedChallenges(p: Profile | null): Challenge[] {
+  return (p?.pinned ?? [])
+    .map((id) => CHALLENGES.find((c) => c.id === id))
+    .filter((c): c is Challenge => !!c && challengeState(p, c) !== 'claimed')
+    .slice(0, MAX_PINS);
+}
+
+/** Ancla o desancla un reto. Devuelve false si ya hay MAX_PINS anclados. */
+export function togglePin(id: string): boolean {
+  let ok = true;
+  updateProfile((p) => {
+    const cur = pinnedChallenges(p).map((c) => c.id);
+    if (cur.includes(id)) return { ...p, pinned: cur.filter((x) => x !== id) };
+    if (cur.length >= MAX_PINS) {
+      ok = false;
+      return p;
+    }
+    return { ...p, pinned: [...cur, id] };
+  });
+  return ok;
+}
+
+/** Un reto por su id (null si no existe). */
+export const challengeById = (id: string | null | undefined): Challenge | null => (id ? (CHALLENGES.find((c) => c.id === id) ?? null) : null);
+
+/** Tu logro favorito: solo cuenta si ese reto ya lo cobraste. */
+export function favGoalOf(p: Profile | null): Challenge | null {
+  const c = challengeById(p?.favGoal);
+  return c && p?.claimed?.includes(c.id) ? c : null;
+}
+
+/** Marca un logro cobrado como favorito (o lo quita si ya lo era). */
+export function toggleFavGoal(id: string) {
+  updateProfile((p) => (!p.claimed?.includes(id) ? p : { ...p, favGoal: p.favGoal === id ? undefined : id }));
+}
+
 export const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];

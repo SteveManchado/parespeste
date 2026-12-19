@@ -10,7 +10,7 @@ import { Ranking } from '@/components/Ranking';
 import { authEnabled } from '@/lib/auth';
 import { COLLECTIBLE, LEGENDS, sockInfo, specialAt, specialTier } from '@/lib/calcepedia';
 import { LegendUnlock, SpecialUnlock } from '@/components/Unlock';
-import { CHALLENGES, ROMAN, challengeState, claimChallenge, prizeItems, type Challenge } from '@/lib/challenges';
+import { CHALLENGES, MAX_PINS, ROMAN, challengeState, claimChallenge, pinnedChallenges, prizeItems, toggleFavGoal, togglePin, type Challenge } from '@/lib/challenges';
 import { CATEGORY_ICON, CATEGORY_LABEL, RARITY_LABEL, RARITY_ORDER, getItem, itemsOf, rarityOf, titleText, type Item, type Rarity, hasArt } from '@/lib/cosmetics';
 import { CHECKIN_PELUSAS, avatarEmoji, checkIn, checkedToday, currentStreak, equip, owns, updateProfile, useProfile, type Profile } from '@/lib/profile';
 import { sfx } from '@/lib/sound';
@@ -104,8 +104,12 @@ function PrizeChips({ c, t }: { c: Challenge; t: T }) {
 }
 
 /** Detalle de un reto: qué pide, cuánto llevas y cada premio dibujado. */
-function RetoDetail({ c, profile, t, onClose, onClaim }: { c: Challenge; profile: Profile | null; t: T; onClose: () => void; onClaim: () => void }) {
+function RetoDetail({ c, profile, t, onClose, onClaim, onPin }: { c: Challenge; profile: Profile | null; t: T; onClose: () => void; onClaim: () => void; onPin: () => void }) {
   const st = challengeState(profile, c);
+  const pins = pinnedChallenges(profile);
+  const pinned = pins.some((x) => x.id === c.id);
+  const full = !pinned && pins.length >= MAX_PINS;
+  const fav = profile?.favGoal === c.id;
   const have = profile ? Math.min(c.goal, c.progress(profile)) : 0;
   const items = prizeItems(c.prize).map((id) => getItem(id)).filter((x): x is Item => !!x && hasArt(x));
   useEffect(() => {
@@ -171,13 +175,32 @@ function RetoDetail({ c, profile, t, onClose, onClaim }: { c: Challenge; profile
           )}
         </div>
 
-        {st === 'ready' ? (
-          <button type="button" className="btn butter" onClick={onClaim}>
-            {ico('🎁')} {t('Reclamar')}
-          </button>
-        ) : st === 'claimed' ? (
-          <span className="tag mint">{ico(t('✓ Cobrado'))}</span>
-        ) : null}
+        <div className="reto-modal-btns">
+          {st === 'ready' && (
+            <button type="button" className="btn butter" onClick={onClaim}>
+              {ico('🎁')} {t('Reclamar')}
+            </button>
+          )}
+          {st === 'claimed' ? (
+            <>
+              <span className="tag mint">{ico(t('✓ Cobrado'))}</span>
+              <button type="button" className={`btn ${fav ? 'butter' : 'ghost'}`} aria-pressed={fav} onClick={() => toggleFavGoal(c.id)}>
+                {ico(fav ? '⭐' : '☆')} {fav ? t('Es tu logro favorito') : t('Mostrar en mi tarjeta')}
+              </button>
+            </>
+          ) : (
+            <button type="button" className={`btn ${pinned ? 'lav' : 'ghost'}`} aria-pressed={pinned} disabled={full} onClick={onPin}>
+              {ico('📌')} {pinned ? t('Desanclar') : t('Anclar arriba')}
+            </button>
+          )}
+        </div>
+        {st === 'claimed' ? (
+          <small className="muted">{t('Tu logro favorito se ve en tu tarjeta de jugador')}</small>
+        ) : full ? (
+          <small className="muted">{t('Puedes anclar hasta {n} retos: desancla uno para elegir otro', { n: MAX_PINS })}</small>
+        ) : (
+          !pinned && <small className="muted">{t('Los retos anclados salen siempre arriba')}</small>
+        )}
       </div>
     </div>
   );
@@ -220,7 +243,10 @@ function Retos({ profile, t }: { profile: Profile | null; t: T }) {
     premio: (a, b) => b.prize.pelusas - a.prize.pelusas,
     familia: (a, b) => FAMILY_ORDER.indexOf(a.family) - FAMILY_ORDER.indexOf(b.family) || a.tier - b.tier,
   };
-  const list = useMemo(() => CHALLENGES.filter(pass[show]).sort(cmp[sort]), [profile, show, sort]); // eslint-disable-line react-hooks/exhaustive-deps
+  // anclados: siempre arriba, con cualquier filtro u orden (y no se repiten en la lista)
+  const pins = pinnedChallenges(profile);
+  const pinIds = new Set(pins.map((c) => c.id));
+  const list = useMemo(() => CHALLENGES.filter((c) => pass[show](c) && !pinIds.has(c.id)).sort(cmp[sort]), [profile, show, sort]); // eslint-disable-line react-hooks/exhaustive-deps
   // por familia van agrupados (Al podio I, II, III…)
   const groups: [Challenge | null, Challenge[]][] =
     sort === 'familia' ? FAMILY_ORDER.map((f) => list.filter((c) => c.family === f)).filter((l) => l.length).map((l) => [l[0], l]) : [[null, list]];
@@ -231,9 +257,84 @@ function Retos({ profile, t }: { profile: Profile | null; t: T }) {
     setFlash(c.id);
     setTimeout(() => setFlash(null), 1600);
   };
+  const pin = (c: Challenge) => {
+    if (!togglePin(c.id)) sfx.nope();
+  };
+
+  const row = (c: Challenge) => {
+    const st = challengeState(profile, c);
+    const have = profile ? Math.min(c.goal, c.progress(profile)) : 0;
+    const pinned = pinIds.has(c.id);
+    const fav = st === 'claimed' && profile?.favGoal === c.id;
+    return (
+      <li
+        key={c.id}
+        className={`reto ${st} ${pinned ? 'pinned' : ''} ${fav ? 'fav' : ''} ${flash === c.id ? 'flash' : ''}`}
+        role="button"
+        tabIndex={0}
+        aria-label={`${t(c.name)} ${ROMAN[c.tier]}`}
+        onClick={() => setDetail(c)}
+        onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), setDetail(c))}
+      >
+        <span className="reto-ico">
+          {ico(c.icon)}
+          {pinned && (
+            <span className="reto-mark" title={t('Anclado')}>
+              {ico('📌')}
+            </span>
+          )}
+          {fav && (
+            <span className="reto-mark" title={t('Tu logro favorito')}>
+              {ico('⭐')}
+            </span>
+          )}
+        </span>
+        <div className="reto-body">
+          <b>
+            {t(c.name)} {ROMAN[c.tier]}
+          </b>
+          <span className="muted">{t(c.goal === 1 && c.one ? c.one : c.desc, { n: c.goal })}</span>
+          <div className="xpbar">
+            <div style={{ width: `${Math.round((have / c.goal) * 100)}%` }} />
+          </div>
+          <small className="muted">
+            {have}/{c.goal}
+          </small>
+        </div>
+        <div className="reto-prize">
+          <PrizeChips c={c} t={t} />
+          {st === 'ready' ? (
+            <button
+              type="button"
+              className="btn butter small"
+              onClick={(e) => {
+                e.stopPropagation();
+                claim(c);
+              }}
+            >
+              {ico('🎁')} {t('Reclamar')}
+            </button>
+          ) : st === 'claimed' ? (
+            <span className="tag mint">{ico(t('✓ Cobrado'))}</span>
+          ) : null}
+        </div>
+      </li>
+    );
+  };
 
   return (
     <section className="retos">
+      {pins.length > 0 && (
+        <div className="reto-pins">
+          <h3 className="calce-group-head">
+            <span>{ico(t('📌 Anclados'))}</span>
+            <small className="muted">
+              {pins.length}/{MAX_PINS}
+            </small>
+          </h3>
+          <ul className="reto-list">{pins.map(row)}</ul>
+        </div>
+      )}
       <div className={`checkin ${done ? 'done' : ''} ${flash === 'checkin' ? 'flash' : ''}`}>
         <span className="checkin-ico">{ico('📅')}</span>
         <div className="checkin-body">
@@ -310,52 +411,7 @@ function Retos({ profile, t }: { profile: Profile | null; t: T }) {
           </h3>
         )}
       <ul className="reto-list">
-        {items.map((c) => {
-          const st = challengeState(profile, c);
-          const have = profile ? Math.min(c.goal, c.progress(profile)) : 0;
-          return (
-            <li
-              key={c.id}
-              className={`reto ${st} ${flash === c.id ? 'flash' : ''}`}
-              role="button"
-              tabIndex={0}
-              aria-label={`${t(c.name)} ${ROMAN[c.tier]}`}
-              onClick={() => setDetail(c)}
-              onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), setDetail(c))}
-            >
-              <span className="reto-ico">{ico(c.icon)}</span>
-              <div className="reto-body">
-                <b>
-                  {t(c.name)} {ROMAN[c.tier]}
-                </b>
-                <span className="muted">{t(c.goal === 1 && c.one ? c.one : c.desc, { n: c.goal })}</span>
-                <div className="xpbar">
-                  <div style={{ width: `${Math.round((have / c.goal) * 100)}%` }} />
-                </div>
-                <small className="muted">
-                  {have}/{c.goal}
-                </small>
-              </div>
-              <div className="reto-prize">
-                <PrizeChips c={c} t={t} />
-                {st === 'ready' ? (
-                  <button
-                    type="button"
-                    className="btn butter small"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      claim(c);
-                    }}
-                  >
-                    {ico('🎁')} {t('Reclamar')}
-                  </button>
-                ) : st === 'claimed' ? (
-                  <span className="tag mint">{ico(t('✓ Cobrado'))}</span>
-                ) : null}
-              </div>
-            </li>
-          );
-        })}
+        {items.map(row)}
       </ul>
       </div>
       ))}
@@ -368,6 +424,7 @@ function Retos({ profile, t }: { profile: Profile | null; t: T }) {
           onClaim={() => {
             claim(detail);
           }}
+          onPin={() => pin(detail)}
         />
       )}
     </section>

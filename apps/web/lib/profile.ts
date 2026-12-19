@@ -32,6 +32,10 @@ export interface Profile {
   calceNew?: string[];
   /** retos cuyo premio ya reclamaste */
   claimed?: string[];
+  /** retos anclados (máx. MAX_PINS): salen siempre arriba en la pestaña de retos */
+  pinned?: string[];
+  /** logro favorito (id de un reto ya cobrado): se ve en tu tarjeta de jugador */
+  favGoal?: string;
   /** racha de días jugando: último día (AAAA-MM-DD), días seguidos y la mejor racha */
   streak?: { last: string; days: number; best: number };
   /** registro diario: último día que te registraste (AAAA-MM-DD) y cuántos días llevas en total */

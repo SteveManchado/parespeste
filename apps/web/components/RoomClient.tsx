@@ -855,7 +855,7 @@ function TopBar({
 }
 
 /** Encender o apagar el narrador sin salir de la partida (lo mismo que en Ajustes). */
-function VoiceToggle({ row = false }: { row?: boolean }) {
+export function VoiceToggle({ row = false }: { row?: boolean }) {
   const t = useT();
   const { voice } = useSettings();
   const label = voice ? t('Apagar el narrador') : t('Encender el narrador');

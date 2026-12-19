@@ -5552,6 +5552,44 @@ body:has(.react-pop) .chat-pops {
   padding: 0;
   font-weight: 400;
 }
+/* logro favorito: una franja propia, entre el «sobre mí» y el estilo */
+.pf-goal {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--tint-butter) 70%, var(--surface-2));
+  border: 2px solid var(--butter);
+  min-width: 0;
+}
+.pf-goal-ico {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  background: var(--surface);
+  font-size: 1.5rem;
+}
+.pf-goal-ico .ico {
+  width: 26px;
+  height: 26px;
+}
+.pf-goal-body {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+  line-height: 1.2;
+}
+.pf-goal-body b {
+  font-size: 0.92rem;
+}
+.pf-goal-body small {
+  font-size: 0.72rem;
+  overflow-wrap: break-word;
+}
 .pf-style {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(72px, 1fr));
@@ -6353,6 +6391,8 @@ body:has(.react-pop) .chat-pops {
 }
 .profile-modal.fondo-light .pf-stats span,
 .profile-modal.fondo-light .pf-tile,
+.profile-modal.fondo-light .pf-goal,
+.profile-modal.fondo-dark .pf-goal,
 .profile-modal.fondo-dark .pf-stats span,
 .profile-modal.fondo-dark .pf-tile {
   backdrop-filter: blur(4px);
@@ -11671,6 +11711,44 @@ body:has(.table.stage) .toasts {
   width: 30px;
   height: 30px;
 }
+.reto-ico {
+  position: relative;
+}
+/* 📌 anclado / ⭐ logro favorito: en la esquina del ícono */
+.reto-mark {
+  position: absolute;
+  top: -7px;
+  right: -7px;
+  width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--tint-lav);
+  border: 2px solid var(--lav, #b9a3ff);
+  font-size: 0.75rem;
+}
+.reto.fav .reto-mark {
+  background: var(--tint-butter);
+  border-color: var(--butter);
+}
+.reto-mark .ico {
+  width: 13px;
+  height: 13px;
+}
+.reto.pinned {
+  border-color: var(--lav, #b9a3ff);
+}
+.reto.claimed.fav {
+  opacity: 1;
+  border-color: var(--butter);
+}
+.reto-pins {
+  margin-bottom: 14px;
+}
+.reto-pins .reto-list {
+  margin-top: 6px;
+}
 .reto-body {
   display: grid;
   gap: 3px;
@@ -12068,6 +12146,15 @@ body:has(.table.stage) .toasts {
   place-items: center;
   font-size: 1.6rem;
   opacity: 0.5;
+}
+.fav-current .none.goal {
+  opacity: 1;
+  border-radius: 12px;
+  background: var(--tint-butter);
+}
+.fav-current .none.goal .ico {
+  width: 26px;
+  height: 26px;
 }
 
 /* ---------- CALCEPEDIA a la vista: inicio, resultados y «¡Nuevo!» ---------- */
@@ -12613,6 +12700,14 @@ a.calce-card small {
 }
 .reto-modal .xpbar {
   width: 100%;
+}
+.reto-modal-btns {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
 }
 .reto-big-ico {
   font-size: 2.6rem;

@@ -265,17 +265,17 @@ grant execute on function public.friend_remove(uuid) to authenticated;
 -- =====================================================================
 -- Perfil público: lo que ven los demás al tocar tu nombre en la mesa, en la sala o en tus amigos.
 -- Solo devuelve nombre, etiqueta, nivel, cosméticos equipados, estadísticas de juego,
--- tu «sobre mí» (máx. 140 letras) y tu calcetín favorito. Nunca el correo ni las compras.
+-- tu «sobre mí» (máx. 140 letras), tu calcetín favorito y tu logro favorito. Nunca el correo ni las compras.
 -- state: null | 'friend' | 'incoming' | 'outgoing' (tu relación con esa persona).
 -- =====================================================================
--- (se borra antes de crearla porque cambió lo que devuelve: ahora incluye «fondo» y «mesa»)
+-- (se borra antes de crearla porque cambió lo que devuelve: ahora incluye «fondo», «mesa» y «fav_goal»)
 drop function if exists public.public_profile(uuid);
 create function public.public_profile(uid uuid)
 returns table (
   id uuid, username text, tag text, avatar text, frame text, back text, peste text, fondo text, mesa text,
   titulo text, efecto text,
   xp integer, games integer, pairs integer, firsts integer, pestes integer,
-  bio text, fav text, fav_special boolean, history jsonb, since timestamptz, state text, me boolean
+  bio text, fav text, fav_special boolean, fav_goal text, history jsonb, since timestamptz, state text, me boolean
 )
 language sql stable security definer set search_path = public
 as $$
@@ -299,6 +299,8 @@ as $$
     nullif(left(trim(regexp_replace(coalesce(p.data->>'bio', ''), '[[:cntrl:]]+', ' ', 'g')), 140), ''),
     left(p.data->>'fav', 24),
     coalesce(p.data->'specials' ? (p.data->>'fav'), false),
+    -- logro favorito: solo si ese reto ya lo cobró
+    case when coalesce(p.data->'claimed', '[]'::jsonb) ? (p.data->>'favGoal') then left(p.data->>'favGoal', 32) end,
     -- historial de partidas: solo si lo hizo público (o es tu propia ficha)
     case when coalesce((p.data->>'historyPublic')::boolean, false) or p.id = auth.uid() then p.data->'history' end,
     (select u.created_at from auth.users u where u.id = p.id),

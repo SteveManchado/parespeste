@@ -9,7 +9,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { PESTE_ID, findPair, type Card, type ClientMsg, type Game, type PublicView, type Result } from '@pp/engine';
-import { GameView } from '@/components/RoomClient';
+import { GameView, VoiceToggle } from '@/components/RoomClient';
 import { askConfirm } from '@/components/Confirm';
 import { Avatar } from '@/components/bits';
 import { Rich, trServer, useT } from '@/lib/i18n';
@@ -18,7 +18,7 @@ import { avatarEmoji, equippedKey, getProfile } from '@/lib/profile';
 import { getSettings, setSettings, useSettings } from '@/lib/settings';
 import { resolveScene, sceneProps } from '@/lib/scenes';
 import { sfx } from '@/lib/sound';
-import { hush, say } from '@/lib/voice';
+import { hush, say, voiceSupported } from '@/lib/voice';
 import { confetti } from '@/lib/fx';
 import { FIRST_STEAL, HILO, LANA, ME, calm, createTutorialGame } from '@/lib/tutorialGame';
 import type { StreamCtl } from '@/lib/streamHand';
@@ -799,6 +799,7 @@ export function Tutorial() {
         </button>
         <span className="code">{ico(t('🎓 Tutorial'))}</span>
         <span className="spacer" />
+        {voiceSupported() && <VoiceToggle />}
         {!free && !over && step > 0 && step < STEPS.length - 1 && (
           <button type="button" className="btn ghost small" onClick={() => go(STEPS.length - 1)} title={t('Saltar la explicación y jugar el resto de la partida')}>
             {t('Saltar explicación')}
