@@ -988,7 +988,9 @@ function LobbyView({
     : isHost
       ? seatsTaken < 2
         ? ''
-        : t('¡Todos listos! Pulsa Empezar')
+        : view.phase === 'over'
+          ? t('¡Todos listos! Pulsa Otra ronda')
+          : t('¡Todos listos! Pulsa Empezar')
       : t('Todos listos. {name} empieza la partida…', { name: host?.name ?? t('el anfitrión') });
   const settingsBody = (
     <>
@@ -1237,8 +1239,9 @@ function LobbyView({
               </div>
             );
           })}
+          {/* las sillas se llenan en orden: solo la siguiente libre añade un bot (así se sienta donde tocaste) */}
           {Array.from({ length: Math.max(0, total - n) }).map((_, i) =>
-            isHost ? (
+            isHost && i === 0 ? (
               <button
                 key={`free-${i}`}
                 type="button"

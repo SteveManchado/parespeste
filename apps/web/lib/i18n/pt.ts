@@ -2006,4 +2006,5 @@ export const PT: Record<string, string> = {
   "Ahora Lana te va a robar. Antes de cada robo tienes unos segundos para acomodar tu **mano**: arrastra, gira o elige una forma. Lana solo ve los dorsos": "Agora a Lana vai te roubar. Antes de cada roubo você tem alguns segundos para arrumar sua **mão**: arraste, gire ou escolha uma forma. A Lana só vê o verso",
   "Pulsa **Barajar**: los calcetines cambian de lugar y Lana ya no sabe cuál es cuál": "Toque em **Embaralhar**: as meias trocam de lugar e a Lana já não sabe qual é qual",
   "Pulsa **Ofrecer** y toca **La Peste**: Lana la verá marcada. ¿Caerá?": "Toque em **Oferecer** e em **A Peste**: a Lana vai vê-la marcada. Será que ela cai?",
+  "¡Todos listos! Pulsa Otra ronda": "Todos prontos! Toque em Outra rodada",
 };

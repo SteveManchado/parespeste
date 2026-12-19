@@ -14750,9 +14750,20 @@ html.in-room .chat .msgs * {
   --seats-h: 62px;
 }
 .table.stage .table-body.prep .seats {
+  /* una sola fila de caritas (en vertical las sillas normales van en rejilla de 3) */
+  display: flex !important;
+  flex-wrap: nowrap;
+  grid-template-columns: none !important;
+  padding-top: 4px;
   justify-content: center;
   align-items: center;
   gap: 10px;
+}
+.table.stage .table-body.prep .seats > .seat.compact {
+  flex: none !important;
+  width: auto !important;
+  min-width: 0 !important;
+  grid-column: auto !important;
 }
 .table.stage .seat.compact {
   position: relative;
@@ -15256,4 +15267,85 @@ html.in-room .chat .msgs * {
   height: 1.6em;
   object-fit: contain;
   pointer-events: none;
+}
+
+/* sillas libres que aún no se pueden ocupar (se llenan en orden): más tenues que la siguiente */
+.table.stage.lobby div.lobby-seat.free {
+  opacity: 0.55;
+}
+
+/* lobby en el celular acostado: la mesa cabe entre la fila de sillas de arriba y la de abajo
+   (las sillas miden 50 px de alto), así ninguna silla se monta sobre ella */
+@media (orientation: landscape) and (max-height: 520px) {
+  .table.stage.lobby .round-table > .rt-felt {
+    height: calc(100cqh - 2 * 50px - 18px);
+    width: auto;
+    max-width: 44cqw;
+  }
+}
+
+/* corona del anfitrión y robot de los bots: encima de la silla, no en la línea del nombre
+   (ahí partían nombres cortos como «Pelusa7 / 1») */
+.table.stage.lobby .lobby-seat .seat-name > .ico {
+  position: absolute;
+  top: -11px;
+  left: 50%;
+  translate: -50% 0;
+  width: 22px;
+  height: 22px;
+  filter: drop-shadow(0 2px 0 rgb(59 47 74 / 0.25));
+  pointer-events: none;
+}
+.table.stage.lobby .lobby-seat .seat-name .txt {
+  overflow-wrap: break-word;
+}
+
+/* robando en el celular vertical: el título «Tú robas a …» ya lo dice, así que la pista sobra;
+   el cesto plegado se queda a la izquierda y deja sitio a los botones flotantes (radio y chat) */
+@media (orientation: portrait) and (max-width: 600px) {
+  .table.stage .table-body.stealing .my-area .hint {
+    display: none;
+  }
+  .table.stage .table-body.stealing .my-area {
+    justify-content: flex-start;
+    padding-right: 104px;
+  }
+  .table.stage .table-body.stealing .fold-basket {
+    flex: 1 1 auto;
+    max-width: 240px;
+  }
+}
+
+/* la Mano muy bajita y apaisada (celular acostado con barras): herramientas y formas en una fila
+   cada una, solo con el dibujo (el nombre sigue ahí para lectores de pantalla y en el title) */
+@container mano (max-height: 320px) and (min-aspect-ratio: 13 / 10) {
+  .mano-tools {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+  .mano-shapes {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .mano-tools .tool,
+  .mano-shapes button {
+    min-height: 34px;
+    padding: 3px 2px;
+  }
+  .mano-tools .tool-lbl,
+  .mano-shapes .shape-lbl,
+  .mano-shapes button > span:not(.ico) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+/* acostado, la columna de botones flotantes (radio, reacciones, chat) queda a la derecha:
+   la Mano se acorta para no quedar debajo de ella */
+@media (orientation: landscape) and (max-height: 760px) {
+  .table.stage .mano-layer {
+    right: calc(var(--rail) - 10px);
+  }
 }

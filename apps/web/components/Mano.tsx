@@ -202,7 +202,7 @@ export function Mano({
             aria-checked={me.layout === l}
             className={me.layout === l ? 'on' : ''}
             disabled={sorted}
-            title={l === 'desorden' ? t('Tócalo otra vez para revolver') : undefined}
+            title={l === 'desorden' ? t('Tócalo otra vez para revolver') : t(LAYOUT_INFO[l].label)}
             onClick={() => {
               setSettings({ layout: l });
               sfx.select();
