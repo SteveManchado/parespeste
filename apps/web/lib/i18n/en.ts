@@ -2010,7 +2010,8 @@ export const EN: Record<string, string> = {
   "Ya no te queda nada por hacer: robaste, colgaste tus pares y sacaste de la lavadora. Pulsa **¡Listo!** y prepárate: ahora **te roban a ti**": "Nothing left to do: you stole, hung your pairs and drew from the washer. Tap **Ready!** and get ready: now **someone steals from you**",
   "Ahora Lana te va a robar. Antes de cada robo acomodas tu **mano**: elige una forma y arrastra los calcetines para cambiarlos de lugar (en **Libre** también los giras). No salen a la mesa hasta que lo digas": "Now Lana is going to steal from you. Before each steal you arrange your **hand**: pick a shape and drag the socks to swap their spots (in **Free** you can also rotate them). They don't go on the table until you say so",
   "{n} calcetines": "{n} socks",
-  "Mientras alguien roba, tu cesto se pliega en este botón. Tócalo para ver tus calcetines: ahí puedes **esconderlos** y **ordenarlos** arrastrándolos": "While someone is stealing, your basket folds into this button. Tap it to see your socks: there you can **hide** them and **reorder** them by dragging",
+  "Mientras alguien roba, tu cesto se pliega en este botón. Ábrelo: ahí puedes **esconder** tus calcetines y **ordenarlos** arrastrándolos. Luego ciérralo para seguir": "While someone is stealing, your basket folds into this button. Open it: there you can **hide** your socks and **reorder** them by dragging. Then close it to continue",
+  "🔒 Eso lo verás más adelante": "🔒 You'll see that later on",
   "🧺 A la mesa": "🧺 On the table",
   "Pulsa **Poner en la mesa**: tus calcetines salen boca abajo y Lana ya puede elegir": "Press **Put on the table**: your socks go face down and Lana can choose now",
 };

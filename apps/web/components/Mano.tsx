@@ -209,7 +209,7 @@ export function Mano({
           {arranging ? (
             <button
               type="button"
-              className="btn pulse"
+              className="btn pulse mano-place"
               onClick={() => {
                 sfx.select();
                 send({ t: 'arrangeReady' });

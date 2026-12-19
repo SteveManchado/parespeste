@@ -2010,7 +2010,8 @@ export const FR: Record<string, string> = {
   "Ya no te queda nada por hacer: robaste, colgaste tus pares y sacaste de la lavadora. Pulsa **¡Listo!** y prepárate: ahora **te roban a ti**": "Il ne te reste plus rien à faire : tu as volé, étendu tes paires et pioché dans la machine. Appuie sur **Prêt !** et prépare-toi : maintenant **c'est toi qu'on vole**",
   "Ahora Lana te va a robar. Antes de cada robo acomodas tu **mano**: elige una forma y arrastra los calcetines para cambiarlos de lugar (en **Libre** también los giras). No salen a la mesa hasta que lo digas": "Maintenant Lana va te voler. Avant chaque vol, tu ranges ta **main** : choisis une forme et fais glisser les chaussettes pour changer leur place (en **Libre**, tu peux aussi les tourner). Elles ne vont sur la table que quand tu le décides",
   "{n} calcetines": "{n} chaussettes",
-  "Mientras alguien roba, tu cesto se pliega en este botón. Tócalo para ver tus calcetines: ahí puedes **esconderlos** y **ordenarlos** arrastrándolos": "Pendant qu'on vole, ton panier se replie dans ce bouton. Touche-le pour voir tes chaussettes : tu peux les **cacher** et les **réordonner** en les faisant glisser",
+  "Mientras alguien roba, tu cesto se pliega en este botón. Ábrelo: ahí puedes **esconder** tus calcetines y **ordenarlos** arrastrándolos. Luego ciérralo para seguir": "Pendant qu'on vole, ton panier se replie dans ce bouton. Ouvre-le : tu peux y **cacher** tes chaussettes et les **réordonner** en les faisant glisser. Puis ferme-le pour continuer",
+  "🔒 Eso lo verás más adelante": "🔒 Tu verras ça plus tard",
   "🧺 A la mesa": "🧺 Sur la table",
   "Pulsa **Poner en la mesa**: tus calcetines salen boca abajo y Lana ya puede elegir": "Appuie sur **Poser sur la table** : tes chaussettes arrivent face cachée et Lana peut choisir",
 };

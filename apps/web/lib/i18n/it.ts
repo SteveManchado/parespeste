@@ -2010,7 +2010,8 @@ export const IT: Record<string, string> = {
   "Ya no te queda nada por hacer: robaste, colgaste tus pares y sacaste de la lavadora. Pulsa **¡Listo!** y prepárate: ahora **te roban a ti**": "Non ti resta più niente da fare: hai rubato, appeso le coppie e pescato dalla lavatrice. Premi **Pronto!** e preparati: ora **rubano a te**",
   "Ahora Lana te va a robar. Antes de cada robo acomodas tu **mano**: elige una forma y arrastra los calcetines para cambiarlos de lugar (en **Libre** también los giras). No salen a la mesa hasta que lo digas": "Ora Lana ti ruberà. Prima di ogni furto sistemi la tua **mano**: scegli una forma e trascina i calzini per cambiargli posto (in **Libero** puoi anche girarli). Non vanno sul tavolo finché non lo dici tu",
   "{n} calcetines": "{n} calzini",
-  "Mientras alguien roba, tu cesto se pliega en este botón. Tócalo para ver tus calcetines: ahí puedes **esconderlos** y **ordenarlos** arrastrándolos": "Mentre qualcuno ruba, il tuo cesto si chiude in questo pulsante. Toccalo per vedere i tuoi calzini: lì puoi **nasconderli** e **riordinarli** trascinandoli",
+  "Mientras alguien roba, tu cesto se pliega en este botón. Ábrelo: ahí puedes **esconder** tus calcetines y **ordenarlos** arrastrándolos. Luego ciérralo para seguir": "Mentre qualcuno ruba, il tuo cesto si chiude in questo pulsante. Aprilo: lì puoi **nascondere** i tuoi calzini e **riordinarli** trascinandoli. Poi chiudilo per continuare",
+  "🔒 Eso lo verás más adelante": "🔒 Lo vedrai più avanti",
   "🧺 A la mesa": "🧺 Sul tavolo",
   "Pulsa **Poner en la mesa**: tus calcetines salen boca abajo y Lana ya puede elegir": "Premi **Metti sul tavolo**: i tuoi calzini vanno a faccia in giù e Lana può scegliere",
 };

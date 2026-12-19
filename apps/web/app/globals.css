@@ -13626,6 +13626,21 @@ a.calce-card small {
   border-radius: 14px;
   animation: tuto-glow 1.4s ease-in-out infinite;
 }
+/* lo que el tutorial todavía no enseña: apagado (al tocarlo, avisa que viene más adelante) */
+.tuto-game[data-lock~='hide'] .tool-hide,
+.tuto-game[data-lock~='auto'] .tool-auto,
+.tuto-game[data-lock~='peek'] .tool-peek,
+.tuto-game[data-lock~='basket'] .fold-basket,
+.tuto-game[data-lock~='show'] .tool-show,
+.tuto-game[data-lock~='shuffle'] .tool-shuffle,
+.tuto-game[data-lock~='offer'] .tool-offer,
+.tuto-game[data-lock~='shapes'] .mano-shapes button,
+.tuto-game[data-lock~='place'] .mano-place {
+  opacity: 0.35;
+  filter: grayscale(1);
+  cursor: not-allowed;
+  animation: none;
+}
 /* con «Mi mano» o «Tu cesto» abiertos, el cuadro de ayuda no tapa la ventana */
 body:has(.mano-modal-box) .tuto-coach,
 body:has(.basket-modal-box) .tuto-coach {

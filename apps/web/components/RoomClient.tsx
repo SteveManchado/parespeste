@@ -1632,7 +1632,7 @@ export function GameView({
                 <div className="hand-tools steal-tools" role="toolbar" aria-label={t('Tu mano')}>
                   <button
                     type="button"
-                    className={`tool ${tableFaces && !stream.on ? 'on' : ''}`}
+                    className={`tool tool-show ${tableFaces && !stream.on ? 'on' : ''}`}
                     aria-pressed={tableFaces && !stream.on}
                     disabled={stream.on}
                     title={t('Voltear tus calcetines (solo para ti)')}
@@ -1643,7 +1643,7 @@ export function GameView({
                   </button>
                   <button
                     type="button"
-                    className="tool"
+                    className="tool tool-shuffle"
                     disabled={victim.count < 2}
                     title={t('Cambia qué calcetín está en cada lugar')}
                     onClick={() => {

@@ -31,7 +31,7 @@ interface Ctx {
 
 /** Lo que hiciste en el paso actual (para los pasos que piden tocar un botón). */
 interface Did {
-  /** jugadas y gestos de este paso: 'shuffle', 'layout', 'peek-open', 'peek-close'… */
+  /** jugadas y gestos de este paso: 'shuffle', 'layout', 'basket-open', 'basket-close'… */
   did: Set<string>;
   /** «Esconder» encendido */
   cover: boolean;
@@ -56,6 +56,27 @@ interface Step {
   done?: (g: Game, d: Did) => boolean;
   /** Qué jugadas se pueden hacer en este paso (mover o barajar tu cesto se puede siempre). */
   allow?: ClientMsg['t'][];
+  /** Botones que se enseñan en este paso: hasta llegar aquí están apagados. */
+  unlock?: Lock[];
+}
+
+/** Botones que el tutorial apaga hasta que los enseña (así no aparece nada que no se haya explicado). */
+const LOCKS = {
+  hide: '.tool-hide',
+  auto: '.tool-auto',
+  peek: '.tool-peek',
+  basket: '.fold-basket',
+  show: '.tool-show',
+  shuffle: '.tool-shuffle',
+  offer: '.tool-offer',
+  shapes: '.mano-shapes button',
+  place: '.mano-place',
+} as const;
+type Lock = keyof typeof LOCKS;
+/** Lo que sigue apagado en el paso `step` (Auto y Mostrar no se usan en la parte guiada). */
+function lockedAt(step: number): Lock[] {
+  const open = new Set(STEPS.slice(0, step + 1).flatMap((s) => s.unlock ?? []));
+  return (Object.keys(LOCKS) as Lock[]).filter((k) => !open.has(k));
 }
 
 /** Ordenar, barajar o cambiar la forma de tu cesto: siempre se puede. */
@@ -172,6 +193,7 @@ const STEPS: Step[] = [
     text: '¿Alguien mira tu pantalla? Pulsa **Esconder** y tus calcetines se tapan',
     focus: 'hide',
     at: 'top',
+    unlock: ['hide'],
     done: (_g, d) => d.cover,
   },
   {
@@ -206,10 +228,11 @@ const STEPS: Step[] = [
   },
   {
     title: '🧺 Tu cesto',
-    text: 'Mientras alguien roba, tu cesto se pliega en este botón. Tócalo para ver tus calcetines: ahí puedes **esconderlos** y **ordenarlos** arrastrándolos',
+    text: 'Mientras alguien roba, tu cesto se pliega en este botón. Ábrelo: ahí puedes **esconder** tus calcetines y **ordenarlos** arrastrándolos. Luego ciérralo para seguir',
     focus: 'basket',
     at: 'top',
-    next: 'Siguiente',
+    unlock: ['basket'],
+    done: (_g, d) => d.did.has('basket-close'),
   },
   {
     title: '👀 Turno de Hilo',
@@ -270,6 +293,7 @@ const STEPS: Step[] = [
     text: 'Ahora Lana te va a robar. Antes de cada robo acomodas tu **mano**: elige una forma y arrastra los calcetines para cambiarlos de lugar (en **Libre** también los giras). No salen a la mesa hasta que lo digas',
     focus: 'mano',
     at: 'top',
+    unlock: ['shapes', 'peek'],
     next: 'Siguiente',
   },
   {
@@ -277,6 +301,7 @@ const STEPS: Step[] = [
     text: 'Pulsa **Barajar**: los calcetines cambian de lugar y Lana ya no sabe cuál es cuál',
     focus: 'shuffle',
     at: 'top',
+    unlock: ['shuffle'],
     done: (_g, d) => d.did.has('shuffle'),
   },
   {
@@ -284,6 +309,7 @@ const STEPS: Step[] = [
     text: 'Pulsa **Ofrecer** y toca **La Peste**: Lana la verá marcada. ¿Caerá?',
     focus: 'offer peste',
     at: 'top',
+    unlock: ['offer'],
     allow: ['offer'],
     done: (g) => mine(g).hand.find((c) => c.id === mine(g).offer)?.kind === PESTE_ID,
   },
@@ -292,6 +318,7 @@ const STEPS: Step[] = [
     text: 'Pulsa **Poner en la mesa**: tus calcetines salen boca abajo y Lana ya puede elegir',
     focus: 'place',
     at: 'top',
+    unlock: ['place'],
     allow: ['arrangeReady'],
     done: (_g, d) => d.did.has('arrangeReady'),
   },
@@ -481,17 +508,28 @@ export function Tutorial() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [step]);
 
-  // «Cómo me ven»: se nota cuando abres la ventana y cuando la cierras
-  const watchPeek = !!cur?.focus?.includes('peek');
+  // «Tu cesto»: se nota cuando abres la ventana y cuando la cierras
+  const watchBasket = !!cur?.focus?.includes('basket');
   useEffect(() => {
-    if (!watchPeek) return;
+    if (!watchBasket) return;
     const id = setInterval(() => {
-      const open = !!document.querySelector('.mano-modal-box');
-      if (open) mark('peek-open');
-      else if (did.current.has('peek-open')) mark('peek-close');
+      const open = !!document.querySelector('.basket-modal-box');
+      if (open) mark('basket-open');
+      else if (did.current.has('basket-open')) mark('basket-close');
     }, 250);
     return () => clearInterval(id);
-  }, [watchPeek, mark]);
+  }, [watchBasket, mark]);
+
+  // botones que todavía no se han enseñado: apagados (y si los tocas, te lo dice)
+  const locked = free ? [] : lockedAt(step);
+  const lockSel = locked.map((k) => LOCKS[k]).join(', ');
+  const onLockedClick = (e: React.MouseEvent) => {
+    if (!lockSel || !(e.target as HTMLElement).closest?.(lockSel)) return;
+    e.preventDefault();
+    e.stopPropagation();
+    sfx.nope();
+    toast(t('🔒 Eso lo verás más adelante'), 'warn');
+  };
 
   // el paso se completa solo al hacer lo que pide
   useEffect(() => {
@@ -720,7 +758,7 @@ export function Tutorial() {
   const side = over ? '' : /seats/.test(focus) && !/act|hide|peek|auto|shuffle|offer/.test(focus) ? 'side-right' : 'side-left';
 
   return (
-    <div className={`table stage tuto-game ${free || over ? '' : 'guided'}`} data-focus={focus} {...scene}>
+    <div className={`table stage tuto-game ${free || over ? '' : 'guided'}`} data-focus={focus} data-lock={over ? '' : locked.join(' ')} onClickCapture={onLockedClick} {...scene}>
       <div className="toasts" aria-live="polite">
         {toasts.map((x) => (
           <div key={x.id} className={`toast ${x.kind ?? ''}`}>

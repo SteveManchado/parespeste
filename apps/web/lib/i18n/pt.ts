@@ -2010,7 +2010,8 @@ export const PT: Record<string, string> = {
   "Ya no te queda nada por hacer: robaste, colgaste tus pares y sacaste de la lavadora. Pulsa **¡Listo!** y prepárate: ahora **te roban a ti**": "Não resta mais nada a fazer: você roubou, pendurou seus pares e tirou da máquina de lavar. Toque em **Pronto!** e se prepare: agora **roubam de você**",
   "Ahora Lana te va a robar. Antes de cada robo acomodas tu **mano**: elige una forma y arrastra los calcetines para cambiarlos de lugar (en **Libre** también los giras). No salen a la mesa hasta que lo digas": "Agora a Lana vai te roubar. Antes de cada roubo você arruma sua **mão**: escolha uma forma e arraste as meias para trocá-las de lugar (em **Livre** também dá para girá-las). Elas só vão para a mesa quando você quiser",
   "{n} calcetines": "{n} meias",
-  "Mientras alguien roba, tu cesto se pliega en este botón. Tócalo para ver tus calcetines: ahí puedes **esconderlos** y **ordenarlos** arrastrándolos": "Enquanto alguém rouba, seu cesto vira este botão. Toque nele para ver suas meias: lá você pode **escondê-las** e **reordená-las** arrastando",
+  "Mientras alguien roba, tu cesto se pliega en este botón. Ábrelo: ahí puedes **esconder** tus calcetines y **ordenarlos** arrastrándolos. Luego ciérralo para seguir": "Enquanto alguém rouba, seu cesto vira este botão. Abra-o: lá você pode **esconder** suas meias e **reordená-las** arrastando. Depois feche para continuar",
+  "🔒 Eso lo verás más adelante": "🔒 Você vai ver isso mais adiante",
   "🧺 A la mesa": "🧺 Na mesa",
   "Pulsa **Poner en la mesa**: tus calcetines salen boca abajo y Lana ya puede elegir": "Toque em **Colocar na mesa**: suas meias vão viradas para baixo e a Lana já pode escolher",
 };
