@@ -14861,8 +14861,11 @@ html.in-room .chat .msgs * {
 }
 .reveal-n {
   position: absolute;
-  top: 0;
-  right: 0;
+  /* encima del marco ilustrado del avatar (que lleva z-index 1 y se sale de su caja) */
+  z-index: 3;
+  top: -4px;
+  right: -6px;
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.18);
   min-width: 24px;
   height: 24px;
   padding: 0 6px;
@@ -14875,6 +14878,11 @@ html.in-room .chat .msgs * {
   font-weight: 900;
   font-size: 0.85rem;
   color: var(--ink);
+}
+/* los marcos ilustrados se salen de la foto: sitio alrededor para que no pisen el nombre ni al vecino */
+.reveal-counts .avatar,
+.reveal-who .avatar {
+  margin: calc(var(--size) * 0.14);
 }
 /* a los 0,9 s se ilumina quien empieza; a los 1,5 s, la flecha hacia su vecino */
 .reveal-p.starter {
