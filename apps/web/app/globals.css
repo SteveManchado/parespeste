@@ -14814,9 +14814,11 @@ html.in-room .chat .msgs * {
 .table.stage .table-body.prep .washer {
   display: none;
 }
+/* sin lavadora el tendedero puede ser más ancho, pero sin pasarse del alto de su hueco
+   (si crece solo a lo ancho, su dibujo apaisado se sube encima de «¡Todos buscan sus pares!») */
 .table.stage .table-body.prep .clothesline {
-  flex: 1 1 auto;
-  max-width: min(620px, 100%);
+  flex: 0 1 auto;
+  width: min(92cqw, calc(100cqh * var(--ar)), 640px);
 }
 /* acostado: los jugadores van en una columna angosta */
 @media (orientation: landscape) and (max-height: 520px) {
