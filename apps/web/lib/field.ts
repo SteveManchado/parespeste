@@ -187,3 +187,92 @@ export function toFree(s: Spot): FreePos {
   const r = Math.round(s.r);
   return r ? [x, y, r] : [x, y];
 }
+
+/* ---------- forma libre: nada de apilar ----------
+ * En forma libre cada calcetín tiene que dejarse ver: así quien roba puede elegir cualquiera, no solo
+ * el de encima. Se mide qué parte de cada carta no tapa ninguna otra (sin importar cuál va encima,
+ * porque «Barajar» cambia ese orden) y se pide al menos MIN_SHOWN. */
+
+/** Parte de cada carta que tiene que quedar a la vista en forma libre. */
+export const MIN_SHOWN = 0.4;
+
+const SX = 6;
+const SY = 8;
+
+/** Qué parte (0–1) de la carta `i` no tapa ninguna otra. Se trabaja en «unidades de ancho». */
+export function shownPart(spots: Spot[], n: number, i: number): number {
+  const H = 1 / FIELD_RATIO;
+  const cw = cardW(n);
+  const ch = cw * CARD_RATIO;
+  const me = spots[i];
+  const reach = Math.hypot(cw, ch);
+  const near = spots
+    .map((s, j) => ({ s, j }))
+    .filter(({ s, j }) => j !== i && Math.hypot(s.x - me.x, (s.y - me.y) * H) < reach)
+    .map(({ s }) => {
+      const a = (-s.r * Math.PI) / 180;
+      return { x: s.x, y: s.y * H, cos: Math.cos(a), sin: Math.sin(a) };
+    });
+  if (!near.length) return 1;
+  const a = (me.r * Math.PI) / 180;
+  const cos = Math.cos(a);
+  const sin = Math.sin(a);
+  let free = 0;
+  for (let gx = 0; gx < SX; gx++) {
+    for (let gy = 0; gy < SY; gy++) {
+      const lx = ((gx + 0.5) / SX - 0.5) * cw;
+      const ly = ((gy + 0.5) / SY - 0.5) * ch;
+      const px = me.x + lx * cos - ly * sin;
+      const py = me.y * H + lx * sin + ly * cos;
+      const hidden = near.some((o) => {
+        const dx = px - o.x;
+        const dy = py - o.y;
+        return Math.abs(dx * o.cos - dy * o.sin) <= cw / 2 && Math.abs(dx * o.sin + dy * o.cos) <= ch / 2;
+      });
+      if (!hidden) free++;
+    }
+  }
+  return free / (SX * SY);
+}
+
+/** ¿Se puede dejar la carta `i` en `s`? Ella tiene que verse lo suficiente y no puede tapar de más a
+ *  ninguna otra (a una que ya estaba tapada de antes no se la puede tapar más). */
+export function canPlace(spots: Spot[], n: number, i: number, s: Spot): boolean {
+  const after = spots.map((p, j) => (j === i ? s : p));
+  if (shownPart(after, n, i) < MIN_SHOWN) return false;
+  const H = 1 / FIELD_RATIO;
+  const reach = Math.hypot(cardW(n), cardW(n) * CARD_RATIO);
+  for (let j = 0; j < spots.length; j++) {
+    if (j === i || Math.hypot(spots[j].x - s.x, (spots[j].y - s.y) * H) >= reach) continue;
+    const now = shownPart(after, n, j);
+    if (now >= MIN_SHOWN) continue;
+    if (now < Math.min(MIN_SHOWN, shownPart(spots, n, j)) - 1e-6) return false;
+  }
+  return true;
+}
+
+/** Dónde queda de verdad la carta `i` si la sueltas en `s`: ahí mismo o, si tapa o queda tapada, en
+ *  el lugar permitido más cercano (si no hay ninguno, vuelve a donde estaba). */
+export function placeFree(spots: Spot[], n: number, i: number, s: Spot): Spot {
+  const want = clampSpot(s, n);
+  if (canPlace(spots, n, i, want)) return want;
+  const H = 1 / FIELD_RATIO;
+  const step = cardW(n) * 0.12;
+  for (let ring = 1; ring <= 40; ring++) {
+    const d = ring * step;
+    const k = Math.max(12, Math.round(ring * 6));
+    let best: Spot | null = null;
+    let bestD = Infinity;
+    for (let a = 0; a < k; a++) {
+      const t = (2 * Math.PI * a) / k;
+      const c = clampSpot({ x: want.x + d * Math.cos(t), y: want.y + (d * Math.sin(t)) / H, r: want.r }, n);
+      const dist = Math.hypot(c.x - want.x, (c.y - want.y) * H);
+      if (dist < bestD - 1e-9 && canPlace(spots, n, i, c)) {
+        best = c;
+        bestD = dist;
+      }
+    }
+    if (best) return best;
+  }
+  return spots[i];
+}

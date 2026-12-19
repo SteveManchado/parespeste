@@ -1,9 +1,9 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { LAYOUTS, PESTE_ID, type ClientMsg, type PublicPlayer, type PublicView } from '@pp/engine';
+import { LAYOUTS, type ClientMsg, type PublicPlayer, type PublicView } from '@pp/engine';
 import { CardField } from './CardField';
-import { CardFace, Avatar } from './bits';
+import { Avatar } from './bits';
 import { LAYOUT_INFO } from './BacksLayout';
 import { Icon, ico } from '@/lib/icons';
 import { spotsFor, toFree, type Spot } from '@/lib/field';
@@ -16,9 +16,10 @@ type Send = (msg: ClientMsg) => void;
 
 /**
  * LA MANO («Cómo me ven»)
- * Tu campo tal como lo ve quien te roba: arrastra y gira tus calcetines, cámbiales la forma, barájalos
- * (cambian los calcetines, no los lugares) y ofrece uno para despistar. «Mostrar» los voltea solo
- * para ti y «Ordenadas» los enseña en fila, sin moverlos del campo.
+ * Tu campo tal como lo ve quien te roba. En una forma (fila, abanico…) arrastrar un calcetín lo cambia
+ * de lugar dentro de la forma; en «Libre» se arrastra y se gira a gusto, pero sin apilarlos (cada uno
+ * tiene que verse). También se barajan (cambian los calcetines, no los lugares) y se ofrece uno para
+ * despistar. «Mostrar» los voltea solo para ti.
  *
  * - `stage`: la ventana obligatoria cuando te van a robar (con el tiempo): tus calcetines no salen a
  *   la mesa hasta que pulsas «Poner en la mesa» (o se acaba el tiempo).
@@ -50,7 +51,6 @@ export function Mano({
   const settings = useSettings();
   const [showFaces, setFaces] = useState(true);
   const faces = showFaces && !hideFaces;
-  const [sorted, setSorted] = useState(false);
   const [offerMode, setOfferMode] = useState(false);
   const hand = view.hand;
   const n = hand.length;
@@ -60,12 +60,31 @@ export function Mano({
   const back = me.cosmetics.back;
   const arranging = mode === 'stage';
 
-  // al mover o girar uno se pasa a forma libre con todos donde estaban (la forma de antes es el punto de partida)
+  const free = me.layout === 'libre';
+  // forma libre: se guarda dónde quedó cada uno
   const change = (i: number, s: Spot) => {
     const pos: Record<string, ReturnType<typeof toFree>> = {};
     hand.forEach((c, j) => (pos[c.id] = toFree(j === i ? s : spots[j])));
     send({ t: 'arrange', pos });
-    if (me.layout !== 'libre') send({ t: 'layout', layout: 'libre' });
+  };
+  // en una forma: el calcetín pasa a otro lugar de la forma (en «Desorden» se intercambia con el de ahí)
+  const swap = me.layout === 'desorden';
+  const reorder = (from: number, to: number) => {
+    const order = hand.map((c) => c.id);
+    if (swap) [order[from], order[to]] = [order[to], order[from]];
+    else {
+      const [moved] = order.splice(from, 1);
+      order.splice(to, 0, moved);
+    }
+    sfx.select();
+    send({ t: 'reorder', order });
+  };
+  // pasar a «Libre»: cada uno se queda donde estaba en la forma de antes (y de ahí se mueve a gusto)
+  const goFree = () => {
+    const pos: Record<string, ReturnType<typeof toFree>> = {};
+    hand.forEach((c, j) => (pos[c.id] = toFree(spots[j])));
+    send({ t: 'arrange', pos });
+    send({ t: 'layout', layout: 'libre' });
   };
 
   const tap = (i: number) => {
@@ -75,11 +94,6 @@ export function Mano({
     setOfferMode(false);
     send({ t: 'offer', index: i, card: hand[i]?.id ?? null });
   };
-
-  const order = useMemo(() => {
-    // ordenadas: las parejas juntas y La Peste al final
-    return [...hand].sort((a, b) => (a.kind === PESTE_ID ? 1 : 0) - (b.kind === PESTE_ID ? 1 : 0) || a.kind.localeCompare(b.kind));
-  }, [hand]);
 
   const title = mode === 'modal' ? t('Así te ven los demás') : t('Acomoda tus calcetines para {name}', { name: robber?.name ?? '' });
 
@@ -110,37 +124,28 @@ export function Mano({
       </header>
 
       <div className="mano-board">
-        {sorted && !hideFaces ? (
-          <div className="mano-sorted" aria-label={t('Tus calcetines ordenados')}>
-            {order.map((c) => (
-              <CardFace key={c.id} kind={c.kind} skin={c.skin ?? skin} lock />
-            ))}
-          </div>
-        ) : (
-          <CardField
-            count={n}
-            spots={spots}
-            back={back}
-            fx={me.cosmetics.efecto}
-            faces={faces && synced ? hand : null}
-            skin={skin}
-            aim={mode === 'stage' ? view.aim : null}
-            offer={me.offer}
-            aimLabel={t('👀 {name} apunta aquí', { name: robber?.name ?? '' })}
-            onChange={synced ? change : undefined}
-            onTap={tap}
-          />
-        )}
+        <CardField
+          count={n}
+          spots={spots}
+          back={back}
+          fx={me.cosmetics.efecto}
+          faces={faces && synced ? hand : null}
+          ids={synced ? hand.map((c) => c.id) : undefined}
+          skin={skin}
+          aim={mode === 'stage' ? view.aim : null}
+          offer={me.offer}
+          aimLabel={t('👀 {name} apunta aquí', { name: robber?.name ?? '' })}
+          onChange={synced && free && !offerMode ? change : undefined}
+          onReorder={synced && !free && !offerMode ? reorder : undefined}
+          swap={swap}
+          onTap={tap}
+        />
       </div>
 
       <div className="mano-tools" role="toolbar" aria-label={t('Tu mano')}>
         <button type="button" className={`tool ${faces ? 'on' : ''}`} aria-pressed={faces} disabled={hideFaces} onClick={() => setFaces(!faces)} title={t('Voltear tus calcetines (solo para ti)')}>
           <Icon name={faces ? 'spectate' : 'hide'} />
           <span className="tool-lbl">{t('Mostrar')}</span>
-        </button>
-        <button type="button" className={`tool ${sorted ? 'on' : ''}`} aria-pressed={sorted} onClick={() => setSorted(!sorted)} title={t('Ver tus calcetines en fila, con las parejas juntas')}>
-          <Icon name="lay-fila" />
-          <span className="tool-lbl">{t('Ordenadas')}</span>
         </button>
         <button
           type="button"
@@ -159,7 +164,7 @@ export function Mano({
           type="button"
           className={`tool ${offerMode || me.offer !== null ? 'on' : ''}`}
           aria-pressed={offerMode || me.offer !== null}
-          disabled={n === 0 || sorted}
+          disabled={n === 0}
           title={me.offer !== null ? t('Quitar el calcetín que ofreces') : t('Marca un calcetín para tentar a quien te robe')}
           onClick={() => {
             sfx.select();
@@ -186,18 +191,21 @@ export function Mano({
 
       {/* las formas: acomodos rápidos dentro del campo */}
       <div className="mano-shapes" role="radiogroup" aria-label={t('Formas')}>
-        {LAYOUTS.filter((l) => l !== 'libre').map((l) => (
+        {(['libre', ...LAYOUTS.filter((l) => l !== 'libre')] as const).map((l) => (
           <button
             key={l}
             type="button"
             role="radio"
             aria-checked={me.layout === l}
             className={me.layout === l ? 'on' : ''}
-            disabled={sorted}
-            title={l === 'desorden' ? t('Tócalo otra vez para revolver') : t(LAYOUT_INFO[l].label)}
+            title={l === 'desorden' ? t('Tócalo otra vez para revolver') : l === 'libre' ? t('Muévelos y gíralos a gusto') : t(LAYOUT_INFO[l].label)}
             onClick={() => {
-              setSettings({ layout: l });
               sfx.select();
+              if (l === 'libre') {
+                if (!free) goFree();
+                return;
+              }
+              setSettings({ layout: l });
               send({ t: 'layout', layout: l });
             }}
           >

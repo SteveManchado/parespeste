@@ -78,7 +78,7 @@ export function Rules() {
         <h2>{t('Ayudas en la partida')}</h2>
         <ul>
           {li([
-            '**👁️ Mi mano:** tus calcetines tal como los ve quien te roba. Arrástralos, gíralos, elige una forma, **🔀 barájalos** (cambian los calcetines, no los lugares) u **🎣 ofrece** uno para despistar',
+            '**👁️ Mi mano:** tus calcetines tal como los ve quien te roba. Elige una forma y arrastra un calcetín para cambiarlo de lugar, o pasa a **Libre** para moverlos y girarlos a gusto (sin amontonarlos: todos tienen que verse). También puedes **🔀 barajarlos** (cambian los calcetines, no los lugares) u **🎣 ofrecer** uno para despistar',
             '**🧺 Auto:** guarda tus pares en cuanto puedes juntar',
             '**🙈 Esconder:** tus calcetines solo se ven al mantenerlos pulsados',
           ])}
