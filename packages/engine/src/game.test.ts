@@ -1085,3 +1085,40 @@ describe('revelación al empezar los turnos', () => {
     expect(g.viewFor('p0').holdUntil).toBeNull();
   });
 });
+
+describe('los bots dudan antes de robar', () => {
+  it('apuntan a uno o dos calcetines antes de llevarse uno, paso a paso', () => {
+    let checked = 0;
+    for (let seed = 1; seed < 30 && checked < 5; seed++) {
+      const { g, advance } = setup(1, seed);
+      g.addBot('p0');
+      g.addBot('p0');
+      g.start('p0');
+      readyAll(g);
+      for (let i = 0; i < 200 && g.s.phase === 'prep'; i++) {
+        const ids = g.pendingAuto();
+        if (!ids.length) break;
+        g.autoStep(ids[0]);
+      }
+      advance(DICE_MS * 8 + REVEAL_MS + 20000);
+      const r = g.player(g.s.robberId);
+      const v = g.player(g.s.victimId);
+      if (g.s.phase !== 'turn' || g.s.step !== 'steal' || !r?.bot || !v || v.hand.length < 3) continue;
+      const aims: (number | null)[] = [];
+      let steps = 0;
+      while (g.s.step === 'steal' && steps < 10) {
+        expect(g.autoStep(r.id)).toBe(true);
+        steps++;
+        if (g.s.step === 'steal') aims.push(g.s.aim);
+      }
+      expect(g.s.step).toBe('act');
+      // 1 o 2 dudas + el elegido, y después el robo
+      expect(steps).toBeGreaterThanOrEqual(3);
+      expect(steps).toBeLessThanOrEqual(4);
+      expect(aims.every((a) => a !== null)).toBe(true);
+      expect(new Set(aims).size).toBe(aims.length);
+      checked++;
+    }
+    expect(checked).toBeGreaterThan(0);
+  });
+});

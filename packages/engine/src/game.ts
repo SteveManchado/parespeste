@@ -276,6 +276,8 @@ export interface GameState {
   drew: boolean;
   drawnId: string | null;
   aim: number | null;
+  /** El bot que roba duda: los calcetines a los que apuntará antes de robar (el último es el que se lleva). */
+  botPlan?: number[] | null;
   deadline: number | null;
   /** Desde cuándo se puede robar en este turno (antes hay una cuenta atrás). */
   stealAt: number | null;
@@ -941,6 +943,7 @@ export class Game {
     this.s.drew = false;
     this.s.drawnId = null;
     this.s.aim = null;
+    this.s.botPlan = null;
     // primero quien va a ser robado ordena su mano (o, si es un bot, una cuenta atrás corta);
     // el tiempo del turno empieza a correr después
     const wait = this.stealWaitMs(victim);
@@ -1112,6 +1115,7 @@ export class Game {
     this.s.step = 'act';
     this.s.stealAt = null;
     this.s.aim = null;
+    this.s.botPlan = null;
     this.s.deadline = this.now() + this.s.settings.turnSeconds * 1000;
     this.emit({ type: 'steal', robber: id, victim: victim.id, cardId: card.id, kind: card.kind, index: i });
     this.checkOut(victim);
@@ -1423,12 +1427,35 @@ export class Game {
     if (this.s.phase !== 'turn' || this.s.robberId !== id) return false;
     if (this.s.step === 'steal') {
       const v = this.player(this.s.victimId)!;
+      if (p.bot && v.hand.length > 1) return this.botDoubt(p.id, v);
       return this.steal(id, Math.floor(this.rand() * v.hand.length)).ok;
     }
     const pr = findPair(p.hand);
     if (pr) return this.pair(id, pr[0].id, pr[1].id).ok;
     if (this.mustDraw()) return this.draw(id).ok;
     return this.endTurn(id).ok;
+  }
+
+  /** Un bot roba como una persona: apunta a uno o dos calcetines, cambia de idea y se lleva otro
+   *  (a veces el que le ofrecen). Cada llamada es un paso; el servidor deja una pausa entre pasos. */
+  private botDoubt(id: string, v: PlayerState): boolean {
+    const n = v.hand.length;
+    if (!this.s.botPlan) {
+      const offered = v.offer ? v.hand.findIndex((c) => c.id === v.offer) : -1;
+      const pick = offered >= 0 && this.rand() < 0.5 ? offered : Math.floor(this.rand() * n);
+      const others = shuffle(
+        Array.from({ length: n }, (_, i) => i).filter((i) => i !== pick),
+        this.rand,
+      );
+      const doubts = 1 + Math.floor(this.rand() * 2);
+      this.s.botPlan = [...others.slice(0, doubts), pick];
+    }
+    const next = this.s.botPlan.shift();
+    if (next !== undefined) return this.aimAt(id, Math.min(next, n - 1)).ok;
+    // ya apuntó al elegido: lo roba
+    const at = this.s.aim ?? Math.floor(this.rand() * n);
+    this.s.botPlan = null;
+    return this.steal(id, Math.min(at, n - 1)).ok;
   }
 
   /** Desde cuándo la sala no tiene a nadie conectado (líder), o null si alguien sigue ahí.

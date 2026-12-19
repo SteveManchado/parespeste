@@ -767,7 +767,8 @@ export class Room extends Server<Env> {
     const autos = g.pendingAuto();
     if (autos.length) {
       const robberStealing = g.s.phase === 'turn' && g.s.step === 'steal';
-      times.push(now + (g.s.phase === 'prep' ? 700 : robberStealing ? 1400 : 850));
+      // el bot que roba se toma su tiempo en cada paso (apunta, duda, roba): una pausa que varía un poco
+      times.push(now + (g.s.phase === 'prep' ? 700 : robberStealing ? 1000 + Math.floor(Math.random() * 700) : 850));
     }
     if (g.s.settings.isPublic && g.s.phase === 'lobby') times.push(now + HEARTBEAT_MS);
     if (!times.length) return;
@@ -781,6 +782,7 @@ export class Room extends Server<Env> {
     const round = g.s.round;
     const paused = !!g.s.pause;
     const counting = g.s.startAt !== null;
+    const aim = g.s.aim;
     g.tick();
     if (g.s.round !== round) this.system(`¡Ronda ${g.s.round}! A buscar pares…`);
     if (paused && !g.s.pause) this.system('▶️ Se acabó la pausa: ¡a jugar!');
@@ -792,7 +794,8 @@ export class Room extends Server<Env> {
     }
     for (const id of g.pendingAuto()) g.autoStep(id);
     this.watchPhase();
-    if (g.s.seq !== before || expired || changedState) this.broadcastState();
+    // (un bot que apunta a otro calcetín no deja evento, pero los demás tienen que verlo)
+    if (g.s.seq !== before || expired || changedState || g.s.aim !== aim) this.broadcastState();
     this.schedule();
     void this.report(true);
   }
