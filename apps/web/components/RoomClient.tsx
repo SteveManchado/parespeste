@@ -1415,16 +1415,29 @@ function ScenePicker({ value, disabled, onChange }: { value: string; disabled: b
 }
 
 /** El «3, 2, 1» sobre los calcetines del robado. */
-function StealCountdown({ left, mine }: { left: number; mine: boolean }) {
+/** Mientras el robado acomoda su mano: en la mesa todavía no hay nada que robar. */
+function StealWait({ victim, left, mine }: { victim: PublicPlayer; left: number; mine: boolean }) {
   const t = useT();
   useEffect(() => {
-    if (!mine) return;
+    if (!mine || left > 3) return;
     sfx.tick();
     buzz(20);
   }, [left, mine]);
+  const parts = t('**{name}** está organizando sus calcetines', { name: victim.name }).split(/\*\*(.+?)\*\*/g);
   return (
-    <div className="steal-count" role="status" aria-label={t('Puedes robar en {n}', { n: left })}>
-      <span key={left}>{left}</span>
+    <div className="steal-wait" role="status">
+      <span className="steal-wait-who">
+        <Avatar emoji={victim.avatar} frame={victim.cosmetics.frame} size={64} />
+        <span className="steal-wait-dots" aria-hidden>
+          <i />
+          <i />
+          <i />
+        </span>
+      </span>
+      <p>{parts.map((x, i) => (i % 2 ? <b key={i}>{x}</b> : <span key={i}>{x}</span>))}</p>
+      <span className="steal-wait-time">
+        <Icon name="timer" /> {left}s
+      </span>
     </div>
   );
 }
@@ -1484,6 +1497,7 @@ export function GameView({
   bubbles,
   settings,
   stream,
+  holdArrange = false,
 }: {
   view: PublicView;
   send: Send;
@@ -1492,6 +1506,8 @@ export function GameView({
   bubbles: Record<string, { id: number; text: string }>;
   settings: ReturnType<typeof useSettings>;
   stream: StreamCtl;
+  /** Tutorial (sin tiempo): tu Mano sigue abierta hasta que pulsas «Poner en la mesa». */
+  holdArrange?: boolean;
 }) {
   const t = useT();
   const byId = (id: string | null) => view.players.find((p) => p.id === id);
@@ -1505,6 +1521,11 @@ export function GameView({
   const stealLeft = useStealWait(view);
   const revealing = useReveal(view);
   const tallPhone = useTallPhone();
+  // el robado todavía acomoda su mano: sus calcetines no están en la mesa
+  const arranging = view.phase === 'turn' && view.step === 'steal' && (stealLeft > 0 || holdArrange);
+  // el robado, con sus calcetines ya en la mesa: «Mostrar» los voltea solo para él
+  const [tableFaces, setTableFaces] = useState(false);
+  useEffect(() => setTableFaces(false), [view.robberId]);
   // abierta: te toca sacar o alguien acaba de sacar (hasta que termina su turno)
   const washerOpen = view.phase === 'turn' && view.step === 'act' && (mustDraw || view.drew);
   const washerState = washerOpen ? 'open' : view.pileCount > 0 ? 'spin' : undefined;
@@ -1520,7 +1541,7 @@ export function GameView({
     // mientras robas, el cesto de tu vecino ocupa la mesa (en el celular acostado tapa el tuyo un momento);
     // mientras te roban, tus dorsos se ven grandes y tu cesto se achica un poco
     <div
-      className={`table-body solo ${isRobber && view.phase === 'turn' && view.step === 'steal' ? 'robbing' : ''} ${isVictim && view.phase === 'turn' && view.step === 'steal' ? 'robbed' : ''} ${!isVictim && view.phase === 'turn' && view.step === 'steal' ? 'stealing' : ''} ${prep ? 'prep' : ''} ${revealing ? 'revealing' : ''}`}
+      className={`table-body solo ${isRobber && view.phase === 'turn' && view.step === 'steal' ? 'robbing' : ''} ${isVictim && view.phase === 'turn' && view.step === 'steal' ? 'robbed' : ''} ${view.phase === 'turn' && view.step === 'steal' ? 'stealing' : ''} ${prep ? 'prep' : ''} ${revealing ? 'revealing' : ''}`}
     >
       <div className="table-main">
         {/* asientos */}
@@ -1547,44 +1568,85 @@ export function GameView({
               </div>
             </div>
           ) : (
-            <div className="status-big" key={`${view.robberId}-${view.step}`}>
-              <StatusLine t={t} robber={isRobber ? null : (robber?.name ?? '')} victim={isVictim ? null : (victim?.name ?? '')} stealing={view.step === 'steal'} />
+            <div className="status-big" key={`${view.robberId}-${view.step}-${arranging}`}>
+              <StatusLine t={t} robber={isRobber ? null : (robber?.name ?? '')} victim={isVictim ? null : (victim?.name ?? '')} stealing={view.step === 'steal'} arranging={arranging} />
             </div>
           )}
 
           <div className="play-area">
-          {view.phase === 'turn' && view.step === 'steal' && victim && (
+          {view.phase === 'turn' && view.step === 'steal' && victim && arranging && (
+            <div className="steal-layer">
+              <StealWait victim={victim} left={stealLeft} mine={isRobber} />
+            </div>
+          )}
+          {view.phase === 'turn' && view.step === 'steal' && victim && !arranging && (
             <div className="steal-layer">
               <div className="backs-slot">
-                {/* durante los dados también se espera, pero la cuenta solo se ve en los últimos 3 s */}
-                {stealLeft > 0 && stealLeft <= 3 && <StealCountdown left={stealLeft} mine={isRobber} />}
               <CardField
                 count={victim.count}
                 spots={spotsFor(victim.layout, victim.count, victim.layoutSeed, victim.free)}
                 back={victim.cosmetics.back}
                 fx={victim.cosmetics.efecto}
+                faces={isVictim && tableFaces && !stream.on && view.hand.length === victim.count ? view.hand : null}
                 offer={victim.offer}
                 aim={view.aim}
                 aimLabel={isRobber ? (window.matchMedia('(hover: hover)').matches ? t('🎯 Clic para robar') : t('🎯 Toca otra vez')) : t('🎯 {name} apunta', { name: robber?.name })}
                 offerLabel={isRobber ? t('🎣 {name} te lo ofrece', { name: victim.name }) : t('🎣 Ofrecido')}
-                pickable={isRobber && !stealLeft}
-                onAim={(i) => isRobber && !stealLeft && send({ t: 'aim', index: i })}
+                pickable={isRobber}
+                onAim={(i) => isRobber && send({ t: 'aim', index: i })}
                 onPick={(i, el) => {
-                  if (stealLeft) return;
                   if (view.aim === i || window.matchMedia('(hover: hover)').matches) {
                     notePick(el);
                     send({ t: 'steal', index: i });
                   } else send({ t: 'aim', index: i });
                 }}
+                // el robado toca uno para ofrecerlo (y otra vez para quitarlo)
+                onTap={
+                  isVictim
+                    ? (i) => {
+                        sfx.select();
+                        buzz(8);
+                        send({ t: 'offer', index: i, card: view.hand[i]?.id ?? null });
+                      }
+                    : undefined
+                }
               />
               </div>
+              {isVictim ? (
+                <div className="hand-tools steal-tools" role="toolbar" aria-label={t('Tu mano')}>
+                  <button
+                    type="button"
+                    className={`tool ${tableFaces && !stream.on ? 'on' : ''}`}
+                    aria-pressed={tableFaces && !stream.on}
+                    disabled={stream.on}
+                    title={t('Voltear tus calcetines (solo para ti)')}
+                    onClick={() => setTableFaces(!tableFaces)}
+                  >
+                    <Icon name={tableFaces && !stream.on ? 'spectate' : 'hide'} />
+                    <span className="tool-lbl">{t('Mostrar')}</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="tool"
+                    disabled={victim.count < 2}
+                    title={t('Cambia qué calcetín está en cada lugar')}
+                    onClick={() => {
+                      sfx.select();
+                      send({ t: 'shuffle' });
+                    }}
+                  >
+                    <Icon name="shuffle" />
+                    <span className="tool-lbl">{t('Barajar')}</span>
+                  </button>
+                  <span className="steal-tools-hint">{ico(victim.offer === null ? t('🎣 Toca uno para ofrecerlo') : t('🎣 Toca otro para cambiarlo o el mismo para quitarlo'))}</span>
+                </div>
+              ) : (
               <p className="muted" style={{ margin: 0, fontSize: '0.82rem', textAlign: 'center' }}>
                 {ico(isRobber
                   ? `${t('{name} los puso así: {shape}', { name: victim.name, shape: t(LAYOUT_INFO[victim.layout].label).toLowerCase() })}${window.matchMedia('(hover: hover)').matches ? '' : ` · ${t('Toca para apuntar y otra vez para robar')}`}`
-                  : isVictim
-                    ? t('Así te ve {name}: {shape}', { name: robber?.name, shape: t(LAYOUT_INFO[victim.layout].label).toLowerCase() })
-                    : t('{name} los muestra así: {shape}', { name: victim.name, shape: t(LAYOUT_INFO[victim.layout].label).toLowerCase() }))}
+                  : t('{name} los muestra así: {shape}', { name: victim.name, shape: t(LAYOUT_INFO[victim.layout].label).toLowerCase() }))}
               </p>
+              )}
             </div>
           )}
 
@@ -1623,8 +1685,9 @@ export function GameView({
 
       {revealing && <RevealScene view={view} />}
 
-      {/* te van a robar: tu Mano ocupa la mesa para que la acomodes (y la sigues viendo hasta que te roban) */}
-      {isVictim && view.phase === 'turn' && view.step === 'steal' && me && !revealing && (
+      {/* te van a robar: tu Mano ocupa la mesa para que la acomodes; al pulsar «Poner en la mesa»
+          (o al acabarse el tiempo) tus calcetines salen a la mesa */}
+      {isVictim && arranging && me && !revealing && (
         <div className="mano-layer">
           <Mano view={view} me={me} send={send} mode="stage" robber={robber} waitLeft={stealLeft} hideFaces={stream.on} />
         </div>
@@ -1676,14 +1739,18 @@ export function MyZone({
   const canPair = !!me && ((prep && !me.ready) || (isRobber && view.step === 'act'));
   const mustDraw = isRobber && view.step === 'act' && !!view.stolen && !view.stolen.matched && !view.drew && view.pileCount > 0;
   const robberAct = isRobber && view.step === 'act';
-  // mientras alguien elige qué robar, tu cesto se pliega en un botón: la mesa es para el cesto del robado
-  const stealing = view.phase === 'turn' && view.step === 'steal' && !isVictim;
-  const [unfold, setUnfold] = useState(false);
-  useEffect(() => setUnfold(false), [stealing, view.robberId]);
-  const folded = stealing && !unfold && !popup;
+  const stealLeft = useStealWait(view);
+  // mientras alguien elige qué robar, tu cesto se pliega en un botón: la mesa es para el cesto del robado.
+  // Tocarlo lo abre en una ventana encima del juego (la mesa no cambia de tamaño)
+  const stealing = view.phase === 'turn' && view.step === 'steal';
+  const [basketOpen, setBasketOpen] = useState(false);
+  useEffect(() => setBasketOpen(false), [stealing, view.robberId]);
+  const folded = stealing && !popup;
   // pares por guardar: con ellos no se puede seguir (ni «¡Listo!», ni lavadora, ni terminar)
   const pending = !!me && ((prep && !me.ready) || robberAct) && hasPair(view.hand);
   const canDraw = mustDraw && !pending;
+  // quien robó ya hizo todo: el turno pasa cuando pulsa «¡Listo!» (así ve lo que robó o sacó)
+  const canEnd = robberAct && !mustDraw && !pending && view.hand.length > 0;
   const hotPeek = isVictim && view.step === 'steal';
   const skin = equippedKey(profile, 'peste');
   const myBack = equippedKey(profile, 'back');
@@ -1802,16 +1869,23 @@ export function MyZone({
   else if (prep)
     hint = { em: '🔎', tone: 'go', text: R('Toca **dos calcetines iguales** para colgarlos en el tendedero. La Peste 🪰 no se cuelga. Cuando acabes, pulsa **¡Listo!**') };
   else if (robberAct && pending) hint = { em: '🧦', tone: 'go', text: R('¡Tienes pareja! Toca los **dos calcetines iguales** para guardarlos antes de seguir') };
+  else if (isRobber && view.step === 'steal' && stealLeft > 0)
+    hint = { em: '⏳', text: R('**{name}** está organizando sus calcetines. Cuando los ponga en la mesa podrás robarle uno', { name: victim?.name }) };
   else if (isRobber && view.step === 'steal') hint = { em: '🫳', tone: 'go', text: R('¡Tu turno! Elige un calcetín del cesto de **{name}**', { name: victim?.name }) };
   else if (isRobber && mustDraw)
     hint = { em: '🫧', tone: 'go', text: R('El calcetín **¡Nuevo!** no tiene pareja en tu cesto: saca uno de la **lavadora**') };
-  else if (isRobber) hint = { em: '✅', tone: 'go', text: R('¡Listo! Tu turno pasa solo') };
+  else if (isRobber)
+    hint = { em: '✅', tone: 'go', text: R('Mira lo que te tocó. Pulsa **¡Listo!** para pasar el turno y acomodar tus calcetines para **{name}**', { name: nextRobber?.name }) };
+  else if (isVictim && view.step === 'steal' && stealLeft > 0)
+    hint = { em: '🖐', tone: 'go', text: R('Acomoda tus calcetines y pulsa **Poner en la mesa**') };
   else if (isVictim && view.step === 'steal')
     hint = {
       em: '😬',
       tone: 'alert',
-      text: R('**{name}** está eligiendo… Cambia la **forma** de mostrarlos, **arrástralos** o **toca uno** para ofrecerlo 🎣 y despistar', { name: robber?.name }),
+      text: R('**{name}** está eligiendo… En la mesa puedes **barajarlos**, **verlos** solo tú o **tocar uno** para ofrecerlo 🎣', { name: robber?.name }),
     };
+  else if (!isRobber && !isVictim && view.step === 'steal' && stealLeft > 0)
+    hint = { em: '☕', text: S(t('{name} está organizando sus calcetines', { name: victim?.name })) };
   else if (isVictim && nextRobber?.id !== view.you) hint = { em: '😬', text: R('**{name}** te robó un calcetín. Espera tu turno', { name: robber?.name }) };
   else if (nextRobber?.id === view.you) hint = { em: '👀', text: R('Prepárate: cuando {name} termine, **te toca robarle a {name}**', { name: robber?.name }) };
   else hint = { em: '☕', text: S(t('{a} le roba a {b}. Espera tu turno', { a: robber?.name, b: victim?.name })) };
@@ -1831,6 +1905,27 @@ export function MyZone({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [spoken, settings.voice, popup]);
 
+  // tu cesto (en el estante o, mientras alguien roba, en la ventana flotante)
+  const handEl = me ? (
+            <Hand
+              cards={view.hand}
+              skin={skin}
+              back={myBack}
+              cover={settings.cover}
+              selected={selected}
+              fresh={fresh}
+              shaking={shaking}
+              targetIndex={isVictim && view.step === 'steal' ? view.aim : null}
+              offerIndex={me.offer}
+              twinKind={twinKind}
+              targetLabel={t('👀 {name} apunta aquí', { name: robber?.name })}
+              offering={(isVictim && view.step === 'steal') || offerMode}
+              canSelect={canPair}
+              onTap={tapCard}
+              onReorder={(order) => send({ t: 'reorder', order })}
+            />
+  ) : null;
+
   return (
     <>
         {!view.spectator && me && (
@@ -1840,7 +1935,7 @@ export function MyZone({
               <span>{hint.text}</span>
             </div>
             {folded ? (
-              <button type="button" className="fold-basket" onClick={() => setUnfold(true)} title={t('Ver tu cesto')}>
+              <button type="button" className="fold-basket" onClick={() => setBasketOpen(true)} title={t('Ver tu cesto')}>
                 <span className="fold-backs" aria-hidden>
                   {Array.from({ length: Math.min(5, me.count) }, (_, i) => (
                     <CardBack key={i} back={myBack} style={{ ['--i' as string]: i - (Math.min(5, me.count) - 1) / 2 }} />
@@ -1860,23 +1955,7 @@ export function MyZone({
                 onTap={stream!.open}
               />
             ) : (
-            <Hand
-              cards={view.hand}
-              skin={skin}
-              back={myBack}
-              cover={settings.cover}
-              selected={selected}
-              fresh={fresh}
-              shaking={shaking}
-              targetIndex={isVictim && view.step === 'steal' ? view.aim : null}
-              offerIndex={me.offer}
-              twinKind={twinKind}
-              targetLabel={t('👀 {name} apunta aquí', { name: robber?.name })}
-              offering={(isVictim && view.step === 'steal') || offerMode}
-              canSelect={canPair}
-              onTap={tapCard}
-              onReorder={(order) => send({ t: 'reorder', order })}
-            />
+              handEl
             )}
             {/* estante: herramientas del cesto (siempre a la vista, con su nombre) y la acción del
                 momento, siempre en el mismo sitio: al cambiar no se mueve nada */}
@@ -1894,6 +1973,7 @@ export function MyZone({
                   <Icon name="hide" />
                   <span className="tool-lbl">{t('Esconder')}</span>
                 </button>
+                {!prep && (
                 <button
                   type="button"
                   className={`tool ${hotPeek ? 'hot' : ''}`}
@@ -1904,6 +1984,7 @@ export function MyZone({
                   <Icon name="spectate" />
                   <span className="tool-lbl">{t('Mi mano')}</span>
                 </button>
+                )}
                 <button
                   type="button"
                   className={`tool ${settings.autoPairs ? 'on' : ''}`}
@@ -1925,19 +2006,26 @@ export function MyZone({
                   <button className="btn lav pulse" onClick={() => send({ t: 'draw' })}>
                     {ico(t('🫧 Sacar de la lavadora'))}
                   </button>
-                ) : robberAct && view.doneAt ? (
-                  <span className="turn-passing" role="status">
-                    <Icon name="arrow-right" /> {t('Pasando el turno')}
-                  </span>
-                ) : stealing && unfold ? (
-                  <button type="button" className="btn ghost" onClick={() => setUnfold(false)}>
-                    {t('Guardar mi cesto')}
+                ) : canEnd ? (
+                  <button
+                    className="btn big pulse"
+                    onClick={() => {
+                      sfx.select();
+                      send({ t: 'end' });
+                    }}
+                  >
+                    {ico(t('✓ ¡Listo!'))}
                   </button>
                 ) : null}
               </div>
             </div>
             )}
             {peek && <HandPreview view={view} me={me} send={send} onClose={() => setPeek(false)} />}
+            {folded && basketOpen && (
+              <BasketModal count={me.count} onClose={() => setBasketOpen(false)}>
+                {hidden ? <p className="muted">{t('Tus calcetines están escondidos en esta pestaña')}</p> : handEl}
+              </BasketModal>
+            )}
           </div>
         )}
         {view.spectator && (
@@ -1960,10 +2048,13 @@ export function MyZone({
 }
 
 /** «Tú robas a Ana», «Ana roba a ti»… con cada caso traducido. */
-function StatusLine({ t, robber, victim, stealing }: { t: T; robber: string | null; victim: string | null; stealing: boolean }) {
+function StatusLine({ t, robber, victim, stealing, arranging = false }: { t: T; robber: string | null; victim: string | null; stealing: boolean; arranging?: boolean }) {
   // robber/victim null = eres tú
-  const key =
-    robber === null
+  const key = arranging
+    ? victim === null
+      ? 'Acomoda tus calcetines'
+      : '**{b}** está organizando sus calcetines'
+    : robber === null
       ? stealing
         ? 'Tú robas a **{b}**'
         : 'Tú robaste a **{b}**'
@@ -2190,6 +2281,31 @@ function HandPreview({ view, me, send, onClose }: { view: PublicView; me: Public
     <div className="modal-backdrop mano-backdrop" onClick={onClose}>
       <div className="modal panel mano-modal-box" role="dialog" onClick={(e) => e.stopPropagation()}>
         <Mano view={view} me={me} send={send} mode="modal" onClose={onClose} />
+      </div>
+    </div>
+  );
+}
+
+/** «Tu cesto» mientras alguien roba: una ventana encima del juego (la mesa no se mueve). */
+function BasketModal({ count, onClose, children }: { count: number; onClose: () => void; children: React.ReactNode }) {
+  const t = useT();
+  useEffect(() => {
+    const esc = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    window.addEventListener('keydown', esc);
+    return () => window.removeEventListener('keydown', esc);
+  }, [onClose]);
+  return (
+    <div className="modal-backdrop basket-backdrop" onClick={onClose}>
+      <div className="modal panel basket-modal-box" role="dialog" aria-label={t('Tu cesto')} onClick={(e) => e.stopPropagation()}>
+        <header className="basket-head">
+          <h2>
+            <Icon name="basket" /> {t('Tu cesto')} <b>{count}</b>
+          </h2>
+          <button type="button" className="modal-x" onClick={onClose} aria-label={t('Cerrar')}>
+            <Icon name="close" />
+          </button>
+        </header>
+        <div className="my-area basket-hand">{children}</div>
       </div>
     </div>
   );

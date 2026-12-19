@@ -20,8 +20,8 @@ type Send = (msg: ClientMsg) => void;
  * (cambian los calcetines, no los lugares) y ofrece uno para despistar. «Mostrar» los voltea solo
  * para ti y «Ordenadas» los enseña en fila, sin moverlos del campo.
  *
- * - `stage`: la ventana obligatoria cuando te van a robar (con «¡Listo!» y el tiempo) y mientras
- *   eligen, hasta que te roban.
+ * - `stage`: la ventana obligatoria cuando te van a robar (con el tiempo): tus calcetines no salen a
+ *   la mesa hasta que pulsas «Poner en la mesa» (o se acaba el tiempo).
  * - `modal`: la misma Mano abierta a mano, para dejarla lista desde antes.
  */
 export function Mano({
@@ -58,7 +58,7 @@ export function Mano({
   const spots = useMemo(() => spotsFor(me.layout, n, me.layoutSeed, me.free), [me.layout, n, me.layoutSeed, me.free]);
   const skin = equippedKey(profile, 'peste');
   const back = me.cosmetics.back;
-  const arranging = mode === 'stage' && waitLeft > 0;
+  const arranging = mode === 'stage';
 
   // al mover o girar uno se pasa a forma libre con todos donde estaban (la forma de antes es el punto de partida)
   const change = (i: number, s: Spot) => {
@@ -81,14 +81,7 @@ export function Mano({
     return [...hand].sort((a, b) => (a.kind === PESTE_ID ? 1 : 0) - (b.kind === PESTE_ID ? 1 : 0) || a.kind.localeCompare(b.kind));
   }, [hand]);
 
-  const title =
-    mode === 'modal'
-      ? t('Así te ven los demás')
-      : arranging
-        ? t('Acomoda tus calcetines para {name}', { name: robber?.name ?? '' })
-        : view.aim === null
-          ? t('{name} va a robarte un calcetín', { name: robber?.name ?? '' })
-          : t('{name} está eligiendo uno', { name: robber?.name ?? '' });
+  const title = mode === 'modal' ? t('Así te ven los demás') : t('Acomoda tus calcetines para {name}', { name: robber?.name ?? '' });
 
   return (
     <section className={`mano mano-${mode} ${arranging ? 'arranging' : ''}`} aria-label={title}>
@@ -104,7 +97,7 @@ export function Mano({
                 : t('Así los ven los demás')}
           </p>
         </div>
-        {arranging && (
+        {arranging && waitLeft > 0 && (
           <span className="mano-time" aria-live="polite">
             <Icon name="timer" /> {waitLeft}s
           </span>
@@ -226,7 +219,7 @@ export function Mano({
                 send({ t: 'arrangeReady' });
               }}
             >
-              {ico(t('✓ ¡Listo!'))}
+              {ico(t('✓ Poner en la mesa'))}
             </button>
           ) : (
             <button type="button" className="btn" onClick={onClose}>

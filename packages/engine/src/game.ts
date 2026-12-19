@@ -90,9 +90,7 @@ export const PAIR_OPTIONS = [0, 10, 15, 20, 25, 31];
 export const PAUSE_OPTIONS = [0, 60, 120, 180, 300];
 /** Tiempo para ordenar la mano antes de cada robo que puede elegir el anfitrión (0 = sin ventana). */
 /** Revelación al empezar los turnos: quién tiene menos calcetines y a quién le robará. */
-export const REVEAL_MS = 3000;
-/** Pausa corta antes de pasar el turno solo (se alcanza a ver lo que robaste o sacaste). */
-export const END_BEAT_MS = 1200;
+export const REVEAL_MS = 6000;
 export const ARRANGE_OPTIONS = [0, 10, 15, 20, 30];
 /** Pausas que puede pedir cada jugador por ronda. */
 export const MAX_PAUSES = 3;
@@ -283,8 +281,6 @@ export interface GameState {
   stealAt: number | null;
   /** Pausa mientras todos ven la tirada de dados: nadie juega hasta entonces. */
   holdUntil: number | null;
-  /** Quien roba ya no tiene nada que hacer: a esta hora el turno pasa solo. */
-  doneAt?: number | null;
   events: GameEvent[];
   seq: number;
   loserId: string | null;
@@ -363,8 +359,6 @@ export interface PublicView {
   deadline: number | null;
   /** Desde cuándo se puede robar (hora del servidor); null fuera del paso de robar. */
   stealAt: number | null;
-  /** Quien roba ya terminó: a esta hora pasa el turno solo (null si aún le falta algo). */
-  doneAt: number | null;
   /** Al empezar los turnos nadie juega hasta esta hora (dados y revelación); null si no. */
   holdUntil: number | null;
   events: GameEvent[];
@@ -945,7 +939,6 @@ export class Game {
     this.s.step = 'steal';
     this.s.stolen = null;
     this.s.drew = false;
-    this.s.doneAt = null;
     this.s.drawnId = null;
     this.s.aim = null;
     // primero quien va a ser robado ordena su mano (o, si es un bot, una cuenta atrás corta);
@@ -1124,21 +1117,15 @@ export class Game {
     this.checkOut(victim);
     // si el robado salió y el que queda solo tiene La Peste, la ronda ya está decidida
     this.settleIfLost();
-    this.markDone();
   }
 
-  /** ¿Quien roba ya hizo todo? (robó, no le quedan pares y no tiene que sacar de la lavadora) */
+  /** ¿Quien roba ya hizo todo? (robó, no le quedan pares y no tiene que sacar de la lavadora).
+   *  Entonces el turno pasa cuando pulsa «¡Listo!» (o, si no lo pulsa, al acabarse su tiempo). */
   turnDone(): boolean {
     if (this.s.phase !== 'turn' || this.s.step !== 'act') return false;
     const r = this.player(this.s.robberId);
     if (!r || r.left || r.hand.length === 0) return false;
     return !this.mustDraw() && !findPair(r.hand);
-  }
-
-  /** Si ya terminó, el turno pasa solo dentro de un momento (para ver lo que robó o sacó). */
-  private markDone() {
-    if (this.turnDone()) this.s.doneAt ??= this.now() + END_BEAT_MS;
-    else this.s.doneAt = null;
   }
 
   pair(id: string, a: string, b: string): Result {
@@ -1164,7 +1151,6 @@ export class Game {
     this.checkOut(p);
     if (this.s.phase === 'turn' && p.hand.length === 0) this.advance();
     else if (this.s.phase === 'prep' && this.active().length <= 1) this.finish();
-    else if (this.s.phase === 'turn') this.markDone();
     return ok;
   }
 
@@ -1188,7 +1174,6 @@ export class Game {
     this.s.drawnId = card.id;
     this.emit({ type: 'draw', by: id, cardId: card.id, kind: card.kind });
     this.settleIfLost();
-    this.markDone();
     return ok;
   }
 
@@ -1244,7 +1229,6 @@ export class Game {
     this.s.pause = null;
     this.s.deadline = null;
     this.s.stealAt = null;
-    this.s.doneAt = null;
     this.s.robberId = null;
     this.s.victimId = null;
     this.s.stolen = null;
@@ -1272,7 +1256,6 @@ export class Game {
     this.s.pause = null;
     this.s.deadline = null;
     this.s.stealAt = null;
-    this.s.doneAt = null;
     this.s.holdUntil = null;
     this.s.robberId = null;
     this.s.victimId = null;
@@ -1358,7 +1341,6 @@ export class Game {
     if (this.s.deadline !== null) this.s.deadline += used;
     if (this.s.holdUntil !== null) this.s.holdUntil += used;
     if (this.s.stealAt !== null) this.s.stealAt += used;
-    if (this.s.doneAt) this.s.doneAt += used;
     if (this.s.clock) this.s.clock.paused += Math.max(0, now - pz.since);
     this.s.pause = null;
     this.emit({ type: 'resume', by: pz.by, auto: auto || undefined });
@@ -1380,11 +1362,6 @@ export class Game {
       if (this.notReady().length) return true; // alguien se desmarcó a último momento
       return this.start(this.s.hostId ?? '').ok || true;
     }
-    if (this.s.doneAt && now >= this.s.doneAt && this.s.phase === 'turn') {
-      this.s.doneAt = null;
-      if (this.turnDone()) this.advance();
-      return true;
-    }
     if (this.s.deadline === null || now < this.s.deadline) return false;
     if (this.s.phase === 'prep') {
       // se acabó el tiempo: los pares que quedaban se guardan solos y todos pasan
@@ -1399,6 +1376,11 @@ export class Game {
     }
     if (this.s.phase === 'turn') {
       const p = this.player(this.s.robberId)!;
+      // ya había hecho todo y solo le faltó pulsar «¡Listo!»: el turno pasa sin contarlo como ausencia
+      if (this.turnDone()) {
+        this.advance();
+        return true;
+      }
       this.emit({ type: 'timeout', id: p.id });
       if (!p.bot) {
         p.timeouts += 1;
@@ -1474,7 +1456,6 @@ export class Game {
     if (this.s.startAt !== null) times.push(this.s.startAt);
     if (this.holding()) times.push(this.s.holdUntil!);
     if (this.waitingSteal()) times.push(this.s.stealAt!);
-    if (this.s.doneAt && !this.s.pause) times.push(this.s.doneAt);
     const since = this.leaderlessSince();
     if (since !== null) times.push(since + graceMs);
     return times.length ? Math.min(...times) : null;
@@ -1542,7 +1523,6 @@ export class Game {
       aim: s.aim,
       deadline: s.deadline,
       stealAt: s.step === 'steal' ? s.stealAt : null,
-      doneAt: s.phase === 'turn' && s.step === 'act' ? (s.doneAt ?? null) : null,
       holdUntil: s.phase === 'turn' && this.holding() ? s.holdUntil : null,
       events,
       loserId: s.loserId,

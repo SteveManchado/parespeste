@@ -28,7 +28,7 @@ interface Props {
   onPick?: (i: number, el: HTMLElement) => void;
   /** El dueño: arrastra y gira. Se avisa al soltar (o al terminar de girar). */
   onChange?: (i: number, s: Spot) => void;
-  /** El dueño tocó un calcetín sin moverlo. */
+  /** El dueño tocó un calcetín sin moverlo (también sin `onChange`: solo se toca, no se mueve). */
   onTap?: (i: number) => void;
   className?: string;
 }
@@ -38,12 +38,14 @@ interface Props {
 export function CardField({ count, spots, back, fx, faces, skin, aim = null, offer = null, aimLabel, offerLabel, pickable, onAim, onPick, onChange, onTap, className = '' }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const editable = !!onChange;
+  const touchable = editable || !!onTap;
   const cw = cardW(count);
   // lo que se está moviendo ahora (y lo soltado, hasta que el servidor lo confirme)
   const [live, setLive] = useState<{ i: number; s: Spot } | null>(null);
   const [held, setHeld] = useState<{ i: number; s: Spot } | null>(null);
   const [sel, setSel] = useState<number | null>(null);
-  const grab = useRef<{ i: number; mode: 'move' | 'turn'; dx: number; dy: number; sx: number; sy: number; moved: boolean; start: Spot } | null>(null);
+  // a0: ángulo del dedo al empezar a girar (se gira lo que se mueve el dedo, esté donde esté el asa)
+  const grab = useRef<{ i: number; mode: 'move' | 'turn'; dx: number; dy: number; sx: number; sy: number; moved: boolean; start: Spot; a0: number } | null>(null);
 
   const near = (a: Spot, b: Spot) => Math.abs(a.x - b.x) < 0.003 && Math.abs(a.y - b.y) < 0.003 && Math.abs(a.r - b.r) < 1.5;
   useEffect(() => {
@@ -72,13 +74,15 @@ export function CardField({ count, spots, back, fx, faces, skin, aim = null, off
     return { x: r.left + shown[i].x * r.width, y: r.top + shown[i].y * r.height };
   };
 
+  const angle = (c: { x: number; y: number }, e: { clientX: number; clientY: number }) => (Math.atan2(e.clientY - c.y, e.clientX - c.x) * 180) / Math.PI;
   const down = (i: number, mode: 'move' | 'turn') => (e: React.PointerEvent) => {
-    if (!editable || e.button > 0) return;
+    if (!touchable || e.button > 0) return;
+    if (mode === 'turn' && !editable) return;
     e.preventDefault();
     e.stopPropagation();
     (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
     const c = center(i);
-    grab.current = { i, mode, dx: e.clientX - c.x, dy: e.clientY - c.y, sx: e.clientX, sy: e.clientY, moved: false, start: shown[i] };
+    grab.current = { i, mode, dx: e.clientX - c.x, dy: e.clientY - c.y, sx: e.clientX, sy: e.clientY, moved: false, start: shown[i], a0: angle(c, e) };
   };
   const frame = useRef(0);
   const move = (e: React.PointerEvent) => {
@@ -87,13 +91,14 @@ export function CardField({ count, spots, back, fx, faces, skin, aim = null, off
     if (!g || !r) return;
     if (!g.moved && Math.hypot(e.clientX - g.sx, e.clientY - g.sy) < 6) return;
     g.moved = true;
+    if (!editable) return; // solo se toca: no se mueve
     let s: Spot;
     if (g.mode === 'move') {
       s = clampSpot({ x: (e.clientX - g.dx - r.left) / r.width, y: (e.clientY - g.dy - r.top) / r.height, r: g.start.r }, count);
     } else {
       const c = center(g.i);
-      let deg = (Math.atan2(e.clientY - c.y, e.clientX - c.x) * 180) / Math.PI + 90;
-      deg = ((deg + 540) % 360) - 180;
+      let deg = g.start.r + angle(c, e) - g.a0;
+      deg = ((((deg + 180) % 360) + 360) % 360) - 180;
       // cerca de derecho se queda derecho
       if (Math.abs(deg) < 5) deg = 0;
       s = { ...g.start, r: Math.round(deg) };
@@ -106,10 +111,10 @@ export function CardField({ count, spots, back, fx, faces, skin, aim = null, off
     grab.current = null;
     cancelAnimationFrame(frame.current);
     if (!g) return;
-    if (!g.moved) {
+    if (!g.moved || !editable) {
       setLive(null);
-      if (g.mode === 'move') {
-        setSel(g.i);
+      if (g.mode === 'move' && !g.moved) {
+        if (editable) setSel(g.i);
         onTap?.(g.i);
       }
       return;
@@ -136,12 +141,12 @@ export function CardField({ count, spots, back, fx, faces, skin, aim = null, off
     <div className={`cfield-wrap ${className}`}>
       <div
         ref={box}
-        className={`cfield ${editable ? 'editable' : ''} ${pickable ? 'pickable' : ''} fx-on-${fx ?? 'ninguno'}`}
+        className={`cfield ${editable ? 'editable' : ''} ${touchable && !editable ? 'tappable' : ''} ${pickable ? 'pickable' : ''} fx-on-${fx ?? 'ninguno'}`}
         style={{ ['--ratio' as string]: FIELD_RATIO }}
         onMouseLeave={() => onAim?.(null)}
-        onPointerMove={editable ? move : undefined}
-        onPointerUp={editable ? up : undefined}
-        onPointerCancel={editable ? up : undefined}
+        onPointerMove={touchable ? move : undefined}
+        onPointerUp={touchable ? up : undefined}
+        onPointerCancel={touchable ? up : undefined}
       >
         <BackFx fx={fx} />
         {shown.map((s, i) => {
@@ -166,7 +171,7 @@ export function CardField({ count, spots, back, fx, faces, skin, aim = null, off
                 transform: `rotate(${s.r}deg)`,
                 ['--unrot' as string]: `${-s.r}deg`,
               }}
-              onPointerDown={editable ? down(i, 'move') : undefined}
+              onPointerDown={touchable ? down(i, 'move') : undefined}
               onWheel={editable ? wheel(i) : undefined}
               onMouseEnter={pickable ? () => onAim?.(i) : undefined}
               onClick={pickable ? (e) => onPick?.(i, e.currentTarget.firstElementChild as HTMLElement) : undefined}

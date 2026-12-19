@@ -251,19 +251,16 @@ const STEPS: Step[] = [
     done: (g) => !findPair(mine(g).hand),
   },
   {
-    title: '✓ Tu turno pasa solo',
-    text: 'Ya no te queda nada por hacer: cuando robaste, colgaste tus pares y (si hacía falta) sacaste de la lavadora, el turno pasa solo',
+    title: '✓ ¡Listo!',
+    text: 'Ya no te queda nada por hacer: robaste, colgaste tus pares y sacaste de la lavadora. Pulsa **¡Listo!** para pasar el turno',
+    focus: 'act',
     at: 'top',
-    next: 'Siguiente',
-    act: async (c) => {
-      c.g.endTurn(ME);
-      c.refresh();
-      await c.wait(500);
-    },
+    allow: ['end'],
+    done: (g) => g.s.robberId !== ME,
   },
   {
     title: '🖐️ Tu mano',
-    text: 'Ahora Lana te va a robar. Antes de cada robo tienes unos segundos para acomodar tu **mano**: arrastra, gira o elige una forma. Lana solo ve los dorsos',
+    text: 'Ahora Lana te va a robar. Antes de cada robo acomodas tu **mano**: arrastra, gira o elige una forma. Tus calcetines no salen a la mesa hasta que lo digas',
     focus: 'mano',
     at: 'top',
     next: 'Siguiente',
@@ -282,6 +279,14 @@ const STEPS: Step[] = [
     at: 'top',
     allow: ['offer'],
     done: (g) => mine(g).hand.find((c) => c.id === mine(g).offer)?.kind === PESTE_ID,
+  },
+  {
+    title: '🧺 A la mesa',
+    text: 'Pulsa **Poner en la mesa**: tus calcetines salen boca abajo y Lana ya puede elegir',
+    focus: 'place',
+    at: 'top',
+    allow: ['arrangeReady'],
+    done: (_g, d) => d.did.has('arrangeReady'),
   },
   {
     title: '😬 Lana te roba',
@@ -448,6 +453,11 @@ export function Tutorial() {
 
   const free = step >= STEPS.length;
   const cur = free ? null : STEPS[step];
+  // sin cuenta atrás, tu Mano se queda abierta hasta que pulsas «Poner en la mesa» (una vez por robo)
+  const [placed, setPlaced] = useState(false);
+  const turnKey = view?.phase === 'turn' ? `${view.robberId}-${view.step}` : '';
+  useEffect(() => setPlaced(false), [turnKey]);
+  const holdArrange = view?.phase === 'turn' && view.step === 'steal' && view.victimId === ME && !placed;
 
   const go = useCallback((n: number) => {
     did.current = new Set();
@@ -542,6 +552,11 @@ export function Tutorial() {
           break;
         case 'arrange':
           r = g.arrange(ME, m.pos);
+          break;
+        case 'arrangeReady':
+          // sin tiempo en el tutorial: «Poner en la mesa» solo cierra tu Mano
+          r = g.arrangeReady(ME);
+          setPlaced(true);
           break;
         default:
           return;
@@ -721,7 +736,7 @@ export function Tutorial() {
       </div>
 
       {view.phase === 'prep' || view.phase === 'turn' ? (
-        <GameView view={view} send={send} fx={fx} fresh={fresh} bubbles={{}} settings={settings} stream={NO_STREAM} />
+        <GameView view={view} send={send} fx={fx} fresh={fresh} bubbles={{}} settings={settings} stream={NO_STREAM} holdArrange={holdArrange} />
       ) : null}
 
       {box && (

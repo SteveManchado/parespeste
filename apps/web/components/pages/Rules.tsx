@@ -54,7 +54,7 @@ export function Rules() {
             '**Roba** un calcetín a tu vecino. No ves cuál es',
             '¿Hace par con uno tuyo? **Guárdalo**',
             '¿No hace par? **Saca uno de la lavadora.** Si ese hace par, también lo guardas',
-            'Cuando ya no te queda nada por hacer, **tu turno pasa solo**. Ahora tu otro vecino te roba a ti',
+            'Cuando ya no te queda nada por hacer, pulsa **¡Listo!**. Ahora tu otro vecino te roba a ti',
           ])}
         </ol>
         <p className="muted">{t('Solo puedes guardar pares en tu turno, después de robar')}</p>
@@ -62,7 +62,7 @@ export function Rules() {
           <B k="Con un par en tu cesto no puedes seguir: ni **¡Listo!**, ni la lavadora, ni pasar el turno. Si se acaba el tiempo, se guardan solos" />
         </p>
         <p className="muted">
-          <B k="Antes de cada robo, a quien van a robar le dan unos segundos (**15** si la sala no dice otra cosa) para acomodar su **mano**; con **¡Listo!** se roba enseguida. En los últimos **5 segundos** de tu turno el celular pita y vibra para que te apures" />
+          <B k="Antes de cada robo, a quien van a robar le dan unos segundos (**15** si la sala no dice otra cosa) para acomodar su **mano**. Sus calcetines salen a la mesa cuando pulsa **Poner en la mesa** (o se acaba el tiempo) y solo entonces se puede robar. En los últimos **5 segundos** de tu turno el celular pita y vibra para que te apures" />
         </p>
 
         <h2>{t('4. Fin de la ronda')}</h2>

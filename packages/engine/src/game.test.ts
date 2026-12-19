@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Game, ARRANGE_OPTIONS, DECK_TABLE, DICE_MS, MAX_PAUSES, PAIR_OPTIONS, PESTE_ID, START_COUNTDOWN_MS, STEAL_WAIT_MS, END_BEAT_MS, REVEAL_MS, dealPlan, deckKinds, findPair } from './index';
+import { Game, ARRANGE_OPTIONS, DECK_TABLE, DICE_MS, MAX_PAUSES, PAIR_OPTIONS, PESTE_ID, START_COUNTDOWN_MS, STEAL_WAIT_MS, REVEAL_MS, dealPlan, deckKinds, findPair } from './index';
 
 function rng(seed: number) {
   let s = seed >>> 0;
@@ -998,44 +998,46 @@ describe('ordenar la mano antes de que te roben', () => {
   });
 });
 
-describe('el turno pasa solo cuando ya no queda nada que hacer', () => {
+describe('el turno pasa cuando quien robó pulsa «¡Listo!»', () => {
   /** Hasta el momento de robar (el robado dice «Listo» enseguida). */
   function toSteal(seed: number) {
     const { g, advance } = setup(3, seed);
     g.start('p0');
     readyAll(g);
-    advance(DICE_MS * 8);
+    advance(DICE_MS * 8 + REVEAL_MS);
     g.arrangeReady(g.s.victimId!);
     return { g, advance };
   }
+  /** Roba, guarda pares y saca de la lavadora si toca: ya no le queda nada. */
+  function finishTurn(g: Game, r: string) {
+    g.steal(r, 0);
+    const p = g.player(r)!;
+    for (let pr = findPair(p.hand); pr; pr = findPair(p.hand)) g.pair(r, pr[0].id, pr[1].id);
+    if (g.mustDraw()) g.draw(r);
+    for (let pr = findPair(p.hand); pr; pr = findPair(p.hand)) g.pair(r, pr[0].id, pr[1].id);
+  }
 
-  it('tras robar y guardar pares, pasa el turno a la pausa corta (sin botón)', () => {
+  it('aunque ya no le quede nada, el turno no pasa solo: espera a «¡Listo!»', () => {
     let checked = 0;
     for (let seed = 1; seed < 40 && checked < 5; seed++) {
       const { g, advance } = toSteal(seed);
       const r = g.s.robberId!;
-      g.steal(r, 0);
-      const p = g.player(r)!;
-      for (let pr = findPair(p.hand); pr; pr = findPair(p.hand)) g.pair(r, pr[0].id, pr[1].id);
-      if (g.mustDraw()) g.draw(r);
-      for (let pr = findPair(p.hand); pr; pr = findPair(p.hand)) g.pair(r, pr[0].id, pr[1].id);
+      finishTurn(g, r);
       if (g.s.phase !== 'turn' || g.s.robberId !== r) continue;
       expect(g.turnDone()).toBe(true);
-      expect(g.viewFor(r).doneAt).toBe(g.s.doneAt);
-      advance(END_BEAT_MS - 10);
-      expect(g.tick()).toBe(false);
+      advance(3000);
+      g.tick();
       expect(g.s.robberId).toBe(r);
-      advance(20);
-      expect(g.tick()).toBe(true);
+      expect(g.endTurn(r).ok).toBe(true);
       expect(g.s.robberId).not.toBe(r);
+      expect(g.s.victimId).toBe(r); // ahora le roban a él: le toca acomodar su mano
       expect(g.s.step).toBe('steal');
-      expect(g.s.doneAt).toBeNull();
       checked++;
     }
     expect(checked).toBeGreaterThan(0);
   });
 
-  it('con pares por guardar o la lavadora pendiente no pasa solo', () => {
+  it('con pares por guardar o la lavadora pendiente no puede terminar', () => {
     let checked = 0;
     for (let seed = 1; seed < 60 && checked < 3; seed++) {
       const { g } = toSteal(seed);
@@ -1044,28 +1046,24 @@ describe('el turno pasa solo cuando ya no queda nada que hacer', () => {
       if (g.s.phase !== 'turn') continue;
       if (findPair(g.player(r)!.hand) || g.mustDraw()) {
         expect(g.turnDone()).toBe(false);
-        expect(g.s.doneAt ?? null).toBeNull();
+        expect(g.endTurn(r).ok).toBe(false);
         checked++;
       }
     }
     expect(checked).toBeGreaterThan(0);
   });
 
-  it('la pausa corre la hora de pasar el turno', () => {
+  it('si se le acaba el tiempo sin pulsar «¡Listo!», pasa sin contarlo como ausencia', () => {
     for (let seed = 1; seed < 60; seed++) {
       const { g, advance } = toSteal(seed);
       const r = g.s.robberId!;
-      g.steal(r, 0);
-      const p = g.player(r)!;
-      for (let pr = findPair(p.hand); pr; pr = findPair(p.hand)) g.pair(r, pr[0].id, pr[1].id);
-      if (g.mustDraw()) continue;
-      if (!g.turnDone()) continue;
-      const at = g.s.doneAt!;
-      expect(g.requestPause(r).ok).toBe(true);
-      advance(5000);
-      expect(g.tick()).toBe(false);
-      g.resume(r);
-      expect(g.s.doneAt).toBe(at + 5000);
+      finishTurn(g, r);
+      if (g.s.phase !== 'turn' || g.s.robberId !== r || !g.turnDone()) continue;
+      advance(g.s.deadline! - advance(0) + 1); // advance(0) = la hora actual
+      expect(g.tick()).toBe(true);
+      expect(g.s.robberId).not.toBe(r);
+      expect(g.player(r)!.timeouts).toBe(0);
+      expect(g.player(r)!.auto).toBe(false);
       return;
     }
     throw new Error('ninguna semilla sirvió');
