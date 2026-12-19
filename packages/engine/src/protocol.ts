@@ -1,4 +1,4 @@
-import type { Cosmetics, Layout, PublicView, Phase, Settings } from './game';
+import type { Cosmetics, FreePos, Layout, PublicView, Phase, Settings } from './game';
 
 export type ClientMsg =
   | { t: 'hello'; name: string; avatar: string; cosmetics: Cosmetics; layout?: Layout; pub?: boolean; scene?: string; token?: string; watch?: boolean; fav?: string; legends?: string[]; moveFrom?: string }
@@ -28,7 +28,10 @@ export type ClientMsg =
   | { t: 'shuffle' }
   | { t: 'layout'; layout: Layout }
   | { t: 'offer'; index: number | null; card?: string | null }
-  | { t: 'arrange'; pos: Record<string, [number, number]> }
+  /** Forma libre: dónde quedó cada calcetín (x, y entre 0 y 1) y, si lo giraste, el ángulo. */
+  | { t: 'arrange'; pos: Record<string, FreePos> }
+  /** Quien va a ser robado terminó de ordenar su mano: ya le pueden robar. */
+  | { t: 'arrangeReady' }
   | { t: 'chat'; text: string }
   | { t: 'emote'; emote: string }
   /** Radio: un mensaje de voz ya grabado (audio en base64, como mucho RADIO_MAX_MS). */

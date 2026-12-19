@@ -1,6 +1,16 @@
 'use client';
 
 import { getSettings } from './settings';
+import { REACTION_ART } from './art';
+import { iconFor } from './icons';
+
+/** Dibujo de la app para una partícula (si no lo hay, queda el emoji). */
+function particleArt(e: string): string | null {
+  const icon = iconFor(e);
+  if (icon) return `/art/icons/${icon}.webp`;
+  const r = REACTION_ART[e];
+  return r ? `/art/reactions/${r}.webp` : null;
+}
 
 // Efectos de partículas ligeros (DOM + CSS, sin librerías). Respetan «menos animaciones».
 
@@ -38,7 +48,15 @@ export function burst(target: Element | string | null | { x: number; y: number }
   for (let i = 0; i < count; i++) {
     const p = document.createElement('span');
     p.className = 'fx-p';
-    p.textContent = emojis[i % emojis.length];
+    const e = emojis[i % emojis.length];
+    const art = particleArt(e);
+    if (art) {
+      const img = document.createElement('img');
+      img.src = art;
+      img.alt = '';
+      img.draggable = false;
+      p.appendChild(img);
+    } else p.textContent = e;
     const a = Math.random() * Math.PI * 2;
     const d = (60 + Math.random() * 90) * spread;
     p.style.left = `${x}px`;
@@ -143,5 +161,62 @@ export function flyPair(aId: string, bId: string, drawerSel = '.drawer') {
         pulse(drawer);
       }
     };
+  });
+}
+
+
+// ---------- el calcetín robado vuela del cesto del robado al tuyo ----------
+let picked: { rect: DOMRect; html: string; at: number } | null = null;
+
+/** Recuerda el dorso que tocaste para robar (al llegar el robo, ese dorso ya no está en la mesa). */
+export function notePick(el: Element | null) {
+  if (!el) return;
+  picked = { rect: el.getBoundingClientRect(), html: el.outerHTML, at: Date.now() };
+}
+
+/** El dorso que robaste vuela hasta su sitio en tu cesto y se voltea. */
+export function flySteal(cardId: string) {
+  const from = picked && Date.now() - picked.at < 4000 ? picked : null;
+  picked = null;
+  if (calm() || !from) return;
+  requestAnimationFrame(() => {
+    const target = document.querySelector<HTMLElement>(`.hand [data-id="${CSS.escape(cardId)}"]`);
+    if (!target) return;
+    const to = target.getBoundingClientRect();
+    const box = document.createElement('div');
+    box.innerHTML = from.html;
+    const clone = box.firstElementChild as HTMLElement | null;
+    if (!clone) return;
+    clone.classList.remove('targeted', 'offered', 'pickable', 'moving', 'sel');
+    Object.assign(clone.style, {
+      position: 'fixed',
+      left: `${from.rect.left}px`,
+      top: `${from.rect.top}px`,
+      width: `${from.rect.width}px`,
+      height: `${from.rect.height}px`,
+      margin: '0',
+      transform: 'none',
+      zIndex: '9999',
+      pointerEvents: 'none',
+    });
+    layer().appendChild(clone);
+    target.style.visibility = 'hidden';
+    const dx = to.left + to.width / 2 - (from.rect.left + from.rect.width / 2);
+    const dy = to.top + to.height / 2 - (from.rect.top + from.rect.height / 2);
+    const k = to.width / Math.max(1, from.rect.width);
+    const anim = clone.animate(
+      [
+        { transform: 'translate(0, 0) scale(1) rotate(0deg)' },
+        { transform: `translate(${dx * 0.5}px, ${dy * 0.5 - 60}px) scale(${(1 + k) / 2 + 0.15}) rotate(-8deg)`, offset: 0.5 },
+        { transform: `translate(${dx}px, ${dy}px) scale(${k}) rotate(0deg)` },
+      ],
+      { duration: 620, easing: 'cubic-bezier(0.3, 0.7, 0.3, 1)' },
+    );
+    const done = () => {
+      clone.remove();
+      target.style.visibility = '';
+    };
+    anim.onfinish = done;
+    setTimeout(done, 1200);
   });
 }

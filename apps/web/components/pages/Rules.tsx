@@ -54,15 +54,15 @@ export function Rules() {
             '**Roba** un calcetín a tu vecino. No ves cuál es',
             '¿Hace par con uno tuyo? **Guárdalo**',
             '¿No hace par? **Saca uno de la lavadora.** Si ese hace par, también lo guardas',
-            'Pulsa **Terminar turno**. Ahora tu otro vecino te roba a ti',
+            'Cuando ya no te queda nada por hacer, **tu turno pasa solo**. Ahora tu otro vecino te roba a ti',
           ])}
         </ol>
         <p className="muted">{t('Solo puedes guardar pares en tu turno, después de robar')}</p>
         <p className="muted">
-          <B k="Con un par en tu cesto no puedes seguir: ni **¡Listo!**, ni la lavadora, ni **Terminar turno**. Si se acaba el tiempo, se guardan solos" />
+          <B k="Con un par en tu cesto no puedes seguir: ni **¡Listo!**, ni la lavadora, ni pasar el turno. Si se acaba el tiempo, se guardan solos" />
         </p>
         <p className="muted">
-          <B k="Cada turno empieza con una cuenta de **3 segundos**: hasta que termina no se puede robar. En los últimos **5 segundos** de tu turno el celular pita y vibra para que te apures" />
+          <B k="Antes de cada robo, a quien van a robar le dan unos segundos (**15** si la sala no dice otra cosa) para acomodar su **mano**; con **¡Listo!** se roba enseguida. En los últimos **5 segundos** de tu turno el celular pita y vibra para que te apures" />
         </p>
 
         <h2>{t('4. Fin de la ronda')}</h2>
@@ -78,8 +78,7 @@ export function Rules() {
         <h2>{t('Ayudas en la partida')}</h2>
         <ul>
           {li([
-            '**🔀 Barajar** y las formas de mostrar tu cesto despistan a quien te roba',
-            '**👁️ Cómo me ven:** mira tu cesto como lo ve quien te roba y elige su forma',
+            '**👁️ Mi mano:** tus calcetines tal como los ve quien te roba. Arrástralos, gíralos, elige una forma, **🔀 barájalos** (cambian los calcetines, no los lugares) u **🎣 ofrece** uno para despistar',
             '**🧺 Auto:** guarda tus pares en cuanto puedes juntar',
             '**🙈 Esconder:** tus calcetines solo se ven al mantenerlos pulsados',
           ])}

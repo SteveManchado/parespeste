@@ -36,7 +36,7 @@ export const EMOJI_ICON: Record<string, IconName> = {
   '🪰': 'fly', '🍿': 'popcorn', '😬': 'victim', '😱': 'victim', '🎉': 'party', '🥳': 'party', '🫧': 'bubbles',
   '🙈': 'hide', '👋': 'wave', '❤': 'heart', '💖': 'heart', '💚': 'heart', '↩': 'back', '👉': 'point',
   '🇪🇸': 'flag-es', '🇬🇧': 'flag-en', '🇧🇷': 'flag-pt', '🇫🇷': 'flag-fr', '🇮🇹': 'flag-it', '🇩🇪': 'flag-de',
-  '🕹': 'arcade', '⏹': 'stop', '🖼': 'picture', '⭕': 'frame',
+  '🕹': 'arcade', '📣': 'invite', '⏹': 'stop', '🖼': 'picture', '⭕': 'frame',
 };
 
 const EMOJI_RE = new RegExp(`(${Object.keys(EMOJI_ICON).join('|')})\uFE0F?`, 'gu');

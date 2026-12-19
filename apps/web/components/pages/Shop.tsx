@@ -2,6 +2,7 @@
 
 import { ItemUnlock } from '@/components/Unlock';
 import { FxBack } from '@/components/BackFx';
+import { CategoryIcon } from '@/components/PrizeArt';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { PESTE_ID } from '@pp/engine';
@@ -656,19 +657,6 @@ export function Tienda() {
   );
 }
 
-/** Icono de cada categoría con el arte del juego (no el emoji del sistema). Avatares, dorsos y
- *  reacciones usan un ejemplo de su categoría. */
-function CategoryIcon({ c }: { c: Category }) {
-  const src: Partial<Record<Category, string>> = {
-    avatar: '/art/avatars/cat.webp',
-    back: '/art/backs/cesto.webp',
-    frame: '/art/icons/frame.webp',
-    emotes: '/art/reactions/laugh.webp',
-    fondo: '/art/icons/picture.webp',
-  };
-  // eslint-disable-next-line @next/next/no-img-element
-  return src[c] ? <img className={`ico cat-ico cat-${c}`} src={src[c]} alt="" aria-hidden draggable={false} /> : <>{ico(CATEGORY_ICON[c])}</>;
-}
 
 /** Emblema de un pack: el avatar o el icono ilustrado que le corresponde; si no hay, el emoji. */
 function BundleEmblem({ emoji }: { emoji: string }) {

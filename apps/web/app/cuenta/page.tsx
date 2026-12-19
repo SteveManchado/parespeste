@@ -118,7 +118,7 @@ function PublicProfilePanel({ p, t }: { p: Profile; t: T }) {
         )}
         <span>
           <b>{p.fav ? t(getSock(p.fav).name) : t('Ninguno')}</b>
-          <small className="muted">{t('Elígelo en la Calcepedia con la estrella ⭐')}</small>
+          <small className="muted">{ico(t('Elígelo en la Calcepedia con la estrella ⭐'))}</small>
         </span>
       </Link>
       <div className="row" style={{ marginTop: 12 }}>

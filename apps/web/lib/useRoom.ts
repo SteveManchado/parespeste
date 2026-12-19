@@ -30,8 +30,31 @@ export const wasJoined = (code: string) => typeof window !== 'undefined' && sess
 /** ¿Usas en esta sala un ícono distinto al de tu perfil? */
 export const hasRoomAvatar = (code: string) => typeof window !== 'undefined' && !!sessionStorage.getItem(roomAvatarKey(code));
 
+/** Jugadas que solo valen una vez por momento del juego: si se tocan muy rápido varias veces, solo
+ *  sale la primera (las demás llegarían tarde y el servidor contestaría «No es tu turno»). */
+const ONCE_PER_STATE = new Set<ClientMsg['t']>(['steal', 'draw', 'end', 'ready', 'arrangeReady', 'pair']);
+/** Errores de «llegaste tarde»: la jugada ya no vale porque el juego avanzó justo antes. Si hace poco
+ *  llegó un estado nuevo, no se avisan (el jugador ya ve el juego como quedó). */
+const LATE_ERRORS = new Set([
+  'No es tu turno',
+  'No es tu turno de robar',
+  'Ahora no se puede robar',
+  'No hay cartas que robar',
+  'Ahora no puedes sacar de la lavadora',
+  'Ya sacaste un calcetín de la lavadora este turno',
+  'Ya hiciste par con el calcetín robado: no necesitas la lavadora',
+  'Solo puedes guardar pares en tu turno, después de robar',
+  'Ahora no se pueden guardar pares',
+  'Ahora no es la preparación',
+  'Esos calcetines no están en tu cesto',
+  'Espera a que termine la cuenta para robar',
+]);
+
 export function useRoom(code: string) {
   const [view, setView] = useState<PublicView | null>(null);
+  /** Jugadas enviadas que aún esperan el siguiente estado (para no mandarlas dos veces). */
+  const inflight = useRef(new Map<string, number>());
+  const lastState = useRef(0);
   const [peek, setPeek] = useState<RoomPeek | null>(null);
   const [pending, setPending] = useState(false);
   const [joinError, setJoinError] = useState<string | null>(null);
@@ -127,6 +150,8 @@ export function useRoom(code: string) {
         noteRoom(code, v);
       } else if (msg.t !== 'chat' && msg.t !== 'emote' && msg.t !== 'radio' && msg.t !== 'radioRec') trace('recv', msg.t === 'error' || msg.t === 'joinError' ? `${msg.t}: ${msg.error}` : msg.t === 'elsewhere' ? `elsewhere ${msg.code}` : msg.t);
       if (msg.t === 'state') {
+        inflight.current.clear();
+        lastState.current = Date.now();
         offset.current = msg.serverNow - Date.now();
         setView(msg.view);
         setPending(false);
@@ -170,6 +195,7 @@ export function useRoom(code: string) {
       } else if (msg.t === 'chat') {
         setChat(msg.msgs);
       } else if (msg.t === 'error') {
+        if (LATE_ERRORS.has(msg.error) && Date.now() - lastState.current < 2500) return;
         const id = ++seq.current;
         setErrors((x) => [...x.slice(-3), { id, text: msg.error }]);
         setTimeout(() => setErrors((x) => x.filter((m) => m.id !== id)), 2800);
@@ -199,6 +225,12 @@ export function useRoom(code: string) {
       forgetRoom(code);
       sessionStorage.removeItem(joinedKey(code));
       sessionStorage.removeItem(roomAvatarKey(code));
+    }
+    if (ONCE_PER_STATE.has(msg.t)) {
+      const key = msg.t === 'pair' ? `pair:${msg.a}:${msg.b}` : msg.t;
+      const at = inflight.current.get(key);
+      if (at && Date.now() - at < 2000) return;
+      inflight.current.set(key, Date.now());
     }
     sock.current?.send(JSON.stringify(msg));
   }, [code]);

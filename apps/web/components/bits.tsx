@@ -18,7 +18,7 @@ import { useAuth } from '@/lib/auth';
 import { incomingCount, unreadTotal, useSocial } from '@/lib/social';
 import { readyCount } from '@/lib/challenges';
 
-import { Icon, ico } from '@/lib/icons';
+import { Icon, ico, iconFor } from '@/lib/icons';
 export function Avatar({ emoji, frame = 'none', size = 48 }: { emoji: string; frame?: string; size?: number }) {
   const art = avatarArt(emoji);
   const framed = FRAME_ART.has(frame);
@@ -68,7 +68,9 @@ export function AvatarInline({ emoji }: { emoji: string }) {
 export function Emote({ e, size }: { e: string; size?: number }) {
   const art = REACTION_ART[e];
   // eslint-disable-next-line @next/next/no-img-element
-  return art ? <img className="emote-img" src={`/art/reactions/${art}.webp`} alt={e} width={size} height={size} draggable={false} /> : <>{e}</>;
+  if (art) return <img className="emote-img" src={`/art/reactions/${art}.webp`} alt={e} width={size} height={size} draggable={false} />;
+  const icon = iconFor(e);
+  return icon ? <Icon name={icon} size={size} className="emote-img" /> : <>{e}</>;
 }
 
 export function CardFace({

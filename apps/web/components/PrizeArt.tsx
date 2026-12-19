@@ -3,10 +3,25 @@
 import { PESTE_ID } from '@pp/engine';
 import { Avatar, CardBack, CardFace } from '@/components/bits';
 import { FxBack } from '@/components/BackFx';
-import { CATEGORY_ICON, getItem, titleText, type Item } from '@/lib/cosmetics';
+import { CATEGORY_ICON, getItem, titleText, type Category, type Item } from '@/lib/cosmetics';
 import { avatarEmoji, type Profile } from '@/lib/profile';
 import { ico } from '@/lib/icons';
 import type { T } from '@/lib/i18n';
+
+/** Icono de cada categoría con el arte del juego (no el emoji del sistema). Avatares, dorsos y
+ *  reacciones usan un ejemplo de su categoría; los títulos, el carné. */
+export function CategoryIcon({ c }: { c: Category }) {
+  const src: Partial<Record<Category, string>> = {
+    avatar: '/art/avatars/cat.webp',
+    back: '/art/backs/cesto.webp',
+    frame: '/art/icons/frame.webp',
+    emotes: '/art/reactions/laugh.webp',
+    fondo: '/art/icons/picture.webp',
+    titulo: '/art/icons/profile.webp',
+  };
+  // eslint-disable-next-line @next/next/no-img-element
+  return src[c] ? <img className={`ico cat-ico cat-${c}`} src={src[c]} alt="" aria-hidden draggable={false} /> : <>{ico(CATEGORY_ICON[c])}</>;
+}
 
 /** Cómo se ve un cosmético de premio (para el detalle del reto). */
 export function ItemArt({ item, profile, t }: { item: Item; profile: Profile | null; t: T }) {
@@ -28,7 +43,11 @@ export function ItemArt({ item, profile, t }: { item: Item; profile: Profile | n
     case 'titulo':
       return <span className="title-chip">{t(titleText(item.id) ?? item.name)}</span>;
     default:
-      return <span className="prize-emoji">{ico(CATEGORY_ICON[item.category])}</span>;
+      return (
+        <span className="prize-emoji">
+          <CategoryIcon c={item.category} />
+        </span>
+      );
   }
 }
 
