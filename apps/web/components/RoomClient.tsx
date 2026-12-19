@@ -1533,6 +1533,8 @@ export function GameView({
   const mustDraw = isRobber && view.step === 'act' && !!view.stolen && !view.stolen.matched && !view.drew && view.pileCount > 0 && !hasPair(view.hand);
   const stealLeft = useStealWait(view);
   const revealing = useReveal(view);
+  // dados + revelación: todavía no se acomoda nada
+  const holding = useHold(view);
   const tallPhone = useTallPhone();
   // el robado todavía acomoda su mano: sus calcetines no están en la mesa
   const arranging = view.phase === 'turn' && view.step === 'steal' && (stealLeft > 0 || holdArrange);
@@ -1582,17 +1584,17 @@ export function GameView({
             </div>
           ) : (
             <div className="status-big" key={`${view.robberId}-${view.step}-${arranging}`}>
-              <StatusLine t={t} robber={isRobber ? null : (robber?.name ?? '')} victim={isVictim ? null : (victim?.name ?? '')} stealing={view.step === 'steal'} arranging={arranging} />
+              <StatusLine t={t} robber={isRobber ? null : (robber?.name ?? '')} victim={isVictim ? null : (victim?.name ?? '')} stealing={view.step === 'steal'} arranging={arranging && !holding} />
             </div>
           )}
 
           <div className="play-area">
-          {view.phase === 'turn' && view.step === 'steal' && victim && arranging && (
+          {view.phase === 'turn' && view.step === 'steal' && victim && arranging && !holding && (
             <div className="steal-layer">
               <StealWait victim={victim} left={stealLeft} mine={isRobber} />
             </div>
           )}
-          {view.phase === 'turn' && view.step === 'steal' && victim && !arranging && (
+          {view.phase === 'turn' && view.step === 'steal' && victim && !arranging && !holding && (
             <div className="steal-layer">
               <div className="backs-slot">
               <CardField
@@ -1701,7 +1703,7 @@ export function GameView({
 
       {/* te van a robar: tu Mano ocupa la mesa para que la acomodes; al pulsar «Poner en la mesa»
           (o al acabarse el tiempo) tus calcetines salen a la mesa */}
-      {isVictim && arranging && me && !revealing && (
+      {isVictim && arranging && me && !holding && (
         <div className="mano-layer">
           <Mano view={view} me={me} send={send} mode="stage" robber={robber} waitLeft={stealLeft} hideFaces={stream.on} />
         </div>
@@ -1754,6 +1756,7 @@ export function MyZone({
   const mustDraw = isRobber && view.step === 'act' && !!view.stolen && !view.stolen.matched && !view.drew && view.pileCount > 0;
   const robberAct = isRobber && view.step === 'act';
   const stealLeft = useStealWait(view);
+  const holding = useHold(view);
   // mientras alguien elige qué robar, tu cesto se pliega en un botón: la mesa es para el cesto del robado.
   // Tocarlo lo abre en una ventana encima del juego (la mesa no cambia de tamaño)
   const stealing = view.phase === 'turn' && view.step === 'steal';
@@ -1878,6 +1881,8 @@ export function MyZone({
   else if (view.spectator) hint = { em: '👀', text: S(t('Estás mirando esta ronda. Entrarás en la siguiente')) };
   else if (me?.out) hint = { em: '🎉', text: S(t('¡Saliste en el puesto #{n}! Mira cómo termina y chatea con los demás', { n: me.place })) };
   // al ofrecer, la indicación va en la misma línea de ayuda: no aparece nada debajo que mueva el cesto
+  // dados y revelación: todavía no se acomoda ni se roba nada
+  else if (holding && view.phase === 'turn') hint = { em: '🎲', text: S(t('Mira quién empieza y a quién le roba')) };
   else if (offerMode) hint = { em: '🎣', tone: 'go', text: S(t('Toca el calcetín que quieres ofrecer')) };
   else if (prep && me?.ready) hint = { em: '⏳', text: S(t('Listo. Esperando a que los demás terminen de buscar pares…')) };
   else if (prep)
@@ -2216,12 +2221,18 @@ function Seat({
 
 /** ¿Estamos en la revelación? (los últimos REVEAL_MS de la espera del inicio de los turnos) */
 function useReveal(view: PublicView) {
+  return useHold(view, REVEAL_MS);
+}
+
+/** ¿Sigue la espera del inicio de los turnos (los dados, si hubo empate, y la revelación)? Con `last`,
+ *  solo sus últimos `last` ms. */
+function useHold(view: PublicView, last = Infinity) {
   const serverNow = useContext(ServerNowCtx);
   const until = view.holdUntil ?? null;
   const [on, setOn] = useState(false);
   useEffect(() => {
     if (!until) return setOn(false);
-    const from = until - REVEAL_MS;
+    const from = until - last;
     const tick = () => {
       const n = serverNow();
       setOn(n >= from && n < until);
@@ -2233,7 +2244,7 @@ function useReveal(view: PublicView) {
       clearTimeout(a);
       clearTimeout(b);
     };
-  }, [until, serverNow]);
+  }, [until, serverNow, last]);
   return on;
 }
 

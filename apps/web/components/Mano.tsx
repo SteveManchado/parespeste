@@ -9,7 +9,7 @@ import { Icon, ico } from '@/lib/icons';
 import { spotsFor, toFree, type Spot } from '@/lib/field';
 import { useT } from '@/lib/i18n';
 import { equippedKey, useProfile } from '@/lib/profile';
-import { setSettings, useSettings } from '@/lib/settings';
+import { setSettings } from '@/lib/settings';
 import { buzz, sfx } from '@/lib/sound';
 
 type Send = (msg: ClientMsg) => void;
@@ -48,7 +48,6 @@ export function Mano({
 }) {
   const t = useT();
   const profile = useProfile();
-  const settings = useSettings();
   const [showFaces, setFaces] = useState(true);
   const faces = showFaces && !hideFaces;
   const [offerMode, setOfferMode] = useState(false);
@@ -95,7 +94,7 @@ export function Mano({
     send({ t: 'offer', index: i, card: hand[i]?.id ?? null });
   };
 
-  const title = mode === 'modal' ? t('Así te ven los demás') : t('Acomoda tus calcetines para {name}', { name: robber?.name ?? '' });
+  const title = mode === 'modal' ? t('Mi mano') : t('Acomoda tus calcetines para {name}', { name: robber?.name ?? '' });
 
   return (
     <section className={`mano mano-${mode} ${arranging ? 'arranging' : ''}`} aria-label={title}>
@@ -176,16 +175,6 @@ export function Mano({
         >
           <Icon name="steal" />
           <span className="tool-lbl">{t('Ofrecer')}</span>
-        </button>
-        <button
-          type="button"
-          className={`tool ${settings.autoPairs ? 'on' : ''}`}
-          aria-pressed={settings.autoPairs}
-          title={t('Guarda tus pares solo cuando puedes juntar')}
-          onClick={() => setSettings({ autoPairs: !settings.autoPairs })}
-        >
-          <Icon name="basket" />
-          <span className="tool-lbl">{t('Auto')}</span>
         </button>
       </div>
 

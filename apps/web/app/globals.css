@@ -14479,7 +14479,7 @@ html.in-room .chat .msgs * {
 }
 .mano-tools {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 92px));
+  grid-template-columns: repeat(3, minmax(0, 92px));
   justify-content: center;
 }
 .mano-tools .tool {
@@ -14513,6 +14513,9 @@ html.in-room .chat .msgs * {
   .mano-shapes {
     grid-template-columns: repeat(4, minmax(0, 1fr));
     align-content: start;
+  }
+  .mano-tools {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
   .mano-act {
     align-items: end;
@@ -15280,7 +15283,7 @@ html.in-room .chat .msgs * {
    cada una, solo con el dibujo (el nombre sigue ahí para lectores de pantalla y en el title) */
 @container mano (max-height: 320px) and (min-aspect-ratio: 13 / 10) {
   .mano-tools {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
   .mano-shapes {
     grid-template-columns: repeat(7, minmax(0, 1fr));
@@ -15501,6 +15504,11 @@ html.in-room .chat .msgs * {
 }
 [data-theme='night'] .steal-wait p b {
   color: #ff9db1;
+}
+/* «Volver a la sala» es un enlace: de noche se llevaba el lila de los enlaces sobre la menta */
+[data-theme='night'] a.back-to-room,
+[data-theme='night'] a.back-to-room:hover {
+  color: #1d3b34;
 }
 
 /* el calcetín que ofreces, visto por ti: un anzuelo en la esquina (sin letrero) */
