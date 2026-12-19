@@ -1901,7 +1901,7 @@ export function MyZone({
     hint = {
       em: '😬',
       tone: 'alert',
-      text: R('**{name}** está eligiendo… En la mesa puedes **barajarlos**, **verlos** solo tú o **tocar uno** para ofrecerlo 🎣', { name: robber?.name }),
+      text: R('**{name}** está eligiendo qué calcetín robarte', { name: robber?.name }),
     };
   else if (!isRobber && !isVictim && view.step === 'steal' && stealLeft > 0)
     hint = { em: '☕', text: S(t('{name} está organizando sus calcetines', { name: victim?.name })) };
@@ -2041,7 +2041,7 @@ export function MyZone({
             )}
             {peek && <HandPreview view={view} me={me} send={send} onClose={() => setPeek(false)} />}
             {folded && basketOpen && (
-              <BasketModal count={me.count} onClose={() => setBasketOpen(false)}>
+              <BasketModal count={me.count} cover={hidden ? undefined : settings.cover} onCover={() => setSettings({ cover: !settings.cover })} onClose={() => setBasketOpen(false)}>
                 {hidden ? <p className="muted">{t('Tus calcetines están escondidos en esta pestaña')}</p> : handEl}
               </BasketModal>
             )}
@@ -2312,7 +2312,20 @@ function HandPreview({ view, me, send, onClose }: { view: PublicView; me: Public
 }
 
 /** «Tu cesto» mientras alguien roba: una ventana encima del juego (la mesa no se mueve). */
-function BasketModal({ count, onClose, children }: { count: number; onClose: () => void; children: React.ReactNode }) {
+function BasketModal({
+  count,
+  cover,
+  onCover,
+  onClose,
+  children,
+}: {
+  count: number;
+  /** Tus calcetines tapados (el «Esconder» del estante, que mientras roban no está a la vista). */
+  cover?: boolean;
+  onCover: () => void;
+  onClose: () => void;
+  children: React.ReactNode;
+}) {
   const t = useT();
   useEffect(() => {
     const esc = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
@@ -2326,6 +2339,24 @@ function BasketModal({ count, onClose, children }: { count: number; onClose: () 
           <h2>
             <Icon name="basket" /> {t('Tu cesto')} <b>{count}</b>
           </h2>
+          {cover !== undefined && (
+            <div className="hand-tools basket-tools">
+            <button
+              type="button"
+              className={`tool basket-cover ${cover ? 'on' : ''}`}
+              aria-pressed={cover}
+              disabled={count === 0}
+              title={cover ? t('Destapar tus calcetines') : t('Tapa tus calcetines: se ven al pasar el ratón o al mantenerlos pulsados')}
+              onClick={() => {
+                sfx.select();
+                onCover();
+              }}
+            >
+              <Icon name={cover ? 'spectate' : 'hide'} />
+              <span className="tool-lbl">{cover ? t('Mostrar') : t('Esconder')}</span>
+            </button>
+            </div>
+          )}
           <button type="button" className="modal-x" onClick={onClose} aria-label={t('Cerrar')}>
             <Icon name="close" />
           </button>

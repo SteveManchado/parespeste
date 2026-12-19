@@ -9487,6 +9487,14 @@ button.menu-btn:active {
     --size: 40px !important;
     margin: 6px 0 8px;
   }
+  /* el arco baja las fichas de los lados: con un arco más suave y la fila un poco más arriba, ya no
+     se salen por debajo ni pisan el «Ana te roba a ti» de debajo */
+  .table.stage .table-body.solo .seats {
+    padding-bottom: 12px;
+  }
+  .table.stage .table-body.solo .seat {
+    translate: 0 calc((1 - var(--arc, 1)) * 14px);
+  }
 }
 @media (max-aspect-ratio: 3/4) and (min-width: 601px) {
   .table.stage .seat {
@@ -10121,21 +10129,22 @@ button.menu-btn:active {
   }
 }
 /* celular acostado: el centro es bajito, así que el estado va a la izquierda (en dos líneas)
-   y tendedero + lavadora a la derecha con todo el alto */
+   y tendedero + lavadora a la derecha con todo el alto. Mientras alguien roba (para todos: quien
+   roba, el robado y quien mira) no: el estado va arriba y el cesto del robado centrado debajo */
 @media (orientation: landscape) and (max-height: 520px) {
-  .table.stage .table-body:not(.robbing) .center-zone {
+  .table.stage .table-body:not(.stealing) .center-zone {
     grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr) !important;
     grid-template-rows: minmax(0, 1fr) !important;
     align-items: center !important;
     column-gap: 8px !important;
   }
-  .table.stage .table-body:not(.robbing) .center-zone > .status-big {
+  .table.stage .table-body:not(.stealing) .center-zone > .status-big {
     grid-column: 1;
     grid-row: 1;
     font-size: 0.9rem;
     text-align: left;
   }
-  .table.stage .table-body:not(.robbing) .center-zone > .play-area {
+  .table.stage .table-body:not(.stealing) .center-zone > .play-area {
     grid-column: 2;
     grid-row: 1;
     height: 100%;
@@ -15478,6 +15487,17 @@ html.in-room .chat .msgs * {
 }
 .basket-head .modal-x {
   position: static;
+}
+/* «Mostrar» / «Esconder» junto al título: el estante (con su «Esconder») no se ve mientras roban */
+.basket-head h2 {
+  flex: 1;
+}
+.basket-head .basket-tools {
+  flex: none;
+}
+.basket-head .basket-cover {
+  min-width: 76px;
+  min-height: 40px;
 }
 .table.stage .basket-modal-box .my-area.basket-hand {
   display: block !important;
