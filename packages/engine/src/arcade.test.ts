@@ -296,7 +296,7 @@ describe('arcade: efectos', () => {
     expect(a.place).toBe(1);
   });
 
-  it('Gancho: miras el cesto de quien elijas y te llevas la pareja de uno de tus calcetines', () => {
+  it('Gancho: lo lanzas, ves su cesto boca arriba y eliges cuál llevarte; si hace par, se guarda', () => {
     const { g } = toTurns(3, 10);
     const [a, b, c] = [g.player(g.s.robberId)!, ...g.s.players.filter((p) => p.id !== g.s.robberId)];
     a.hand = [sock('a1', 'dino'), sock('a2', 'rana')];
@@ -305,29 +305,82 @@ describe('arcade: efectos', () => {
     a.item = { kind: 'gancho', fresh: false };
     expect(g.useItem(a.id, { target: a.id }).ok).toBe(false);
     expect(g.useItem(a.id, { target: c.id }).ok).toBe(true);
+    // todavía no se lleva nada: ahora elige
+    expect(g.s.step).toBe('hook');
+    expect(a.item).toBeNull();
+    expect(c.hand.length).toBe(3);
+    // solo quien lo lanzó ve el cesto del otro
+    expect(g.viewFor(a.id).hook).toEqual({ by: a.id, target: c.id, cards: c.hand });
+    expect(g.viewFor(c.id).hook).toEqual({ by: a.id, target: c.id, cards: undefined });
+    expect(g.viewFor(b.id).hook?.cards).toBeUndefined();
+    // mientras tanto no se puede robar ni volver a usar nada
+    expect(g.steal(a.id, 0).ok).toBe(false);
+    expect(g.hookPick(b.id, 'c1').ok).toBe(false);
+    expect(g.hookPick(a.id, 'b1').ok).toBe(false);
+    const pairs = a.pairs;
+    expect(g.hookPick(a.id, 'c1').ok).toBe(true);
     expect(a.hand.map((x) => x.id)).toEqual(['a1']);
+    expect(a.pairs).toBe(pairs + 1);
     expect(c.hand.map((x) => x.id)).toEqual(['c2', 'cp']);
-    const ev = g.s.events.find((e) => e.type === 'use')!;
-    // lo que vio solo lo ve quien usó el Gancho
-    expect(g.viewFor(a.id).events.find((e) => e.seq === ev.seq)).toHaveProperty('seen', ['rana', 'luna', PESTE_ID]);
+    expect(g.s.robberId).not.toBe(a.id);
+    expect(g.s.hook).toBeNull();
+    const ev = [...g.s.events].reverse().find((e) => e.type === 'use')!;
+    // lo que vio solo lo ve quien lanzó el Gancho; cuál se llevó, él y a quien se lo quitó
+    expect(g.viewFor(a.id).events.find((e) => e.seq === ev.seq)).toMatchObject({ seen: ['rana', 'luna', PESTE_ID], card: 'rana' });
+    expect(g.viewFor(c.id).events.find((e) => e.seq === ev.seq)).toMatchObject({ card: 'rana' });
+    expect(g.viewFor(c.id).events.find((e) => e.seq === ev.seq)).not.toHaveProperty('seen');
     expect(g.viewFor(b.id).events.find((e) => e.seq === ev.seq)).not.toHaveProperty('seen');
+    expect(g.viewFor(b.id).events.find((e) => e.seq === ev.seq)).not.toHaveProperty('card');
     // la pareja que se llevó sí es pública (sale en el tendedero)
     expect(g.viewFor(b.id).events.find((e) => e.seq === ev.seq)).toMatchObject({ took: [{ from: c.id, kind: 'rana' }] });
   });
 
-  it('Gancho: si no tiene ninguna pareja tuya, solo lo miras', () => {
+  it('Gancho: arma de doble filo — si eliges uno que no te sirve (o La Peste), te lo quedas', () => {
     const { g } = toTurns(3, 11);
     const [a, b] = [g.player(g.s.robberId)!, ...g.s.players.filter((p) => p.id !== g.s.robberId)];
     a.hand = [sock('a1', 'dino')];
-    b.hand = [sock('b1', 'sol'), sock('b2', 'luna')];
+    b.hand = [sock('b1', 'sol'), sock('b2', 'dino'), sock('bp', PESTE_ID)];
+    a.item = { kind: 'gancho', fresh: false };
+    const pairs = a.pairs;
+    expect(g.useItem(a.id, { target: b.id }).ok).toBe(true);
+    expect(g.hookPick(a.id, 'bp').ok).toBe(true);
+    expect(a.hand.map((x) => x.id)).toEqual(['a1', 'bp']);
+    expect(a.pairs).toBe(pairs);
+    expect(b.hand.map((x) => x.id)).toEqual(['b1', 'b2']);
+    expect(g.s.robberId).not.toBe(a.id);
+    const ev = [...g.s.events].reverse().find((e) => e.type === 'use')!;
+    expect(ev).toMatchObject({ took: [], card: PESTE_ID });
+  });
+
+  it('Gancho: si se te acaba el tiempo, te llevas uno cualquiera', () => {
+    const { g, advance } = toTurns(3, 12);
+    const [a, b] = [g.player(g.s.robberId)!, ...g.s.players.filter((p) => p.id !== g.s.robberId)];
+    const before = b.hand.length;
+    const total = totalCards(g);
     a.item = { kind: 'gancho', fresh: false };
     expect(g.useItem(a.id, { target: b.id }).ok).toBe(true);
-    expect(a.hand.length).toBe(1);
-    expect(b.hand.length).toBe(2);
+    advance(g.s.settings.turnSeconds * 1000 + 10);
+    expect(g.tick()).toBe(true);
+    expect(g.s.step).not.toBe('hook');
+    expect(b.hand.length).toBe(before - 1);
+    expect(totalCards(g)).toBe(total);
     expect(g.s.robberId).not.toBe(a.id);
   });
 
-  it('Centrifugado: cada uno mete uno al azar, la lavadora devuelve los mismos mezclados y los pares se guardan solos', () => {
+  it('Gancho: si se va a quien se lo lanzaste, recuperas el suavizante y robas como siempre', () => {
+    const { g } = toTurns(4, 13);
+    const a = g.player(g.s.robberId)!;
+    const t = g.s.players.find((p) => p.id !== a.id && p.id !== g.s.victimId)!;
+    a.item = { kind: 'gancho', fresh: false };
+    expect(g.useItem(a.id, { target: t.id }).ok).toBe(true);
+    g.leave(t.id);
+    expect(g.s.step).toBe('steal');
+    expect(g.s.hook).toBeNull();
+    expect(a.item).toEqual({ kind: 'gancho', fresh: false });
+    expect(g.s.robberId).toBe(a.id);
+  });
+
+  it('Centrifugado: todos los cestos entran a la lavadora y cada uno recibe tantos como tenía; los pares se guardan solos', () => {
     for (let seed = 1; seed <= 60; seed++) {
       const { g } = toTurns(4, seed);
       const r = g.player(g.s.robberId)!;
@@ -349,6 +402,24 @@ describe('arcade: efectos', () => {
     }
   });
 
+  it('Centrifugado: se revuelve todo — los calcetines cambian de cesto (y La Peste también puede)', () => {
+    let moved = 0;
+    let pesteMoved = 0;
+    for (let seed = 1; seed <= 60; seed++) {
+      const { g } = toTurns(4, seed);
+      const r = g.player(g.s.robberId)!;
+      r.item = { kind: 'centrifugado', fresh: false };
+      const owner = new Map(g.active().flatMap((p) => p.hand.map((c) => [c.id, p.id] as const)));
+      const pesteFrom = g.active().find((p) => p.hand.some((c) => c.kind === PESTE_ID))?.id;
+      expect(g.useItem(r.id).ok).toBe(true);
+      for (const p of g.s.players) for (const c of p.hand) if (owner.get(c.id) !== p.id) moved++;
+      const pesteTo = g.s.players.find((p) => p.hand.some((c) => c.kind === PESTE_ID))?.id;
+      if (pesteFrom && pesteTo && pesteFrom !== pesteTo) pesteMoved++;
+    }
+    expect(moved).toBeGreaterThan(200);
+    expect(pesteMoved).toBeGreaterThan(10);
+  });
+
   it('Centrifugado: el evento cuenta qué metió y sacó cada uno (solo a cada uno) y los pares de todos', () => {
     for (let seed = 1; seed <= 30; seed++) {
       const { g } = toTurns(4, seed);
@@ -362,9 +433,10 @@ describe('arcade: efectos', () => {
       expect(ev.spin!.map((x) => x.id)).toEqual(act.map((p) => p.id));
       act.forEach((p, i) => {
         const x = ev.spin!.find((y) => y.id === p.id)!;
-        expect(x.gave).toBeTruthy();
-        expect(x.got).toBeTruthy();
+        expect(x.got!.length).toBe(x.gave!.length);
         expect(x.pairs.length).toBe(p.pairs - pairsBefore[i]);
+        // lo que le quedó es lo que le salió menos los pares
+        expect(p.hand.length).toBe(x.got!.length - 2 * x.pairs.length);
       });
       const other = act.find((p) => p.id !== r.id)!;
       const seen = g.viewFor(other.id).events.find((e) => e.seq === ev.seq);

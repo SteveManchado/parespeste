@@ -36,6 +36,8 @@ export type ClientMsg =
   | { t: 'item'; cards?: string[]; target?: string }
   /** Modo arcade: robarle el suavizante a quien te toca robar, en lugar de un calcetín. */
   | { t: 'grab' }
+  /** Modo arcade: con el Gancho lanzado, el calcetín que te llevas del cesto de tu objetivo. */
+  | { t: 'hookPick'; card: string }
   | { t: 'chat'; text: string }
   | { t: 'emote'; emote: string }
   /** Radio: un mensaje de voz ya grabado (audio en base64, como mucho RADIO_MAX_MS). */

@@ -3,7 +3,8 @@ import { EPIC_SOCKS, LEGEND_SOCKS, PESTE_ID, SOCKS, getSock } from './socks';
 // ---------- Tipos ----------
 
 export type Phase = 'lobby' | 'prep' | 'turn' | 'over';
-export type Step = 'steal' | 'act';
+/** steal: toca robar · act: ya robó (pares, lavadora) · hook: con el Gancho, elige qué calcetín llevarse. */
+export type Step = 'steal' | 'act' | 'hook';
 export type Dir = 1 | -1;
 
 /** Cómo le muestras tus calcetines (boca abajo) a quien te roba. */
@@ -88,7 +89,6 @@ export interface HeldItem {
 /** ¿Se puede usar este suavizante con este cesto? (el Genio pide 3 calcetines que no sean La Peste) */
 export function itemUsable(kind: ItemKind, hand: { kind: string }[]): boolean {
   if (kind === 'genio') return hand.filter((c) => c.kind !== PESTE_ID).length >= GENIO_MIN;
-  if (kind === 'gancho') return hand.some((c) => c.kind !== PESTE_ID);
   return true;
 }
 
@@ -301,8 +301,9 @@ export type GameEvent =
   /** Le robó el suavizante a quien iba a robar (gasta su turno). */
   | { seq: number; type: 'grab'; robber: string; victim: string }
   /** Usó un suavizante (gasta su turno). took: calcetines que se llevó para hacer pares (de quién y cuál);
-   *  seen: el cesto que miró con el Gancho (solo lo ve quien lo usó).
-   *  spin: el Centrifugado de cada uno: qué metió y qué le salió (eso solo lo ve cada uno) y los pares que juntó. */
+   *  card: el calcetín que se llevó con el Gancho (solo lo ven quien lo lanzó y a quien se lo quitó; si hizo
+   *  par, el par sí lo ven todos); seen: el cesto que miró con el Gancho (solo lo ve quien lo usó).
+   *  spin: el Centrifugado de cada uno: lo que metió y lo que le salió (eso solo lo ve cada uno) y los pares que juntó. */
   | {
       seq: number;
       type: 'use';
@@ -310,9 +311,12 @@ export type GameEvent =
       item: ItemKind;
       target?: string;
       took?: { from: string; kind: string }[];
+      card?: string;
       seen?: string[];
-      spin?: { id: string; gave?: string; got?: string; pairs: string[] }[];
-    };
+      spin?: { id: string; gave?: string[]; got?: string[]; pairs: string[] }[];
+    }
+  /** Lanzó el Gancho: ahora elige qué calcetín llevarse del cesto de `target`. */
+  | { seq: number; type: 'hook'; by: string; target: string };
 
 type NoSeq<T> = T extends unknown ? Omit<T, 'seq'> : never;
 export type NewEvent = NoSeq<GameEvent>;
@@ -335,6 +339,8 @@ export interface GameState {
   aim: number | null;
   /** El bot que roba duda: los calcetines a los que apuntará antes de robar (el último es el que se lleva). */
   botPlan?: number[] | null;
+  /** Gancho lanzado: `by` elige un calcetín del cesto de `target` (paso 'hook'). */
+  hook?: { by: string; target: string } | null;
   deadline: number | null;
   /** Desde cuándo se puede robar en este turno (antes hay una cuenta atrás). */
   stealAt: number | null;
@@ -417,6 +423,9 @@ export interface PublicView {
   drew: boolean;
   drawnId: string | null;
   aim: number | null;
+  /** Gancho en curso: quién lo lanzó y a quién. `cards` (el cesto de `target`, boca arriba) solo lo
+   *  recibe quien lo lanzó. */
+  hook: { by: string; target: string; cards?: Card[] } | null;
   deadline: number | null;
   /** Desde cuándo se puede robar (hora del servidor); null fuera del paso de robar. */
   stealAt: number | null;
@@ -802,6 +811,15 @@ export class Game {
       this.beginTurn(next.id);
       return;
     }
+    if (this.s.step === 'hook') {
+      const t = this.player(this.s.hook?.target ?? null);
+      if (!t || t.left || t.hand.length === 0) {
+        // se fue a quien le lanzó el Gancho: recupera su suavizante y roba como siempre
+        robber.item = { kind: 'gancho', fresh: false };
+        this.s.hook = null;
+        this.s.step = 'steal';
+      }
+    }
     if (this.s.step === 'steal') {
       const victim = this.player(this.s.victimId);
       if (!victim || victim.hand.length === 0 || victim.left) {
@@ -1004,6 +1022,7 @@ export class Game {
     const r = this.player(robberId);
     if (r?.item) r.item.fresh = false;
     this.s.step = 'steal';
+    this.s.hook = null;
     this.s.stolen = null;
     this.s.drew = false;
     this.s.drawnId = null;
@@ -1319,6 +1338,13 @@ export class Game {
     p.item = null;
     this.s.aim = null;
     this.s.botPlan = null;
+    // con el Gancho el turno sigue: ahora elige qué calcetín llevarse
+    if (this.s.step === 'hook') return ok;
+    return this.afterItem();
+  }
+
+  /** Después de un suavizante: quien se quedó sin calcetines sale y el turno pasa. */
+  private afterItem(): Result {
     if (this.s.phase !== 'turn') return ok;
     for (const x of this.s.players) this.checkOut(x);
     if (this.settleIfLost()) return ok;
@@ -1367,49 +1393,83 @@ export class Game {
     return ok;
   }
 
-  /** Gancho: miras el cesto de quien elijas y te llevas la pareja de uno de tus calcetines. */
+  /** Gancho: lanzas el gancho al cesto de quien elijas. Lo ves boca arriba y tienes que llevarte uno
+   *  (ver hookPick): puede ser la pareja que buscabas… o uno que no te sirve. */
   private gancho(p: PlayerState, target: string): Result {
     const t = this.player(target);
-    if (!t || t.id === p.id || t.left || t.hand.length === 0) return fail('Elige a alguien que todavía tenga calcetines');
-    const seen = t.hand.map((c) => c.kind);
-    const mine = new Set(p.hand.filter((c) => c.kind !== PESTE_ID).map((c) => c.kind));
-    const twins = t.hand.filter((c) => mine.has(c.kind));
-    const took: { from: string; kind: string }[] = [];
-    if (twins.length) {
-      const twin = twins[Math.floor(this.rand() * twins.length)];
-      t.hand = t.hand.filter((c) => c.id !== twin.id);
-      t.layoutSeed += 1;
-      this.pairOut(p, p.hand.find((c) => c.kind === twin.kind)!);
-      took.push({ from: t.id, kind: twin.kind });
-    }
-    this.emit({ type: 'use', by: p.id, item: 'gancho', target: t.id, took, seen });
-    for (const x of took) this.emit({ type: 'pair', by: p.id, kind: x.kind, auto: true });
+    if (!t || t.id === p.id || t.left || t.out || t.hand.length === 0) return fail('Elige a alguien que todavía tenga calcetines');
+    this.s.step = 'hook';
+    this.s.hook = { by: p.id, target: t.id };
+    this.s.stealAt = null;
+    this.s.deadline = this.now() + this.s.settings.turnSeconds * 1000;
+    this.emit({ type: 'hook', by: p.id, target: t.id });
     return ok;
   }
 
-  /** Centrifugado: cada jugador mete un calcetín al azar en la lavadora y esta devuelve los mismos, mezclados.
-   *  Las parejas que se formen se guardan solas. */
+  /** Con el Gancho lanzado: te llevas `cardId` del cesto de tu objetivo. Si hace par con uno tuyo, se guarda. */
+  hookPick(id: string, cardId: string): Result {
+    if (this.s.pause) return fail('El juego está en pausa');
+    const h = this.s.hook;
+    if (this.s.phase !== 'turn' || this.s.step !== 'hook' || !h || h.by !== id) return fail('Ahora no puedes usar el Gancho');
+    const p = this.player(id)!;
+    const t = this.player(h.target);
+    const card = t?.hand.find((c) => c.id === cardId);
+    if (!t || !card) return fail('Ese calcetín ya no está');
+    const seen = t.hand.map((c) => c.kind);
+    t.hand = t.hand.filter((c) => c.id !== card.id);
+    if (t.offer === card.id) t.offer = null;
+    t.layoutSeed += 1;
+    const mate = card.kind !== PESTE_ID ? p.hand.find((c) => c.kind === card.kind) : undefined;
+    const took: { from: string; kind: string }[] = [];
+    if (mate) {
+      this.pairOut(p, mate);
+      took.push({ from: t.id, kind: card.kind });
+    } else {
+      p.hand.push(card);
+      this.claimPeste(p);
+      p.layoutSeed += 1;
+    }
+    this.s.hook = null;
+    this.s.step = 'steal';
+    this.emit({ type: 'use', by: id, item: 'gancho', target: t.id, took, card: card.kind, seen });
+    for (const x of took) this.emit({ type: 'pair', by: id, kind: x.kind, auto: true });
+    return this.afterItem();
+  }
+
+  /** Lo que haría un bot (o alguien sin tiempo) con el Gancho: la pareja de uno suyo si la ve (casi siempre). */
+  private hookChoice(p: PlayerState, t: PlayerState, careful: boolean): Card {
+    const mine = new Set(p.hand.filter((c) => c.kind !== PESTE_ID).map((c) => c.kind));
+    const twins = t.hand.filter((c) => mine.has(c.kind));
+    if (careful && twins.length && this.rand() < 0.85) return twins[Math.floor(this.rand() * twins.length)];
+    const safe = t.hand.filter((c) => c.kind !== PESTE_ID);
+    const from = careful && safe.length ? safe : t.hand;
+    return from[Math.floor(this.rand() * from.length)];
+  }
+
+  /** Centrifugado: todos los calcetines de todos los cestos entran a la lavadora, se revuelven y cada uno
+   *  recibe tantos como tenía (puede salirte alguno que ya tenías, o La Peste). Los pares se guardan solos. */
   private centrifugado(p: PlayerState): Result {
     const act = this.active();
-    const spin = new Map<string, { id: string; gave?: string; got?: string; pairs: string[] }>();
-    const given: Card[] = [];
+    const spin = new Map<string, { id: string; gave?: string[]; got?: string[]; pairs: string[] }>();
+    const drum: Card[] = [];
+    const counts = new Map<string, number>();
     for (const o of act) {
-      const [c] = o.hand.splice(Math.floor(this.rand() * o.hand.length), 1);
-      given.push(c);
-      spin.set(o.id, { id: o.id, gave: c?.kind, pairs: [] });
+      spin.set(o.id, { id: o.id, gave: o.hand.map((c) => c.kind), pairs: [] });
+      counts.set(o.id, o.hand.length);
+      drum.push(...o.hand);
+      o.hand = [];
+      o.offer = null;
     }
-    this.s.pile.push(...given);
-    shuffle(this.s.pile, this.rand);
+    shuffle(drum, this.rand);
     for (const o of act) {
-      const c = this.s.pile.shift();
-      if (c) o.hand.push(c);
-      spin.get(o.id)!.got = c?.kind;
+      o.hand = drum.splice(0, counts.get(o.id)!);
+      spin.get(o.id)!.got = o.hand.map((c) => c.kind);
       this.claimPeste(o);
       o.layoutSeed += 1;
     }
     const pairs: { by: string; kind: string }[] = [];
     for (const o of act) {
-      for (let i = 0; i < 32; i++) {
+      for (let i = 0; i < 64; i++) {
         const pr = findPair(o.hand);
         if (!pr) break;
         o.hand = o.hand.filter((c) => c.id !== pr[0].id && c.id !== pr[1].id);
@@ -1638,6 +1698,10 @@ export class Game {
       if (this.s.step === 'steal') {
         const v = this.player(this.s.victimId)!;
         this.steal(p.id, Math.floor(this.rand() * v.hand.length));
+      } else if (this.s.step === 'hook' && this.s.hook) {
+        // se le acabó el tiempo con el Gancho lanzado: se lleva uno cualquiera
+        const t = this.player(this.s.hook.target)!;
+        this.hookPick(p.id, t.hand[Math.floor(this.rand() * t.hand.length)].id);
       }
       // termina el turno por él: guarda sus pares, saca de la lavadora si toca y pasa
       for (let i = 0; i < 40 && this.s.phase === 'turn' && this.s.robberId === p.id && !this.s.pause; i++) {
@@ -1670,6 +1734,10 @@ export class Game {
       return this.ready(id).ok;
     }
     if (this.s.phase !== 'turn' || this.s.robberId !== id) return false;
+    if (this.s.step === 'hook' && this.s.hook) {
+      const t = this.player(this.s.hook.target)!;
+      return this.hookPick(id, this.hookChoice(p, t, !!p.bot).id).ok;
+    }
     if (this.s.step === 'steal') {
       const v = this.player(this.s.victimId)!;
       // antes de apuntar, un bot decide si usa su suavizante o le roba el suyo a quien le toca
@@ -1704,7 +1772,8 @@ export class Game {
       }
       if (it.kind === 'gancho') {
         // al que más calcetines tiene (es donde más fácil está la pareja)
-        const targets = this.active().filter((o) => o.id !== p.id);
+        const targets = this.active().filter((o) => o.id !== p.id && o.hand.length > 0);
+        if (!targets.length) return null;
         const most = Math.max(...targets.map((o) => o.hand.length));
         const pick = targets.filter((o) => o.hand.length === most);
         return this.useItem(p.id, { target: pick[Math.floor(this.rand() * pick.length)].id });
@@ -1787,10 +1856,10 @@ export class Game {
         const { kind: _k, ...rest } = e;
         return rest as GameEvent;
       }
-      // lo que vio con el Gancho solo lo ve quien lo usó
-      if (e.type === 'use' && e.seen && e.by !== id) {
-        const { seen: _s, ...rest } = e;
-        return rest as GameEvent;
+      // con el Gancho: el cesto que vio solo lo ve quien lo lanzó, y el calcetín que se llevó, él y su víctima
+      if (e.type === 'use' && e.item === 'gancho' && e.by !== id) {
+        const { seen: _s, card, ...rest } = e;
+        return (e.target === id ? { ...rest, card } : rest) as GameEvent;
       }
       // en el Centrifugado cada uno solo sabe qué metió y qué le salió a él (los pares sí se ven)
       if (e.type === 'use' && e.spin) {
@@ -1842,6 +1911,7 @@ export class Game {
       drew: s.drew,
       drawnId: s.robberId === id ? s.drawnId : null,
       aim: s.aim,
+      hook: s.hook ? { by: s.hook.by, target: s.hook.target, cards: s.hook.by === id ? this.player(s.hook.target)?.hand : undefined } : null,
       deadline: s.deadline,
       stealAt: s.step === 'steal' ? s.stealAt : null,
       holdUntil: s.phase === 'turn' && this.holding() ? s.holdUntil : null,

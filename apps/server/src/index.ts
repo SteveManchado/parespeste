@@ -646,6 +646,9 @@ export class Room extends Server<Env> {
       case 'grab':
         res = g.grabItem(pid);
         break;
+      case 'hookPick':
+        res = g.hookPick(pid, String(msg.card ?? ''));
+        break;
       case 'offer':
         res = g.offerCard(pid, msg.index === null ? null : Number(msg.index), typeof msg.card === 'string' ? msg.card : null);
         break;
@@ -776,8 +779,19 @@ export class Room extends Server<Env> {
     const autos = g.pendingAuto();
     if (autos.length) {
       const robberStealing = g.s.phase === 'turn' && g.s.step === 'steal';
+      // con el Gancho el bot "mira" el cesto un rato: así todos alcanzan a ver el cara a cara
+      const hooking = g.s.phase === 'turn' && g.s.step === 'hook';
       // el bot que roba se toma su tiempo en cada paso (apunta, duda, roba): una pausa que varía un poco
-      times.push(now + (g.s.phase === 'prep' ? 700 : robberStealing ? 1000 + Math.floor(Math.random() * 700) : 850));
+      times.push(
+        now +
+          (g.s.phase === 'prep'
+            ? 700
+            : hooking
+              ? 3200 + Math.floor(Math.random() * 1200)
+              : robberStealing
+                ? 1000 + Math.floor(Math.random() * 700)
+                : 850),
+      );
     }
     if (g.s.settings.isPublic && g.s.phase === 'lobby') times.push(now + HEARTBEAT_MS);
     if (!times.length) return;

@@ -40,7 +40,7 @@ import { ItemArt } from './PrizeArt';
 import { specialAt } from '@/lib/calcepedia';
 import { getItem, hasArt, randomBotCosmetics, rarityOf, type Item } from '@/lib/cosmetics';
 import { askConfirm, confirmOpen } from '@/components/Confirm';
-import { ArcadeBar, ItemBurst, ItemModal, ItemSlot, ModePicker, SeatItem, arcadeOn, isItemEvent, itemEventText, itemLogText, itemRole } from '@/components/Arcade';
+import { ArcadeBar, HookStage, ItemBurst, ItemModal, ItemSlot, ModePicker, SeatItem, arcadeOn, isItemEvent, itemEventText, itemLogText, itemRole } from '@/components/Arcade';
 import { useAuth } from '@/lib/auth';
 import { backKey, backStyle } from '@/lib/art';
 import { setSettings, useSettings } from '@/lib/settings';
@@ -1551,6 +1551,7 @@ export function GameView({
   /** Tutorial (sin tiempo): tu Mano sigue abierta hasta que pulsas «Poner en la mesa». */
   holdArrange?: boolean;
 }) {
+  const hookNow = useContext(ServerNowCtx);
   const t = useT();
   const byId = (id: string | null) => view.players.find((p) => p.id === id);
   const robber = byId(view.robberId);
@@ -1740,6 +1741,7 @@ export function GameView({
       </div>
 
       {revealing && <RevealScene view={view} />}
+      {arcade && <HookStage view={view} send={send} serverNow={hookNow} />}
       {arcade && <ItemBurst view={view} />}
       {useItem && canItem && <ItemModal view={view} send={send} canUse onClose={() => setUseItem(false)} />}
 
@@ -1947,7 +1949,15 @@ export function MyZone({
   else if (prep)
     hint = { em: '🔎', tone: 'go', text: R('Toca **dos calcetines iguales** para colgarlos en el tendedero. La Peste 🪰 no se cuelga. Cuando acabes, pulsa **¡Listo!**') };
   else if (robberAct && pending) hint = { em: '🧦', tone: 'go', text: R('¡Tienes pareja! Toca los **dos calcetines iguales** para guardarlos antes de seguir') };
-  else if (isRobber && view.step === 'steal' && stealLeft > 0)
+  else if (view.step === 'hook' && view.hook) {
+    const tg = view.players.find((p) => p.id === view.hook!.target);
+    hint =
+      view.hook.by === view.you
+        ? { em: '🪝', tone: 'go', text: R('Elige qué calcetín llevarte del cesto de **{name}**', { name: tg?.name }) }
+        : view.hook.target === view.you
+          ? { em: '🪝', tone: 'alert', text: R('**{name}** te lanzó el Gancho: está eligiendo cuál llevarse', { name: robber?.name }) }
+          : { em: '🪝', text: R('**{a}** lanzó el Gancho a **{b}**', { a: robber?.name, b: tg?.name }) };
+  } else if (isRobber && view.step === 'steal' && stealLeft > 0)
     hint = { em: '⏳', text: R('**{name}** está organizando sus calcetines. Cuando los ponga en la mesa podrás robarle uno', { name: victim?.name }) };
   else if (isRobber && view.step === 'steal' && arcade && me?.item && !me.item.fresh)
     hint = { em: '🧴', tone: 'go', text: R('¡Tu turno! Roba un calcetín a **{name}** o usa tu suavizante', { name: victim?.name }) };

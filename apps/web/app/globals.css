@@ -17063,3 +17063,252 @@ body:has(.fx-backdrop) .tuto-coach {
 .tuto-game .mano-tools .tool-save {
   display: none;
 }
+
+/* ---------- Centrifugado: lo que le volvió a cada uno ---------- */
+.fx-spin li.me {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-column: 1 / -1;
+}
+.fx-mix {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+.fx-mix > .sock {
+  width: 22px !important;
+  height: auto;
+}
+.fx-peste {
+  flex-basis: 100%;
+  font-weight: 800;
+  color: var(--coral-d);
+}
+.fx-count {
+  font-family: var(--font-title);
+  font-size: 0.95rem;
+}
+
+/* ---------- GANCHO, CARA A CARA ---------- */
+.hk-stage {
+  width: min(96vw, 720px);
+
+  max-height: 92dvh;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px 12px;
+  border-radius: 22px;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 14px 40px rgba(20, 12, 32, 0.35), 0 0 0 3px var(--lav);
+  animation: ib-in 0.45s cubic-bezier(0.3, 1.5, 0.5, 1) both;
+}
+.hk-stage.role-caster {
+  box-shadow: 0 14px 40px rgba(20, 12, 32, 0.35), 0 0 0 3px var(--mint);
+}
+.hk-stage.role-victim {
+  box-shadow: 0 14px 40px rgba(20, 12, 32, 0.35), 0 0 0 3px var(--coral);
+}
+.hk-head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+}
+.hk-head > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.hk-time {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--tint-lav);
+  font-weight: 800;
+}
+.hk-time.low {
+  background: var(--coral);
+  color: #fff;
+}
+.hk-side {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 10px 10px;
+  border-radius: 16px;
+  background: var(--tint-lav);
+}
+.hk-side.bottom {
+  background: var(--tint-mint);
+}
+.role-victim .hk-side.bottom {
+  background: var(--tint-coral);
+}
+.hk-who {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.hk-who b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hk-who small {
+  margin-left: auto;
+  font-weight: 700;
+  text-align: right;
+}
+.hk-cards {
+  --card-w: clamp(44px, 11vw, 70px);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+.hk-cards.backs {
+  --card-w: clamp(30px, 7vw, 46px);
+  gap: 0;
+}
+.hk-cards.backs .hk-card {
+  margin-inline: calc(var(--card-w) * -0.12);
+  animation: deal-in 0.3s ease-out backwards;
+  animation-delay: calc(var(--i) * 30ms);
+}
+.hk-cards .hk-card {
+  width: var(--card-w);
+}
+.hk-cards.mine .hk-card {
+  --card-w: clamp(36px, 8.5vw, 56px);
+}
+.hk-pick {
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  cursor: pointer;
+  transition: transform 0.12s;
+  animation: deal-in 0.3s ease-out backwards;
+  animation-delay: calc(var(--i) * 40ms);
+}
+.hk-pick:not(:disabled):hover {
+  transform: translateY(-4px);
+}
+.hk-pick.on {
+  transform: translateY(-8px) rotate(-3deg);
+}
+.hk-pick.on .hk-card {
+  box-shadow: 0 0 0 3px var(--mint), 0 8px 16px rgba(20, 12, 32, 0.3);
+}
+.hk-pick:disabled {
+  cursor: default;
+}
+.hk-hook,
+.hk-vs {
+  display: grid;
+  place-items: center;
+}
+.hk-hook .arcade-art,
+.hk-vs .arcade-art {
+  width: 64px;
+  height: 64px;
+  animation: hk-swing 1.4s ease-in-out infinite;
+  transform-origin: 50% 0;
+}
+.hk-vs {
+  margin-block: -6px;
+}
+@keyframes hk-swing {
+  0%,
+  100% {
+    rotate: -12deg;
+  }
+  50% {
+    rotate: 12deg;
+  }
+}
+.hk-foot {
+  /* si el escenario no cabe (muchos calcetines, celular horizontal) el botón sigue a la vista */
+  position: sticky;
+  bottom: -12px;
+  z-index: 1;
+  display: flex;
+  justify-content: center;
+  margin: 0 -16px -12px;
+  padding: 6px 16px 12px;
+  background: var(--paper);
+}
+.hk-foot .btn {
+  min-width: min(260px, 80%);
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .hk-stage {
+    width: min(98vw, 900px);
+    gap: 6px;
+    padding: 8px 12px;
+  }
+  .hk-head .fx-art {
+    width: 48px;
+  }
+  .hk-cards {
+    --card-w: clamp(36px, 6vw, 54px);
+  }
+  .hk-cards.mine .hk-card {
+    --card-w: clamp(30px, 5vw, 44px);
+  }
+  .hk-foot {
+    bottom: -8px;
+    margin: 0 -12px -8px;
+    padding: 4px 12px 8px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hk-hook .arcade-art,
+  .hk-vs .arcade-art,
+  .hk-pick,
+  .hk-cards.backs .hk-card {
+    animation: none;
+  }
+}
+
+/* al terminar el tutorial: el siguiente paso (el tutorial arcade, o las reglas del arcade) */
+.tuto-coach .tuto-next {
+  margin: 12px 0 0;
+  font-size: 0.9rem;
+}
+a.tuto-next.arcade {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: 14px;
+  border: 2px dashed var(--lav-d);
+  background: var(--tint-lav);
+  color: inherit;
+  text-decoration: none;
+}
+a.tuto-next.arcade:hover {
+  border-style: solid;
+}
+.tuto-next-art {
+  width: 48px;
+  height: 48px;
+  flex: none;
+}
+a.tuto-next.arcade span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  text-align: left;
+}
+a.tuto-next.arcade small {
+  color: var(--ink-soft);
+}

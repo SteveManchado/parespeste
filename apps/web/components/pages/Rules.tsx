@@ -152,6 +152,13 @@ export function Rules() {
                 <br />
                 {t(ITEM_TEXT[k])}
                 {k === 'genio' && <small className="muted"> · {t('Necesitas al menos 3 calcetines que no sean La Peste. Puede dejarte sin calcetines')}</small>}
+                {k === 'gancho' && (
+                  <small className="muted">
+                    {' '}
+                    · {t('Arma de doble filo: tienes que llevarte uno aunque ninguno te sirva, incluso La Peste. Quien recibe el Gancho solo ve cuál se va; los demás ven los dos cestos boca abajo')}
+                  </small>
+                )}
+                {k === 'centrifugado' && <small className="muted"> · {t('Es al azar: te puede volver algo que ya tenías, o La Peste')}</small>}
               </span>
             </li>
           ))}

@@ -465,18 +465,25 @@ const ARCADE_STEPS: Step[] = [
     at: 'top',
     unlock: ['use'],
     allow: ['item'],
+    done: (g) => g.s.step === 'hook' || usedItem(g),
+  },
+  {
+    title: '🎯 Elige cuál llevarte',
+    text: 'Arriba está el cesto de Lana **boca arriba** y abajo el tuyo. Busca la pareja de uno de los tuyos y pulsa **Llevarme este**. Si eliges mal, te lo quedas igual',
+    at: 'top',
+    allow: ['hookPick'],
     done: usedItem,
   },
   {
     title: '✨ ¡Pescado!',
-    text: 'Viste su cesto y te llevaste la pareja de uno de tus calcetines. Usar un suavizante también gasta tu turno',
+    text: 'Te llevaste la pareja de uno de tus calcetines y se guardó sola. Usar un suavizante también gasta tu turno',
     focus: 'drawer',
     at: 'bottom',
     next: 'Siguiente',
   },
   {
     title: '🧴 Los suavizantes',
-    text: 'Estos pueden salir de la lavadora. Si ya tienes uno, el nuevo se derrama: ¡úsalo a tiempo!',
+    text: 'Estos pueden salir de la lavadora. Si ya tienes uno, el nuevo se derrama: ¡úsalo a tiempo! En las **reglas** están explicados con calma',
     at: 'mid',
     next: 'Siguiente',
   },
@@ -751,6 +758,9 @@ export function Tutorial({ arcade = false }: { arcade?: boolean }) {
         case 'grab':
           r = g.grabItem(ME);
           break;
+        case 'hookPick':
+          r = g.hookPick(ME, m.card);
+          break;
         default:
           return;
       }
@@ -785,6 +795,12 @@ export function Tutorial({ arcade = false }: { arcade?: boolean }) {
     await c.wait(600);
     if (c.g.botItemTurn(id)) {
       c.refresh();
+      // con el Gancho, el bot mira el cesto un momento y elige
+      if (c.g.s.step === 'hook') {
+        await c.wait(2400);
+        c.g.autoStep(id);
+        c.refresh();
+      }
       await c.wait(2600);
       return;
     }
@@ -857,6 +873,20 @@ export function Tutorial({ arcade = false }: { arcade?: boolean }) {
               </li>
             ))}
         </ol>
+        {arcade ? (
+          <p className="tuto-next">
+            <Rich text={t('¿Quieres ver cada suavizante con calma? Están explicados en las **reglas**')} />{' '}
+            <Link href="/reglas#arcade">{ico(t('📖 Ver las reglas del arcade'))}</Link>
+          </p>
+        ) : (
+          <Link href="/tutorial/arcade" className="tuto-next arcade">
+            <ArcadeArt name="card-bottle" className="tuto-next-art" />
+            <span>
+              <b>{t('Siguiente: el modo arcade')}</b>
+              <small>{t('Aprende a usar los suavizantes: Gancho, Centrifugado y Genio')}</small>
+            </span>
+          </Link>
+        )}
         <div className="tuto-btns">
           <button type="button" className="btn ghost" onClick={reset}>
             {ico(t('🔁 Repetir tutorial'))}

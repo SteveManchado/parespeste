@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from 'react';
 import { GENIO_MIN, PESTE_ID, isArcade, itemUsable, type ClientMsg, type GameEvent, type ItemKind, type PublicPlayer, type PublicView } from '@pp/engine';
 import { Rich, useT, type T } from '@/lib/i18n';
 import { Icon, ico } from '@/lib/icons';
-import { Avatar, CardBack } from '@/components/bits';
+import { Avatar, CardBack, CardFace } from '@/components/bits';
 import { Sock, sockName } from '@/components/Sock';
 import { askConfirm } from '@/components/Confirm';
 import { buzz, sfx } from '@/lib/sound';
@@ -20,15 +20,15 @@ export const arcadeArt = (name: string) => `/art/arcade/${name}.webp`;
 export const ITEM_NAME: Record<ItemKind, string> = { genio: 'Genio', centrifugado: 'Centrifugado', gancho: 'Gancho' };
 export const ITEM_TEXT: Record<ItemKind, string> = {
   genio: 'Elige 3 de tus calcetines: el genio trae sus parejas desde otros cestos o la lavadora',
-  centrifugado: 'Cada jugador mete un calcetín al azar en la lavadora y le sale otro. Los pares se guardan solos',
-  gancho: 'Elige a alguien: ves su cesto y te llevas la pareja de uno de tus calcetines',
+  centrifugado: 'Todos los calcetines de todos los cestos entran a la lavadora y se revuelven: a cada uno le vuelven tantos como tenía. Los pares se guardan solos',
+  gancho: 'Elige a alguien: ves su cesto boca arriba y te llevas el que quieras. Si hace par con uno tuyo se guarda; si no, te lo quedas',
 };
 
 /** Qué hace cada suavizante, contado para quien lo ve usar (no para quien lo usa). */
 const ITEM_SEEN: Record<ItemKind, string> = {
   genio: 'El genio trae la pareja de 3 de sus calcetines, desde otros cestos o la lavadora',
-  centrifugado: 'Cada jugador mete un calcetín al azar en la lavadora y le sale otro. Los pares se guardan solos',
-  gancho: 'Mira un cesto y se lleva la pareja de uno de sus calcetines',
+  centrifugado: 'Todos los calcetines de todos los cestos entran a la lavadora y se revuelven: a cada uno le vuelven tantos como tenía. Los pares se guardan solos',
+  gancho: 'Mira un cesto boca arriba y se lleva el calcetín que elija. Si le hace par se guarda; si no, se lo queda',
 };
 
 export const arcadeOn = (view: Pick<PublicView, 'settings'>) => isArcade(view.settings);
@@ -289,17 +289,39 @@ function itemUseSummary(e: UseEv, you: string, name: (id: string) => string, t: 
     if (!took.length) return t('El genio no encontró ninguna pareja');
     return took.map((x) => t('{sock} de {name}', { sock: sock(x.kind), name: x.from === 'pile' ? t('la lavadora') : who(x.from) })).join(' · ');
   }
-  if (e.item === 'gancho') {
-    if (!took.length) return t('No pescó nada');
-    return e.target === you ? t('Te quitó tu {sock}', { sock: sock(took[0].kind) }) : t('Pescó la pareja de {sock}', { sock: sock(took[0].kind) });
-  }
+  if (e.item === 'gancho') return hookNote(e, you, t);
   const spin = e.spin ?? [];
   const mine = spin.find((x) => x.id === you && x.gave && x.got);
   const got = spin.filter((x) => x.pairs.length);
   const parts: string[] = [];
-  if (mine) parts.push(t('Metiste {a} y te salió {b}', { a: sock(mine.gave!), b: sock(mine.got!) }));
+  const peste = mine && spinPeste(mine);
+  if (peste) parts.push(t(peste));
   parts.push(got.length ? t('Pares nuevos: {list}', { list: got.map((x) => `${who(x.id)} +${x.pairs.length}`).join(', ') }) : t('Nadie juntó pares'));
   return parts.join(' · ');
+}
+
+/** Con el Centrifugado: si te salió La Peste o te libraste de ella (null si nada cambió). */
+function spinPeste(x: { gave?: string[]; got?: string[] }): string | null {
+  const had = !!x.gave?.includes(PESTE_ID);
+  const has = !!x.got?.includes(PESTE_ID);
+  if (has && !had) return '🪰 ¡Te salió La Peste!';
+  if (had && !has) return '😮‍💨 ¡Te libraste de La Peste!';
+  return null;
+}
+
+/** Qué se llevó el Gancho, contado según quién lo lee. */
+function hookNote(e: UseEv, you: string, t: T): string {
+  const sock = (k: string) => t(sockName(k));
+  const paired = !!e.took?.length;
+  if (e.by === you) {
+    if (!e.card) return '';
+    if (paired) return t('Te llevaste {sock} e hiciste par', { sock: sock(e.card) });
+    if (e.card === PESTE_ID) return t('¡Te llevaste La Peste!');
+    return t('Te llevaste {sock}: no te hizo par', { sock: sock(e.card) });
+  }
+  if (e.target === you && e.card) return e.card === PESTE_ID ? t('¡Se llevó tu Peste!') : t('Te quitó tu {sock}', { sock: sock(e.card) });
+  if (paired) return t('Se llevó {sock} e hizo par', { sock: sock(e.took![0].kind) });
+  return t('Se llevó un calcetín: no le hizo par');
 }
 
 /** Texto de un evento de suavizante: título, detalle y dibujo (null = no se anuncia). */
@@ -349,7 +371,12 @@ function sceneMs(e: UseEv, you: string): number {
 export function ItemBurst({ view }: { view: PublicView }) {
   const t = useT();
   const last = useRef<number | null>(null);
-  const [cur, setCur] = useState<(Queued & { key: number }) | null>(null);
+  const [cur, setCurState] = useState<(Queued & { key: number }) | null>(null);
+  const curRef = useRef<(Queued & { key: number }) | null>(null);
+  const setCur = (c: (Queued & { key: number }) | null) => {
+    curRef.current = c;
+    setCurState(c);
+  };
   const queue = useRef<Queued[]>([]);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const name = (id: string) => view.players.find((p) => p.id === id)?.name ?? t('Alguien');
@@ -392,12 +419,27 @@ export function ItemBurst({ view }: { view: PublicView }) {
     });
     if (!items.length) return;
     queue.current.push(...items);
-    if (!timer.current) showNext();
+    if (!timer.current && !hooking.current) showNext();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [view.events]);
   useEffect(() => () => void (timer.current && clearTimeout(timer.current)), []);
 
-  if (!cur) return null;
+  // Mientras alguien elige con el Gancho, los resúmenes esperan: no tapan a quien elige ni se pierden detrás
+  const hookOn = view.step === 'hook' && !!view.hook;
+  const hooking = useRef(hookOn);
+  useEffect(() => {
+    hooking.current = hookOn;
+    if (hookOn) {
+      if (timer.current) clearTimeout(timer.current);
+      timer.current = null;
+      const c = curRef.current;
+      if (c) queue.current.unshift({ ev: c.ev, outs: c.outs });
+      setCur(null);
+    } else if (!timer.current && queue.current.length) showNext();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hookOn]);
+
+  if (!cur || hookOn) return null;
   const ev = cur.ev;
   if (ev.type === 'use') return <ItemScene key={cur.key} view={view} ev={ev} outs={cur.outs} onClose={showNext} />;
   const txt = itemEventText(ev, view.you, name, t);
@@ -450,7 +492,10 @@ function ItemScene({ view, ev, outs, onClose }: { view: PublicView; ev: UseEv; o
     tally.set(id, { pairs: x.pairs + pairs, lost: x.lost + lost });
   };
   if (ev.item === 'centrifugado') for (const x of spin) x.pairs.length && add(x.id, x.pairs.length, 0);
-  else if (took.length) {
+  else if (ev.item === 'gancho' && ev.target) {
+    if (took.length) add(ev.by, took.length, 0);
+    add(ev.target, 0, 1);
+  } else if (took.length) {
     add(ev.by, took.length, 0);
     for (const x of took) add(x.from, 0, 1);
   }
@@ -509,35 +554,28 @@ function ItemScene({ view, ev, outs, onClose }: { view: PublicView; ev: UseEv; o
 
         {ev.item === 'gancho' && (
           <>
-            <div className={`fx-row hook ${ev.target === you ? 'hit' : ''}`} style={{ ['--d' as string]: '0.3s' }}>
+            <div className={`fx-row hook ${ev.target === you ? 'hit' : ''} ${took.length ? 'paired' : ''}`} style={{ ['--d' as string]: '0.3s' }}>
               <Who id={ev.target ?? ''} />
-              {took[0] ? (
-                fly(took[0].kind, 0, ev.target === you)
-              ) : (
-                <span className="fx-path empty">
-                  <ArcadeArt name="hook" className="fx-hook-miss" />
+              <span className={`fx-path ${ev.target === you ? 'hit' : ''}`} style={{ ['--d' as string]: '0.6s' }}>
+                <span className="fx-fly">
+                  {ev.card ? <Sock kind={ev.card} /> : took[0] ? <Sock kind={took[0].kind} /> : <CardBack back={pl(ev.target ?? '')?.cosmetics.back} className="fx-back" />}
                 </span>
-              )}
+              </span>
               <Who id={ev.by} />
-              {took[0] && (
-                <span className="fx-note">
-                  {ev.target === you ? t('Te quitó tu {sock}', { sock: t(sockName(took[0].kind)) }) : t('Se llevó {sock}', { sock: t(sockName(took[0].kind)) })}
-                </span>
-              )}
+              <span className="fx-note">{hookNote(ev, you, t)}</span>
             </div>
             {ev.seen && (
               <div className="fx-seen">
                 <small>{t('Su cesto (solo lo ves tú)')}</small>
                 <span className="fx-socks">
                   {ev.seen.map((k, i) => (
-                    <span key={i} className={took[0]?.kind === k ? 'took' : ''}>
+                    <span key={i} className={ev.card === k ? 'took' : ''}>
                       <Sock kind={k} />
                     </span>
                   ))}
                 </span>
               </div>
             )}
-            {!took.length && <p className="fx-miss">{t('No pescó nada: no tenía ninguna pareja de sus calcetines')}</p>}
           </>
         )}
 
@@ -550,21 +588,29 @@ function ItemScene({ view, ev, outs, onClose }: { view: PublicView; ev: UseEv; o
             <ul className="fx-spin">
               <li className="fx-spin-head" aria-hidden>
                 <span />
-                <small>{t('Metió → Le salió')}</small>
+                <small>{t('Le volvieron')}</small>
                 <small>{t('Pares')}</small>
               </li>
               {spin.map((x, i) => {
                 const back = pl(x.id)?.cosmetics.back;
+                const n = x.got?.length ?? pl(x.id)?.count ?? 0;
+                const peste = x.id === you ? spinPeste(x) : null;
                 return (
                   <li key={x.id} className={x.id === you ? 'me' : ''} style={{ ['--d' as string]: `${0.8 + i * 0.25}s` }}>
                     <Who id={x.id} small />
-                    <span className="fx-swap">
-                      {x.gave ? <Sock kind={x.gave} /> : <CardBack back={back} className="fx-back" />}
-                      <span className="fx-arrow" aria-hidden>
-                        ↻
+                    {x.got ? (
+                      <span className="fx-mix">
+                        {x.got.map((k, j) => (
+                          <Sock key={j} kind={k} />
+                        ))}
+                        {peste && <small className="fx-peste">{ico(t(peste))}</small>}
                       </span>
-                      {x.got ? <Sock kind={x.got} /> : <CardBack back={back} className="fx-back" />}
-                    </span>
+                    ) : (
+                      <span className="fx-swap">
+                        <CardBack back={back} className="fx-back" />
+                        <b className="fx-count">×{n + x.pairs.length * 2}</b>
+                      </span>
+                    )}
                     <span className="fx-got">
                       {x.pairs.length ? x.pairs.map((k, j) => <Sock key={j} kind={k} />) : <span className="muted">—</span>}
                     </span>
@@ -611,6 +657,159 @@ function ItemScene({ view, ev, outs, onClose }: { view: PublicView; ev: UseEv; o
             {t('Entendido')}
           </button>
         </div>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * EL GANCHO, CARA A CARA
+ * Mientras quien lo lanzó elige qué calcetín llevarse, la mesa se convierte en un cara a cara:
+ * - quien lo lanzó ve el cesto del otro boca arriba (arriba) y el suyo (abajo), y elige uno: puede ser la
+ *   pareja que buscaba… o uno que no le sirve (también si ninguno le sirve, se lleva uno);
+ * - a quien se lo lanzaron solo ve sus calcetines, esperando cuál se va;
+ * - los demás ven los dos cestos boca abajo, frente a frente.
+ */
+export function HookStage({ view, send, serverNow }: { view: PublicView; send: Send; serverNow: () => number }) {
+  const t = useT();
+  const h = view.step === 'hook' ? view.hook : null;
+  const [sel, setSel] = useState<string | null>(null);
+  const [sent, setSent] = useState(false);
+  const [, tick] = useState(0);
+  const key = h ? `${h.by}-${h.target}-${view.deadline}` : '';
+  useEffect(() => {
+    setSel(null);
+    setSent(false);
+  }, [key]);
+  useEffect(() => {
+    if (!h) return;
+    const i = setInterval(() => tick((x) => x + 1), 500);
+    return () => clearInterval(i);
+  }, [h]);
+  if (!h) return null;
+  const you = view.you;
+  const by = view.players.find((p) => p.id === h.by);
+  const tg = view.players.find((p) => p.id === h.target);
+  if (!by || !tg) return null;
+  const role: ItemRole = h.by === you ? 'caster' : h.target === you ? 'victim' : 'watch';
+  const left = view.deadline ? Math.max(0, Math.ceil((view.deadline - serverNow()) / 1000)) : null;
+  const theirs = h.cards ?? [];
+
+  const take = () => {
+    if (!sel || sent) return;
+    setSent(true);
+    sfx.select();
+    buzz(20);
+    send({ t: 'hookPick', card: sel });
+  };
+
+  /** Una fila de calcetines boca abajo (cuántos tiene alguien). */
+  const backs = (p: PublicPlayer) => (
+    <div className="hk-cards backs" aria-label={t('{n} calcetines', { n: p.count })}>
+      {Array.from({ length: p.count }, (_, i) => (
+        <CardBack key={i} back={p.cosmetics.back} className="hk-card" style={{ ['--i' as string]: i }} />
+      ))}
+    </div>
+  );
+  const who = (p: PublicPlayer, label: string) => (
+    <div className="hk-who">
+      <Avatar emoji={p.avatar} frame={p.cosmetics.frame} size={34} />
+      <b>{p.id === you ? t('Tú') : p.name}</b>
+      <small className="muted">{label}</small>
+    </div>
+  );
+
+  const title =
+    role === 'caster'
+      ? t('🪝 Gancho en el cesto de {name}', { name: tg.name })
+      : role === 'victim'
+        ? t('🪝 ¡{name} te lanzó el Gancho!', { name: by.name })
+        : t('🪝 {a} lanzó el Gancho a {b}', { a: by.name, b: tg.name });
+  const sub =
+    role === 'caster'
+      ? t('Elige cuál llevarte: si hace par con uno tuyo se guarda; si no, te lo quedas')
+      : role === 'victim'
+        ? t('Está mirando tu cesto y elige cuál llevarse')
+        : t('Está eligiendo un calcetín de su cesto');
+
+  return (
+    <div className="fx-backdrop hk-backdrop">
+      <div className={`hk-stage role-${role}`} role="dialog" aria-label={title}>
+        <div className="hk-head">
+          <span className="fx-art">
+            <ArcadeArt name="pop" className="fx-art-back" />
+            <ArcadeArt name="gancho" className="fx-art-main" />
+          </span>
+          <div>
+            <b className="fx-title">{ico(title)}</b>
+            <span className="fx-sub">{sub}</span>
+          </div>
+          {left !== null && (
+            <span className={`hk-time ${left <= 5 ? 'low' : ''}`} aria-live="polite">
+              <Icon name="waiting" /> {left}s
+            </span>
+          )}
+        </div>
+
+        {/* arriba: el cesto al que va el gancho (o, si te lo lanzaron, quien lo lanzó) */}
+        <section className="hk-side top">
+          {role === 'victim' ? who(by, t('Elige uno de tus calcetines')) : who(tg, role === 'caster' ? t('Su cesto, boca arriba') : t('Su cesto'))}
+          {role === 'caster' ? (
+            <div className="hk-cards pick" role="radiogroup" aria-label={t('Su cesto, boca arriba')}>
+              {theirs.map((c, i) => (
+                <button
+                  key={c.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={sel === c.id}
+                  className={`hk-pick ${sel === c.id ? 'on' : ''}`}
+                  style={{ ['--i' as string]: i }}
+                  disabled={sent}
+                  onClick={() => {
+                    sfx.select();
+                    setSel(c.id);
+                  }}
+                >
+                  <CardFace kind={c.kind} skin={c.skin} className="hk-card" />
+                </button>
+              ))}
+            </div>
+          ) : role === 'victim' ? (
+            <span className="hk-hook" aria-hidden>
+              <ArcadeArt name="hook" />
+            </span>
+          ) : (
+            backs(tg)
+          )}
+        </section>
+
+        {role === 'watch' && (
+          <span className="hk-vs" aria-hidden>
+            <ArcadeArt name="hook" />
+          </span>
+        )}
+
+        {/* abajo: tus calcetines (o, si miras, los de quien lanzó el gancho) */}
+        <section className="hk-side bottom">
+          {role === 'watch' ? who(by, t('Lanzó el Gancho')) : who(view.players.find((p) => p.id === you)!, t('Tus calcetines'))}
+          {role === 'watch' ? (
+            backs(by)
+          ) : (
+            <div className="hk-cards mine">
+              {view.hand.map((c, i) => (
+                <CardFace key={c.id} kind={c.kind} skin={c.skin} className="hk-card" style={{ ['--i' as string]: i }} />
+              ))}
+            </div>
+          )}
+        </section>
+
+        {role === 'caster' && (
+          <div className="fx-foot hk-foot">
+            <button type="button" className="btn" disabled={!sel || sent} onClick={take}>
+              {ico(t('🪝 Llevarme este'))}
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );
