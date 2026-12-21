@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DICE_MS, DECK_TABLE, Game, ITEM_SCENE_MS, PESTE_ID, dealPlan, findPair, type Card, type GameEvent, type ItemKind } from './index';
+import { DICE_MS, DECK_TABLE, Game, ITEM_RATE_OPTIONS, ITEM_SCENE_MS, itemChance, PESTE_ID, dealPlan, findPair, type Card, type GameEvent, type ItemKind } from './index';
 
 // Modo arcade: suavizantes que salen de la lavadora (ver art-src/PLAN-arcade.md).
 
@@ -269,6 +269,33 @@ describe('arcade: el suavizante', () => {
       expect(g.s.victimId).toBe(a.id);
       expect(g.s.stealAt! - now).toBe(human ? ITEM_SCENE_MS + (g.s.settings.arrangeSeconds ?? 15) * 1000 : ITEM_SCENE_MS);
     }
+  });
+
+  it('el anfitrión elige cuántos suavizantes salen: normal, muchos o siempre', () => {
+    expect(itemChance({})).toBe(0.25);
+    expect(ITEM_RATE_OPTIONS).toEqual([25, 50, 100]);
+    const { g } = setup(2);
+    expect(g.updateSettings('p0', { itemRate: 50 }).ok).toBe(true);
+    expect(itemChance(g.s.settings)).toBe(0.5);
+    // un valor que no está en la lista no cambia nada
+    g.updateSettings('p0', { itemRate: 80 });
+    expect(g.s.settings.itemRate).toBe(50);
+    // con «Siempre», cada calcetín que sale de la lavadora trae suavizante (o se derrama si ya tienes uno)
+    let draws = 0;
+    for (let seed = 1; seed <= 30; seed++) {
+      const { g: h, advance } = toTurns(3, seed);
+      h.s.settings.itemRate = 100;
+      advance(60_000);
+      const r = h.player(h.s.robberId)!;
+      if (!h.steal(r.id, 0).ok) continue;
+      for (let pr = findPair(r.hand); pr; pr = findPair(r.hand)) h.pair(r.id, pr[0].id, pr[1].id);
+      if (h.s.phase !== 'turn' || h.s.robberId !== r.id || h.s.pile.length === 0) continue;
+      const before = h.s.events.length;
+      if (!h.draw(r.id).ok) continue;
+      draws++;
+      expect(h.s.events.slice(before).some((e) => e.type === 'item' && e.by === r.id)).toBe(true);
+    }
+    expect(draws).toBeGreaterThan(5);
   });
 
   it('sacar un suavizante con la ranura llena: el nuevo se derrama', () => {

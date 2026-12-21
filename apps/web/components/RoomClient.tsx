@@ -17,6 +17,8 @@ import {
   PREP_OPTIONS,
   TURN_OPTIONS,
   ARRANGE_OPTIONS,
+  ITEM_RATE_OPTIONS,
+  itemChance,
   type Card,
   type ChatMsg,
   type ClientMsg,
@@ -994,6 +996,9 @@ function LobbyView({
   const showProfile = useShowProfile(view);
   const s = view.settings;
   const arrange = s.arrangeSeconds ?? (s.stealWait === false ? 0 : 15);
+  // cuántos suavizantes salen de la lavadora (en %)
+  const rate = Math.round(itemChance(s) * 100);
+  const rateName = (v: number) => (v >= 100 ? t('Siempre') : v >= 50 ? t('Muchos') : t('Normal'));
   const n = view.players.length;
   const cfg = dealPlan(Math.max(2, n), s.pairs ?? 0, s.mode === 'arcade');
   const host = view.players.find((p) => p.id === view.hostId) ?? null;
@@ -1033,6 +1038,21 @@ function LobbyView({
               </label>
               <ModePicker value={s.mode ?? 'clasico'} disabled={!isHost} onChange={(m) => send({ t: 'settings', patch: { mode: m } })} />
             </div>
+            {s.mode === 'arcade' && (
+              <div className="setting-row">
+                <label>
+                  {t('Suavizantes')}
+                  <small>
+                    {rate >= 100
+                      ? t('Cada calcetín que sacas de la lavadora trae uno')
+                      : rate >= 50
+                        ? t('Salen en 1 de cada 2 calcetines de la lavadora')
+                        : t('Salen en 1 de cada 4 calcetines de la lavadora')}
+                  </small>
+                </label>
+                <Seg options={ITEM_RATE_OPTIONS} value={rate} disabled={!isHost} format={rateName} onChange={(v) => send({ t: 'settings', patch: { itemRate: v } })} />
+              </div>
+            )}
             <div className="setting-row">
               <label>
                 {t('Jugadores máximos')}<small>{t('De 2 a 8')}</small>
@@ -1334,7 +1354,12 @@ function LobbyView({
                 <span className="ls-txt">
                   <b>{ico(t('⚙️ Ajustes de la sala'))}</b>
                   <small>
-                    {s.mode === 'arcade' && <>{t('Arcade')} · </>}
+                    {s.mode === 'arcade' && (
+                      <>
+                        {t('Arcade')}
+                        {rate > 25 && <> ({rateName(rate)})</>} ·{' '}
+                      </>
+                    )}
                     {s.maxPlayers} <Icon name="seat" /> · {s.turnSeconds}s <Icon name="waiting" /> · {s.pairs ? s.pairs : t('Auto')} <Icon name="sock" />
                   </small>
                 </span>

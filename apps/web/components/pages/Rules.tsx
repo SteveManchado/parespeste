@@ -134,6 +134,7 @@ export function Rules() {
         <ul>
           {li([
             'Cada vez que sacas un calcetín de la lavadora puede venir con un **suavizante**. Va a tu **ranura**, fuera del cesto: todos ven que lo tienes, pero solo tú sabes cuál es',
+            'El anfitrión elige cuántos salen: **Normal** (1 de cada 4 calcetines), **Muchos** (1 de cada 2) o **Siempre** (todos traen uno)',
             'Solo cabe uno: si ya tienes uno, el nuevo se derrama',
             'Llega **recién lavado**: lo puedes usar desde tu próximo turno y, mientras se seca, nadie te lo puede robar',
             '**Usarlo gasta tu turno:** al empezar tu turno lo usas en lugar de robar un calcetín',

@@ -221,8 +221,12 @@ export function PopMenu({
       const W = window.innerWidth;
       const H = window.innerHeight;
       const side: CSSProperties = r.left + r.width / 2 > W / 2 ? { right: Math.max(8, W - r.right) } : { left: Math.max(8, r.left) };
+      // si hacia donde pide no cabe (el celular en horizontal, con el botón abajo) y al otro lado hay más sitio, se da la vuelta
+      const above = r.top - 16;
+      const below = H - r.bottom - 16;
+      const up = place === 'up' ? !(above < 240 && below > above) : below < 240 && above > below;
       setPos(
-        place === 'up'
+        up
           ? { ...side, bottom: H - r.top + 8, maxHeight: r.top - 16 }
           : { ...side, top: r.bottom + 8, maxHeight: H - r.bottom - 16 },
       );

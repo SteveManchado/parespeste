@@ -2308,4 +2308,18 @@ export const IT: Record<string, string> = {
   "Un calcetín de {name}": "Un calzino di {name}",
   "¡Cambiaste el ciclo!": "Hai cambiato il ciclo!",
   "¡{name} cambió el ciclo!": "{name} ha cambiato il ciclo!",
+  // cuántos suavizantes salen
+  "Muchos": "Tanti",
+  "Normal": "Normale",
+  "Siempre": "Sempre",
+  "Cada calcetín que sacas de la lavadora trae uno": "Ogni calzino che prendi dalla lavatrice ne porta uno",
+  "Salen en 1 de cada 2 calcetines de la lavadora": "Escono con 1 calzino su 2 dalla lavatrice",
+  "Salen en 1 de cada 4 calcetines de la lavadora": "Escono con 1 calzino su 4 dalla lavatrice",
+  "El anfitrión elige cuántos salen: **Normal** (1 de cada 4 calcetines), **Muchos** (1 de cada 2) o **Siempre** (todos traen uno)": "L'host sceglie quanti ne escono: **Normale** (1 calzino su 4), **Tanti** (1 su 2) o **Sempre** (ognuno ne porta uno)",
+  // el centrifugado, en grande
+  "🧦 Tus calcetines entran a la lavadora": "🧦 I tuoi calzini entrano in lavatrice",
+  "🧦 Todos los calcetines entran a la lavadora": "🧦 Tutti i calzini entrano in lavatrice",
+  "🫧 ¡A girar!": "🫧 Si gira!",
+  "Te vuelven otros calcetines": "Ti tornano altri calzini",
+  "A cada uno le vuelven otros": "A ognuno tornano altri calzini",
 };

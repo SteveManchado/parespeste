@@ -63,6 +63,8 @@ export interface Settings {
   distinctSet?: boolean;
   /** Modo de juego: «clasico» o «arcade» (suavizantes que salen de la lavadora). Sin él, clásico. */
   mode?: Mode;
+  /** Arcade: de cada 100 calcetines que se sacan de la lavadora, cuántos traen suavizante (ITEM_RATE_OPTIONS). */
+  itemRate?: number;
 }
 
 /** Modos de juego. */
@@ -77,8 +79,12 @@ export type ItemKind = 'genio' | 'centrifugado' | 'gancho' | 'duende' | 'ciclo';
 export const ITEM_KINDS: ItemKind[] = ['gancho', 'duende', 'ciclo', 'centrifugado', 'genio'];
 /** Peso de cada efecto al salir un suavizante (el Genio es muy raro). */
 export const ITEM_WEIGHTS: Record<ItemKind, number> = { gancho: 6, duende: 5, ciclo: 4, centrifugado: 4, genio: 1 };
-/** Probabilidad de que la carta que sacas de la lavadora traiga un suavizante. */
+/** Probabilidad de que la carta que sacas de la lavadora traiga un suavizante (si el anfitrión no la cambia). */
 export const ITEM_CHANCE = 0.25;
+/** Cuántos suavizantes salen (en %): normal (1 de cada 4), más (1 de cada 2) o siempre (todos traen uno). */
+export const ITEM_RATE_OPTIONS = [25, 50, 100];
+/** La probabilidad de suavizante que eligió el anfitrión (0–1). */
+export const itemChance = (st: Pick<Settings, 'itemRate'>) => (st.itemRate && ITEM_RATE_OPTIONS.includes(st.itemRate) ? st.itemRate / 100 : ITEM_CHANCE);
 /** El Genio pide al menos estos calcetines (que no sean La Peste) en tu cesto. */
 export const GENIO_MIN = 3;
 /** Un suavizante en tu ranura: `fresh` («recién lavado») = aún no se puede usar ni robar. */
@@ -701,6 +707,7 @@ export class Game {
     }
     if (patch.radio !== undefined) st.radio = !!patch.radio;
     if (patch.mode !== undefined && MODES.includes(patch.mode)) st.mode = patch.mode;
+    if (patch.itemRate !== undefined && ITEM_RATE_OPTIONS.includes(patch.itemRate)) st.itemRate = patch.itemRate;
     // la lista de fondos vive en la web (depende de qué dibujos hay): aquí solo se valida la forma
     if (typeof patch.scene === 'string' && /^[a-z0-9-]{1,24}$/.test(patch.scene)) st.scene = patch.scene;
     if (patch.spectate !== undefined) {
@@ -1280,7 +1287,7 @@ export class Game {
     this.s.drew = true;
     this.s.drawnId = card.id;
     this.emit({ type: 'draw', by: id, cardId: card.id, kind: card.kind });
-    if (isArcade(this.s.settings) && this.rand() < ITEM_CHANCE) {
+    if (isArcade(this.s.settings) && this.rand() < itemChance(this.s.settings)) {
       if (p.item) this.emit({ type: 'item', by: id, lost: true });
       else {
         const kind = this.pickItem();

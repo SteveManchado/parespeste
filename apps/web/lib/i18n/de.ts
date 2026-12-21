@@ -2308,4 +2308,18 @@ export const DE: Record<string, string> = {
   "Un calcetín de {name}": "Eine Socke von {name}",
   "¡Cambiaste el ciclo!": "Du hast den Zyklus gewechselt!",
   "¡{name} cambió el ciclo!": "{name} hat den Zyklus gewechselt!",
+  // cuántos suavizantes salen
+  "Muchos": "Viele",
+  "Normal": "Normal",
+  "Siempre": "Immer",
+  "Cada calcetín que sacas de la lavadora trae uno": "Jede Socke, die du aus der Waschmaschine nimmst, bringt einen mit",
+  "Salen en 1 de cada 2 calcetines de la lavadora": "Bei 1 von 2 Socken aus der Waschmaschine ist einer dabei",
+  "Salen en 1 de cada 4 calcetines de la lavadora": "Bei 1 von 4 Socken aus der Waschmaschine ist einer dabei",
+  "El anfitrión elige cuántos salen: **Normal** (1 de cada 4 calcetines), **Muchos** (1 de cada 2) o **Siempre** (todos traen uno)": "Der Host wählt, wie viele kommen: **Normal** (1 von 4 Socken), **Viele** (1 von 2) oder **Immer** (jede bringt einen mit)",
+  // el centrifugado, en grande
+  "🧦 Tus calcetines entran a la lavadora": "🧦 Deine Socken kommen in die Waschmaschine",
+  "🧦 Todos los calcetines entran a la lavadora": "🧦 Alle Socken kommen in die Waschmaschine",
+  "🫧 ¡A girar!": "🫧 Schleudern!",
+  "Te vuelven otros calcetines": "Du bekommst andere Socken zurück",
+  "A cada uno le vuelven otros": "Alle bekommen andere Socken zurück",
 };

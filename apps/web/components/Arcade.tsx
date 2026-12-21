@@ -3,7 +3,7 @@
 // Modo arcade: suavizantes que salen de la lavadora (ver art-src/PLAN-arcade.md).
 // La ranura de cada jugador, los botones para usar o robar un suavizante y la animación de cada efecto.
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { CICLO_MIN, GENIO_MIN, PESTE_ID, isArcade, itemUsable, type ClientMsg, type GameEvent, type ItemKind, type PublicPlayer, type PublicView } from '@pp/engine';
 import { Rich, useT, type T } from '@/lib/i18n';
 import { Icon, ico } from '@/lib/icons';
@@ -478,7 +478,7 @@ function sceneMs(e: UseEv, you: string): number {
   if (e.item === 'gancho') return e.by === you && e.seen ? 7600 : 6200;
   if (e.item === 'duende') return 6200;
   if (e.item === 'ciclo') return 7000;
-  return 6200 + (e.spin?.length ?? 0) * 250;
+  return 7000;
 }
 
 /**
@@ -622,7 +622,7 @@ function ItemScene({ view, ev, outs, onClose }: { view: PublicView; ev: UseEv; o
     for (const x of took) add(x.from, 0, 1);
   }
   const rows = ev.item === 'ciclo' ? 1 : ev.item === 'genio' ? took.length : ev.item === 'centrifugado' ? spin.length : 1;
-  const sumAt = ev.item === 'genio' ? 0.6 + rows * 0.7 + 0.4 : ev.item === 'centrifugado' ? 1.6 + rows * 0.25 : 1.8;
+  const sumAt = ev.item === 'genio' ? 0.6 + rows * 0.7 + 0.4 : ev.item === 'centrifugado' ? SP.sum : 1.8;
 
   const tag = role === 'caster' ? t('Tu suavizante') : role === 'victim' ? t('Te toca') : t('Mirando');
   // un calcetín que no es tuyo ni te toca va boca abajo: nadie ve las cartas de los demás
@@ -714,47 +714,7 @@ function ItemScene({ view, ev, outs, onClose }: { view: PublicView; ev: UseEv; o
 
         {ev.item === 'ciclo' && <CicloRing view={view} ev={ev} />}
 
-        {ev.item === 'centrifugado' && (
-          <>
-            <div className="fx-washer" aria-hidden>
-              <ArcadeArt name="whirl" className="fx-whirl" />
-              <ArcadeArt name="washer-frenzy" className="fx-washer-main" />
-            </div>
-            <ul className="fx-spin">
-              <li className="fx-spin-head" aria-hidden>
-                <span />
-                <small>{t('Le volvieron')}</small>
-                <small>{t('Pares')}</small>
-              </li>
-              {spin.map((x, i) => {
-                const back = pl(x.id)?.cosmetics.back;
-                const n = x.got?.length ?? pl(x.id)?.count ?? 0;
-                const peste = x.id === you ? spinPeste(x) : null;
-                return (
-                  <li key={x.id} className={x.id === you ? 'me' : ''} style={{ ['--d' as string]: `${0.8 + i * 0.25}s` }}>
-                    <Who id={x.id} small />
-                    {x.got ? (
-                      <span className="fx-mix">
-                        {x.got.map((k, j) => (
-                          <Sock key={j} kind={k} />
-                        ))}
-                        {peste && <small className="fx-peste">{ico(t(peste))}</small>}
-                      </span>
-                    ) : (
-                      <span className="fx-swap">
-                        <CardBack back={back} className="fx-back" />
-                        <b className="fx-count">×{n + x.pairs.length * 2}</b>
-                      </span>
-                    )}
-                    <span className="fx-got">
-                      {x.pairs.length ? x.pairs.map((k, j) => (k ? <Sock key={j} kind={k} /> : <ArcadeArt key={j} name="pairs-fan" className="fx-pair-hidden" />)) : <span className="muted">—</span>}
-                    </span>
-                  </li>
-                );
-              })}
-            </ul>
-          </>
-        )}
+        {ev.item === 'centrifugado' && <SpinStage view={view} ev={ev} />}
 
         {ev.item !== 'ciclo' && (
           <div className="fx-sum">
@@ -794,6 +754,146 @@ function ItemScene({ view, ev, outs, onClose }: { view: PublicView; ev: UseEv; o
             {t('Entendido')}
           </button>
         </div>
+      </div>
+    </div>
+  );
+}
+
+/** Los tiempos del Centrifugado (en segundos): entran, gira, salen, los pares se guardan y el resumen. */
+const SP = { in: 0.5, inWin: 1, spin: 1.7, out: 3.4, outWin: 1, pair: 4.8, sum: 5.4 };
+
+/**
+ * CENTRIFUGADO, EN GRANDE
+ * Arriba los cestos de los demás, en medio la lavadora y abajo tu mano. Tus calcetines (boca arriba: son tuyos)
+ * vuelan a la lavadora, la lavadora gira como loca y te salen otros, que se dan la vuelta al llegar; los que
+ * te hacen par saltan y se guardan. De los demás solo se ven los dorsos y cuántos tienen.
+ */
+function SpinStage({ view, ev }: { view: PublicView; ev: UseEv }) {
+  const t = useT();
+  const you = view.you;
+  const spin = ev.spin ?? [];
+  const pl = (id: string) => view.players.find((p) => p.id === id);
+  const mine = spin.find((x) => x.id === you && x.gave && x.got);
+  const others = spin.filter((x) => x !== mine);
+  const gave = mine?.gave ?? [];
+  const got = mine?.got ?? [];
+  const myBack = pl(you)?.cosmetics.back;
+  const peste = mine ? spinPeste(mine) : null;
+  // los que te volvieron y te hicieron par (dos de cada clase que se guardó)
+  const paired = new Map<number, number>();
+  (mine?.pairs ?? []).forEach((k, p) => {
+    let c = 0;
+    got.forEach((g, i) => {
+      if (c < 2 && g === k && !paired.has(i)) {
+        paired.set(i, p);
+        c++;
+      }
+    });
+  });
+  const step = (n: number) => Math.min(34, 300 / Math.max(1, n));
+  const dx = (i: number, n: number, s: number) => `${(i - (n - 1) / 2) * s}px`;
+  const slot = Math.min(66, 330 / Math.max(1, others.length));
+  const v = (o: Record<string, string>) => o as CSSProperties;
+  const tl = v({
+    '--in': `${SP.in}s`,
+    '--spin': `${SP.spin}s`,
+    '--out': `${SP.out}s`,
+    '--pair': `${SP.pair}s`,
+  });
+
+  return (
+    <div className={`sp-stage ${mine ? 'has-me' : ''}`} style={tl} aria-hidden>
+      {/* arriba: los cestos de los demás (solo dorsos) */}
+      <div className="sp-band sp-others">
+        {others.map((x, j) => {
+          const p = pl(x.id);
+          const n = (x.got?.length ?? p?.count ?? 0) + (x.got ? 0 : x.pairs.length * 2);
+          const backs = Math.min(3, n);
+          const at = dx(j, others.length, slot);
+          return (
+            <div key={x.id} className="sp-who" style={v({ '--dx': at, width: `${slot}px` })}>
+              {p && <Avatar emoji={p.avatar} frame={p.cosmetics.frame} size={30} />}
+              <small>{x.id === you ? t('Tú') : p?.name ?? t('Alguien')}</small>
+              <b className="sp-n">×{n}</b>
+              {x.pairs.length > 0 && (
+                <span className="sp-plus" style={v({ '--d': `${SP.pair + j * 0.15}s` })}>
+                  +{x.pairs.length} <ArcadeArt name="pairs-fan" />
+                </span>
+              )}
+              {Array.from({ length: backs }, (_, k) => (
+                <span key={`i${k}`} className="sp-card sp-o-in" style={v({ '--d': `${SP.in + j * 0.12 + k * 0.12}s` })}>
+                  <CardBack back={p?.cosmetics.back} className="sp-back" />
+                </span>
+              ))}
+              {Array.from({ length: backs }, (_, k) => (
+                <span key={`o${k}`} className="sp-card sp-o-out" style={v({ '--d': `${SP.out + j * 0.12 + k * 0.12}s` })}>
+                  <CardBack back={p?.cosmetics.back} className="sp-back" />
+                </span>
+              ))}
+            </div>
+          );
+        })}
+      </div>
+
+      {/* en medio: la lavadora (abierta, girando como loca y escupiendo calcetines) */}
+      <div className="sp-band sp-wash">
+        <div className="sp-washer">
+          <ArcadeArt name="whirl" className="sp-whirl" />
+          <ArcadeArt name="washer-in" className="sp-w sp-w-in" />
+          <span className="sp-shake">
+            <ArcadeArt name="washer-frenzy" className="sp-w sp-w-spin" />
+            <span className="sp-drum">
+              {[...gave.slice(0, 4), '', '', '', ''].slice(0, 6).map((k, i) => (
+                <span key={i} className="sp-mini" style={v({ '--a': `${i * 60}deg` })}>
+                  {k ? <Sock kind={k} /> : <CardBack className="sp-back" />}
+                </span>
+              ))}
+            </span>
+          </span>
+          <ArcadeArt name="washer-out" className="sp-w sp-w-out" />
+        </div>
+      </div>
+
+      {/* abajo: tu mano, que entra… y la que te vuelve */}
+      {mine && (
+        <div className="sp-band sp-mine">
+          {gave.map((k, i) => (
+            <span key={`g${i}`} className="sp-card sp-m-in" style={v({ '--dx': dx(i, gave.length, step(gave.length)), '--d': `${SP.in + (i * SP.inWin) / Math.max(1, gave.length)}s` })}>
+              <Sock kind={k} />
+            </span>
+          ))}
+          {got.map((k, i) => {
+            const p = paired.get(i);
+            return (
+              <span
+                key={`n${i}`}
+                className={`sp-card sp-m-out ${p !== undefined ? 'paired' : ''} ${k === PESTE_ID ? 'peste' : ''}`}
+                style={v({ '--dx': dx(i, got.length, step(got.length)), '--d': `${SP.out + (i * SP.outWin) / Math.max(1, got.length)}s`, '--pd': `${SP.pair + (p ?? 0) * 0.3}s` })}
+              >
+                <span className="sp-pop">
+                  <span className="sp-flip">
+                    <span className="sp-face">
+                      <Sock kind={k} />
+                    </span>
+                    <CardBack back={myBack} className="sp-back sp-flip-back" />
+                  </span>
+                </span>
+              </span>
+            );
+          })}
+          {mine.pairs.length > 0 && (
+            <span className="sp-plus me" style={v({ '--d': `${SP.pair + 0.2}s` })}>
+              +{mine.pairs.length} <ArcadeArt name="pairs-fan" />
+            </span>
+          )}
+        </div>
+      )}
+
+      {/* lo que va pasando, en una línea */}
+      <div className="sp-say">
+        <span className="sp-say-1">{ico(mine ? t('🧦 Tus calcetines entran a la lavadora') : t('🧦 Todos los calcetines entran a la lavadora'))}</span>
+        <span className="sp-say-2">{ico(t('🫧 ¡A girar!'))}</span>
+        <span className="sp-say-3">{peste ? ico(t(peste)) : mine ? t('Te vuelven otros calcetines') : t('A cada uno le vuelven otros')}</span>
       </div>
     </div>
   );
