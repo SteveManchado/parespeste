@@ -4,7 +4,7 @@ import type { MetadataRoute } from 'next';
 export default function sitemap(): MetadataRoute.Sitemap {
   const site = SITE_URL;
   const lastModified = new Date();
-  return ['', '/tutorial', '/reglas', '/tienda', '/ranking', '/privacidad', '/terminos', '/reembolsos', '/contacto'].map((p) => ({
+  return ['', '/tutorial', '/tutorial/arcade', '/reglas', '/tienda', '/ranking', '/privacidad', '/terminos', '/reembolsos', '/contacto'].map((p) => ({
     url: `${site}${p || '/'}`,
     lastModified,
     changeFrequency: 'weekly',

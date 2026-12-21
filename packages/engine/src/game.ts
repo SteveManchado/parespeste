@@ -60,6 +60,36 @@ export interface Settings {
   /** El anfitrión eligió «Pares diferentes» a mano. Si no, se ajusta solo: activado con 4 jugadores o menos
    *  (partida corta igual) y desactivado con más (con tantos jugadores, la partida se haría muy larga). */
   distinctSet?: boolean;
+  /** Modo de juego: «clasico» o «arcade» (suavizantes que salen de la lavadora). Sin él, clásico. */
+  mode?: Mode;
+}
+
+/** Modos de juego. */
+export type Mode = 'clasico' | 'arcade';
+export const MODES: Mode[] = ['clasico', 'arcade'];
+export const isArcade = (st: Pick<Settings, 'mode'>) => st.mode === 'arcade';
+
+// ---------- Suavizantes (modo arcade) ----------
+
+/** Efectos de los suavizantes. */
+export type ItemKind = 'genio' | 'centrifugado' | 'gancho';
+export const ITEM_KINDS: ItemKind[] = ['gancho', 'centrifugado', 'genio'];
+/** Peso de cada efecto al salir un suavizante (el Genio es muy raro). */
+export const ITEM_WEIGHTS: Record<ItemKind, number> = { gancho: 6, centrifugado: 4, genio: 1 };
+/** Probabilidad de que la carta que sacas de la lavadora traiga un suavizante. */
+export const ITEM_CHANCE = 0.25;
+/** El Genio pide al menos estos calcetines (que no sean La Peste) en tu cesto. */
+export const GENIO_MIN = 3;
+/** Un suavizante en tu ranura: `fresh` («recién lavado») = aún no se puede usar ni robar. */
+export interface HeldItem {
+  kind: ItemKind;
+  fresh: boolean;
+}
+/** ¿Se puede usar este suavizante con este cesto? (el Genio pide 3 calcetines que no sean La Peste) */
+export function itemUsable(kind: ItemKind, hand: { kind: string }[]): boolean {
+  if (kind === 'genio') return hand.filter((c) => c.kind !== PESTE_ID).length >= GENIO_MIN;
+  if (kind === 'gancho') return hand.some((c) => c.kind !== PESTE_ID);
+  return true;
 }
 
 /** Fondo de sala al azar (cambia en cada ronda). */
@@ -123,8 +153,15 @@ export const DECK_TABLE: Record<number, { hand: number; kinds: number }> = {
  * Cada jugador recibe un número impar de calcetines y lo que sobra va a la lavadora
  * (al menos uno por jugador). Si hay pocos pares para tantos jugadores, se usan los mínimos.
  */
-export function dealPlan(players: number, pairs = 0): { hand: number; kinds: number; pile: number } {
+export function dealPlan(players: number, pairs = 0, arcade = false): { hand: number; kinds: number; pile: number } {
   const n = Math.max(MIN_PLAYERS, Math.min(MAX_PLAYERS, players));
+  // arcade: 2 calcetines menos por jugador, que van a la lavadora (de ahí salen los suavizantes;
+  // con 2 jugadores la lavadora clásica solo tendría 2 cartas)
+  if (arcade) {
+    const base = dealPlan(n, pairs);
+    const hand = Math.max(3, base.hand - 2);
+    return { hand, kinds: base.kinds, pile: (base.kinds + 1) * 2 - n * hand };
+  }
   if (!pairs) {
     const t = DECK_TABLE[n];
     return { hand: t.hand, kinds: t.kinds, pile: (t.kinds + 1) * 2 - n * t.hand };
@@ -231,6 +268,8 @@ export interface PlayerState extends PlayerInfo {
   /** En esta sala: rondas jugadas y veces que se quedó con La Peste. */
   games: number;
   losses: number;
+  /** Modo arcade: su suavizante (uno como mucho), fuera del cesto. */
+  item?: HeldItem | null;
 }
 
 export interface Pause {
@@ -255,7 +294,25 @@ export type GameEvent =
   | { seq: number; type: 'over'; loser: string | null }
   | { seq: number; type: 'abort'; by: string }
   | { seq: number; type: 'pause'; by: string }
-  | { seq: number; type: 'resume'; by: string; auto?: boolean };
+  | { seq: number; type: 'resume'; by: string; auto?: boolean }
+  /** La carta que sacó de la lavadora traía un suavizante (`kind` solo lo ve quien lo saca);
+   *  `lost`: ya tenía uno, así que este se derramó. */
+  | { seq: number; type: 'item'; by: string; kind?: ItemKind; lost?: boolean }
+  /** Le robó el suavizante a quien iba a robar (gasta su turno). */
+  | { seq: number; type: 'grab'; robber: string; victim: string }
+  /** Usó un suavizante (gasta su turno). took: calcetines que se llevó para hacer pares (de quién y cuál);
+   *  seen: el cesto que miró con el Gancho (solo lo ve quien lo usó).
+   *  spin: el Centrifugado de cada uno: qué metió y qué le salió (eso solo lo ve cada uno) y los pares que juntó. */
+  | {
+      seq: number;
+      type: 'use';
+      by: string;
+      item: ItemKind;
+      target?: string;
+      took?: { from: string; kind: string }[];
+      seen?: string[];
+      spin?: { id: string; gave?: string; got?: string; pairs: string[] }[];
+    };
 
 type NoSeq<T> = T extends unknown ? Omit<T, 'seq'> : never;
 export type NewEvent = NoSeq<GameEvent>;
@@ -337,6 +394,8 @@ export interface PublicPlayer {
   losses: number;
   /** Cuenta verificada del jugador (para ver su perfil y agregarlo); null = invitado o bot. */
   account: string | null;
+  /** Modo arcade: tiene un suavizante. `kind` solo viene en tu propia ficha. */
+  item: { fresh: boolean; kind?: ItemKind } | null;
 }
 
 export interface PublicView {
@@ -618,6 +677,7 @@ export class Game {
       st.distinctSet = true;
     }
     if (patch.radio !== undefined) st.radio = !!patch.radio;
+    if (patch.mode !== undefined && MODES.includes(patch.mode)) st.mode = patch.mode;
     // la lista de fondos vive en la web (depende de qué dibujos hay): aquí solo se valida la forma
     if (typeof patch.scene === 'string' && /^[a-z0-9-]{1,24}$/.test(patch.scene)) st.scene = patch.scene;
     if (patch.spectate !== undefined) {
@@ -691,6 +751,7 @@ export class Game {
     if (this.s.pause?.by === id) this.endPause(true);
     const wasRobber = this.s.robberId === id;
     const cards = p.hand.splice(0);
+    p.item = null;
     p.left = true;
     p.connected = false;
     p.out = true;
@@ -788,7 +849,7 @@ export class Game {
     if (n < MIN_PLAYERS) return fail('Se necesitan al menos 2 jugadores (puedes añadir bots)');
     this.syncDistinct();
     if (this.s.settings.randomSeats) shuffle(this.s.players, this.rand);
-    const cfg = dealPlan(n, this.s.settings.pairs);
+    const cfg = dealPlan(n, this.s.settings.pairs, isArcade(this.s.settings));
 
     const deck: Card[] = [];
     const humans = this.s.players.filter((p) => !p.bot);
@@ -812,6 +873,7 @@ export class Game {
       p.auto = p.bot || !p.connected;
       p.offer = null;
       p.free = {};
+      p.item = null;
       p.lobbyReady = p.bot;
       p.pauseMsLeft = this.s.settings.pauseSeconds * 1000;
       p.pausesLeft = MAX_PAUSES;
@@ -938,6 +1000,9 @@ export class Game {
     if (!victim || victim.id === robberId) return this.finish();
     this.s.robberId = robberId;
     this.s.victimId = victim.id;
+    // su suavizante ya se secó: desde este turno lo puede usar (y, si lo guarda, se lo pueden robar)
+    const r = this.player(robberId);
+    if (r?.item) r.item.fresh = false;
     this.s.step = 'steal';
     this.s.stolen = null;
     this.s.drew = false;
@@ -1182,7 +1247,180 @@ export class Game {
     this.s.drew = true;
     this.s.drawnId = card.id;
     this.emit({ type: 'draw', by: id, cardId: card.id, kind: card.kind });
+    if (isArcade(this.s.settings) && this.rand() < ITEM_CHANCE) {
+      if (p.item) this.emit({ type: 'item', by: id, lost: true });
+      else {
+        const kind = this.pickItem();
+        p.item = { kind, fresh: true };
+        this.emit({ type: 'item', by: id, kind });
+      }
+    }
     this.settleIfLost();
+    return ok;
+  }
+
+  private pickItem(): ItemKind {
+    const total = ITEM_KINDS.reduce((t, k) => t + ITEM_WEIGHTS[k], 0);
+    let r = this.rand() * total;
+    for (const k of ITEM_KINDS) {
+      r -= ITEM_WEIGHTS[k];
+      if (r < 0) return k;
+    }
+    return ITEM_KINDS[0];
+  }
+
+  // ----- suavizantes (modo arcade) -----
+
+  /** Comprobaciones comunes: es tu turno de robar y aún no robaste. */
+  private itemTurn(id: string): Result | null {
+    if (this.s.pause) return fail('El juego está en pausa');
+    if (this.holding()) return fail('Espera a que terminen los dados');
+    if (!isArcade(this.s.settings)) return fail('En esta sala no hay suavizantes');
+    if (this.s.phase !== 'turn' || this.s.step !== 'steal' || this.s.robberId !== id) return fail('Solo al empezar tu turno, en lugar de robar');
+    return null;
+  }
+
+  /** Le robas el suavizante a quien te toca robar, en lugar de un calcetín: gasta tu turno. */
+  grabItem(id: string): Result {
+    const bad = this.itemTurn(id);
+    if (bad) return bad;
+    if (this.waitingSteal()) return fail('Espera a que termine la cuenta para robar');
+    const r = this.player(id)!;
+    const v = this.player(this.s.victimId);
+    if (!v?.item) return fail('No tiene ningún suavizante');
+    if (v.item.fresh) return fail('Su suavizante está recién lavado: todavía no se puede robar');
+    if (r.item) return fail('Ya tienes un suavizante: úsalo antes de robar otro');
+    r.item = { kind: v.item.kind, fresh: true };
+    v.item = null;
+    this.s.aim = null;
+    this.s.botPlan = null;
+    this.emit({ type: 'grab', robber: id, victim: v.id });
+    this.advance();
+    return ok;
+  }
+
+  /** Usa tu suavizante en lugar de robar: gasta tu turno.
+   *  Genio: `cards` = 3 calcetines tuyos (sin La Peste). Gancho: `target` = a quién. */
+  useItem(id: string, opts: { cards?: string[]; target?: string } = {}): Result {
+    const bad = this.itemTurn(id);
+    if (bad) return bad;
+    const p = this.player(id)!;
+    const it = p.item;
+    if (!it) return fail('No tienes ningún suavizante');
+    if (it.fresh) return fail('Tu suavizante está recién lavado: lo podrás usar en tu próximo turno');
+    if (!itemUsable(it.kind, p.hand)) {
+      return fail(it.kind === 'genio' ? 'El Genio necesita al menos 3 calcetines que no sean La Peste' : 'Ahora no puedes usar este suavizante');
+    }
+    let done: Result;
+    if (it.kind === 'genio') done = this.genio(p, opts.cards ?? []);
+    else if (it.kind === 'gancho') done = this.gancho(p, opts.target ?? '');
+    else done = this.centrifugado(p);
+    if (!done.ok) return done;
+    p.item = null;
+    this.s.aim = null;
+    this.s.botPlan = null;
+    if (this.s.phase !== 'turn') return ok;
+    for (const x of this.s.players) this.checkOut(x);
+    if (this.settleIfLost()) return ok;
+    if (this.active().length <= 1) {
+      this.finish();
+      return ok;
+    }
+    this.advance();
+    return ok;
+  }
+
+  /** Guarda un par: tu calcetín y su pareja, que ya salió de donde estaba. */
+  private pairOut(p: PlayerState, mine: Card) {
+    p.hand = p.hand.filter((c) => c.id !== mine.id);
+    p.pairs += 1;
+    this.pushPair(mine.kind);
+  }
+
+  /** Genio: tres deseos. Las parejas de 3 calcetines tuyos vienen de otros cestos o de la lavadora. */
+  private genio(p: PlayerState, cards: string[]): Result {
+    const ids = [...new Set(cards)];
+    const mine = ids.map((cid) => p.hand.find((c) => c.id === cid)).filter((c): c is Card => !!c);
+    if (mine.length !== GENIO_MIN || ids.length !== GENIO_MIN) return fail('Elige 3 de tus calcetines');
+    if (mine.some((c) => c.kind === PESTE_ID)) return fail('La Peste no tiene pareja: elige otros calcetines');
+    const took: { from: string; kind: string }[] = [];
+    for (const c of mine) {
+      const spots: { from: PlayerState | null; card: Card }[] = [
+        ...this.s.players
+          .filter((o) => o.id !== p.id && !o.left)
+          .flatMap((o) => o.hand.filter((x) => x.kind === c.kind).map((card) => ({ from: o, card }))),
+        ...this.s.pile.filter((x) => x.kind === c.kind).map((card) => ({ from: null, card })),
+      ];
+      if (!spots.length) continue;
+      const spot = spots[Math.floor(this.rand() * spots.length)];
+      if (spot.from) {
+        spot.from.hand = spot.from.hand.filter((x) => x.id !== spot.card.id);
+        spot.from.layoutSeed += 1;
+      } else {
+        this.s.pile = this.s.pile.filter((x) => x.id !== spot.card.id);
+      }
+      this.pairOut(p, c);
+      took.push({ from: spot.from?.id ?? 'pile', kind: c.kind });
+    }
+    this.emit({ type: 'use', by: p.id, item: 'genio', took });
+    for (const t of took) this.emit({ type: 'pair', by: p.id, kind: t.kind, auto: true });
+    return ok;
+  }
+
+  /** Gancho: miras el cesto de quien elijas y te llevas la pareja de uno de tus calcetines. */
+  private gancho(p: PlayerState, target: string): Result {
+    const t = this.player(target);
+    if (!t || t.id === p.id || t.left || t.hand.length === 0) return fail('Elige a alguien que todavía tenga calcetines');
+    const seen = t.hand.map((c) => c.kind);
+    const mine = new Set(p.hand.filter((c) => c.kind !== PESTE_ID).map((c) => c.kind));
+    const twins = t.hand.filter((c) => mine.has(c.kind));
+    const took: { from: string; kind: string }[] = [];
+    if (twins.length) {
+      const twin = twins[Math.floor(this.rand() * twins.length)];
+      t.hand = t.hand.filter((c) => c.id !== twin.id);
+      t.layoutSeed += 1;
+      this.pairOut(p, p.hand.find((c) => c.kind === twin.kind)!);
+      took.push({ from: t.id, kind: twin.kind });
+    }
+    this.emit({ type: 'use', by: p.id, item: 'gancho', target: t.id, took, seen });
+    for (const x of took) this.emit({ type: 'pair', by: p.id, kind: x.kind, auto: true });
+    return ok;
+  }
+
+  /** Centrifugado: cada jugador mete un calcetín al azar en la lavadora y esta devuelve los mismos, mezclados.
+   *  Las parejas que se formen se guardan solas. */
+  private centrifugado(p: PlayerState): Result {
+    const act = this.active();
+    const spin = new Map<string, { id: string; gave?: string; got?: string; pairs: string[] }>();
+    const given: Card[] = [];
+    for (const o of act) {
+      const [c] = o.hand.splice(Math.floor(this.rand() * o.hand.length), 1);
+      given.push(c);
+      spin.set(o.id, { id: o.id, gave: c?.kind, pairs: [] });
+    }
+    this.s.pile.push(...given);
+    shuffle(this.s.pile, this.rand);
+    for (const o of act) {
+      const c = this.s.pile.shift();
+      if (c) o.hand.push(c);
+      spin.get(o.id)!.got = c?.kind;
+      this.claimPeste(o);
+      o.layoutSeed += 1;
+    }
+    const pairs: { by: string; kind: string }[] = [];
+    for (const o of act) {
+      for (let i = 0; i < 32; i++) {
+        const pr = findPair(o.hand);
+        if (!pr) break;
+        o.hand = o.hand.filter((c) => c.id !== pr[0].id && c.id !== pr[1].id);
+        o.pairs += 1;
+        this.pushPair(pr[0].kind);
+        spin.get(o.id)!.pairs.push(pr[0].kind);
+        pairs.push({ by: o.id, kind: pr[0].kind });
+      }
+    }
+    this.emit({ type: 'use', by: p.id, item: 'centrifugado', took: [], spin: [...spin.values()] });
+    for (const x of pairs) this.emit({ type: 'pair', by: x.by, kind: x.kind, auto: true });
     return ok;
   }
 
@@ -1217,6 +1455,7 @@ export class Game {
     if (this.s.phase !== 'prep' && this.s.phase !== 'turn') return;
     if (!p.out && !p.left && p.hand.length === 0) {
       p.out = true;
+      p.item = null;
       p.place = this.s.nextPlace++;
       this.emit({ type: 'out', id: p.id, place: p.place });
     }
@@ -1256,6 +1495,7 @@ export class Game {
       p.ready = false;
       p.offer = null;
       p.free = {};
+      p.item = null;
       p.auto = p.bot;
       p.timeouts = 0;
       p.lobbyReady = p.bot;
@@ -1432,6 +1672,11 @@ export class Game {
     if (this.s.phase !== 'turn' || this.s.robberId !== id) return false;
     if (this.s.step === 'steal') {
       const v = this.player(this.s.victimId)!;
+      // antes de apuntar, un bot decide si usa su suavizante o le roba el suyo a quien le toca
+      if (p.bot && !this.s.botPlan && this.s.aim === null && isArcade(this.s.settings)) {
+        const r = this.botItem(p, v);
+        if (r) return r.ok;
+      }
       if (p.bot && v.hand.length > 1) return this.botDoubt(p.id, v);
       return this.steal(id, Math.floor(this.rand() * v.hand.length)).ok;
     }
@@ -1439,6 +1684,35 @@ export class Game {
     if (pr) return this.pair(id, pr[0].id, pr[1].id).ok;
     if (this.mustDraw()) return this.draw(id).ok;
     return this.endTurn(id).ok;
+  }
+
+  /** Para el tutorial: si el bot que roba quiere usar su suavizante (o robar el de su víctima), lo hace. */
+  botItemTurn(id: string): boolean {
+    const p = this.player(id);
+    const v = this.player(this.s.victimId);
+    if (!p || !v || !isArcade(this.s.settings) || this.s.phase !== 'turn' || this.s.step !== 'steal' || this.s.robberId !== id) return false;
+    return !!this.botItem(p, v)?.ok;
+  }
+
+  /** Qué hace un bot con los suavizantes (null = roba como siempre). */
+  private botItem(p: PlayerState, v: PlayerState): Result | null {
+    const it = p.item;
+    if (it && !it.fresh && itemUsable(it.kind, p.hand) && this.rand() < 0.75) {
+      if (it.kind === 'genio') {
+        const socks = shuffle(p.hand.filter((c) => c.kind !== PESTE_ID), this.rand).slice(0, GENIO_MIN);
+        return this.useItem(p.id, { cards: socks.map((c) => c.id) });
+      }
+      if (it.kind === 'gancho') {
+        // al que más calcetines tiene (es donde más fácil está la pareja)
+        const targets = this.active().filter((o) => o.id !== p.id);
+        const most = Math.max(...targets.map((o) => o.hand.length));
+        const pick = targets.filter((o) => o.hand.length === most);
+        return this.useItem(p.id, { target: pick[Math.floor(this.rand() * pick.length)].id });
+      }
+      return this.useItem(p.id);
+    }
+    if (!it && v.item && !v.item.fresh && this.rand() < 0.6) return this.grabItem(p.id);
+    return null;
   }
 
   /** Un bot roba como una persona: apunta a uno o dos calcetines, cambia de idea y se lleva otro
@@ -1508,6 +1782,20 @@ export class Game {
         const { kind: _k, ...rest } = e;
         return rest as GameEvent;
       }
+      // el suavizante que sale de la lavadora: cuál es solo lo sabe quien lo saca
+      if (e.type === 'item' && e.by !== id) {
+        const { kind: _k, ...rest } = e;
+        return rest as GameEvent;
+      }
+      // lo que vio con el Gancho solo lo ve quien lo usó
+      if (e.type === 'use' && e.seen && e.by !== id) {
+        const { seen: _s, ...rest } = e;
+        return rest as GameEvent;
+      }
+      // en el Centrifugado cada uno solo sabe qué metió y qué le salió a él (los pares sí se ven)
+      if (e.type === 'use' && e.spin) {
+        return { ...e, spin: e.spin.map((x) => (x.id === id ? x : { id: x.id, pairs: x.pairs })) };
+      }
       return e;
     });
     return {
@@ -1542,6 +1830,7 @@ export class Game {
         games: p.games,
         losses: p.losses,
         account: p.bot ? null : (p.account ?? null),
+        item: p.item ? (p.id === id ? { fresh: p.item.fresh, kind: p.item.kind } : { fresh: p.item.fresh }) : null,
       })),
       spectators: s.spectators.map((p) => ({ id: p.id, name: p.name, avatar: p.avatar, watching: !!p.watching, connected: p.connected })),
       hand: me ? me.hand : [],
@@ -1560,7 +1849,7 @@ export class Game {
       loserId: s.loserId,
       round: s.round,
       lastPairs: s.lastPairs,
-      deckSize: dealPlan(s.players.length, s.settings.pairs).kinds,
+      deckSize: dealPlan(s.players.length, s.settings.pairs, isArcade(s.settings)).kinds,
       pause: s.pause,
       startAt: s.startAt,
       clock: s.clock ?? null,

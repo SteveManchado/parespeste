@@ -32,6 +32,10 @@ export type ClientMsg =
   | { t: 'arrange'; pos: Record<string, FreePos> }
   /** Quien va a ser robado terminó de ordenar su mano: ya le pueden robar. */
   | { t: 'arrangeReady' }
+  /** Modo arcade: usar tu suavizante en lugar de robar (Genio: 3 calcetines tuyos; Gancho: a quién). */
+  | { t: 'item'; cards?: string[]; target?: string }
+  /** Modo arcade: robarle el suavizante a quien te toca robar, en lugar de un calcetín. */
+  | { t: 'grab' }
   | { t: 'chat'; text: string }
   | { t: 'emote'; emote: string }
   /** Radio: un mensaje de voz ya grabado (audio en base64, como mucho RADIO_MAX_MS). */

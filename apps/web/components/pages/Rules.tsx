@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { dealPlan } from '@pp/engine';
 import { AdSlot } from '@/components/bits';
+import { ArcadeArt, ITEM_NAME, ITEM_TEXT } from '@/components/Arcade';
 import { Rich, useT } from '@/lib/i18n';
 
 import { ico } from '@/lib/icons';
@@ -102,25 +103,68 @@ export function Rules() {
               <th>{t('Jugadores')}</th>
               <th>{t('Calcetines c/u')}</th>
               <th>{t('En la lavadora')}</th>
+              <th>{t('Arcade')}</th>
             </tr>
           </thead>
           <tbody>
             {[2, 3, 4, 5, 6, 7, 8].map((n) => {
               const d = dealPlan(n);
+              const a = dealPlan(n, 0, true);
               return (
                 <tr key={n}>
                   <td>{n}</td>
                   <td>{d.hand}</td>
                   <td>{d.pile}</td>
+                  <td>
+                    {a.hand} · {a.pile}
+                  </td>
                 </tr>
               );
             })}
           </tbody>
         </table>
 
+        <h2 id="arcade" className="rules-arcade-title">
+          <ArcadeArt name="bottle" />
+          {t('Modo arcade')}
+        </h2>
         <p>
+          <B k="El anfitrión lo elige en los ajustes de la sala. Se juega igual, pero cada uno recibe **2 calcetines menos**, que van a la lavadora, y de ella salen **suavizantes** con poderes" />
+        </p>
+        <ul>
+          {li([
+            'Cada vez que sacas un calcetín de la lavadora puede venir con un **suavizante**. Va a tu **ranura**, fuera del cesto: todos ven que lo tienes, pero solo tú sabes cuál es',
+            'Solo cabe uno: si ya tienes uno, el nuevo se derrama',
+            'Llega **recién lavado**: lo puedes usar desde tu próximo turno y, mientras se seca, nadie te lo puede robar',
+            '**Usarlo gasta tu turno:** al empezar tu turno lo usas en lugar de robar un calcetín',
+            '**Robarlo también:** si tu ranura está vacía, puedes llevarte el suavizante de quien te toca robar en lugar de un calcetín',
+            'Si te quedas sin calcetines, sales y tu suavizante se pierde',
+          ])}
+        </ul>
+        <ul className="rules-items">
+          {(['gancho', 'centrifugado', 'genio'] as const).map((k) => (
+            <li key={k}>
+              <ArcadeArt name={k} />
+              <span>
+                <b>{t(ITEM_NAME[k])}</b>
+                {k === 'genio' && <small className="muted"> · {t('muy raro')}</small>}
+                <br />
+                {t(ITEM_TEXT[k])}
+                {k === 'genio' && <small className="muted"> · {t('Necesitas al menos 3 calcetines que no sean La Peste. Puede dejarte sin calcetines')}</small>}
+              </span>
+            </li>
+          ))}
+        </ul>
+
+        <p className="row" style={{ gap: 12, flexWrap: 'wrap' }}>
           <Link href="/" className="btn">
             {ico(t('🎮 ¡A jugar!'))}
+          </Link>
+          <Link href="/tutorial" className="btn ghost">
+            {ico(t('🎓 Tutorial guiado →'))}
+          </Link>
+          <Link href="/tutorial/arcade" className="btn ghost">
+            {ico(t('🎓 Tutorial arcade →'))}
           </Link>
         </p>
       </article>

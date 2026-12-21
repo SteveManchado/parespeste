@@ -13717,7 +13717,11 @@ a.calce-card small {
 .tuto-game[data-focus~='act'] .main-act .btn,
 .tuto-game[data-focus~='place'] .mano-act .btn,
 .tuto-game[data-focus~='peste'] .my-area .hand [data-kind='peste'],
-.tuto-game[data-focus~='peste'] .mano .cfield-card [data-kind='peste'] {
+.tuto-game[data-focus~='peste'] .mano .cfield-card [data-kind='peste'],
+.tuto-game[data-focus~='badge'] .seat .seat-item,
+.tuto-game[data-focus~='grab'] .item-grab,
+.tuto-game[data-focus~='use'] .item-use,
+.tuto-game[data-focus~='item'] .hand-tools .tool-item {
   outline: 3px solid #ffc83d;
   outline-offset: 4px;
   border-radius: 14px;
@@ -13732,7 +13736,10 @@ a.calce-card small {
 .tuto-game[data-lock~='shuffle'] .tool-shuffle,
 .tuto-game[data-lock~='offer'] .tool-offer,
 .tuto-game[data-lock~='shapes'] .mano-shapes button,
-.tuto-game[data-lock~='place'] .mano-place {
+.tuto-game[data-lock~='place'] .mano-place,
+.tuto-game[data-lock~='item'] .tool-item,
+.tuto-game[data-lock~='use'] .item-use,
+.tuto-game[data-lock~='grab'] .item-grab {
   opacity: 0.35;
   filter: grayscale(1);
   cursor: not-allowed;
@@ -13740,7 +13747,9 @@ a.calce-card small {
 }
 /* con «Mi mano» o «Tu cesto» abiertos, el cuadro de ayuda no tapa la ventana */
 body:has(.mano-modal-box) .tuto-coach,
-body:has(.basket-modal-box) .tuto-coach {
+body:has(.basket-modal-box) .tuto-coach,
+body:has(.item-modal) .tuto-coach,
+body:has(.confirm-modal) .tuto-coach {
   display: none;
 }
 /* mientras te guía, la pista de abajo sobra: una sola indicación a la vez */
@@ -15698,4 +15707,1023 @@ html.in-room .chat .msgs * {
 }
 [data-theme='night'] .closing-list li.loser small {
   color: #ffd2ca;
+}
+
+/* =====================================================================
+   MODO ARCADE: suavizantes (components/Arcade.tsx)
+   ===================================================================== */
+.arcade-art {
+  display: block;
+  object-fit: contain;
+  pointer-events: none;
+}
+/* --- selector de modo en los ajustes de la sala --- */
+.setting-row.mode-row {
+  flex-direction: column;
+  align-items: stretch;
+  container-type: inline-size;
+}
+.gm-pick {
+  display: grid;
+  /* 2x2 o 4 en fila, nunca 3+1 */
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+@container (min-width: 330px) {
+  .gm-pick {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+.gm-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 2px;
+  padding: 4px 4px 6px;
+  border-radius: 14px;
+  border: 2px solid var(--line);
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-title);
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 2px 0 var(--line);
+  transition: transform 0.1s, box-shadow 0.1s;
+}
+.gm-card img {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: 10px;
+}
+.gm-card .gm-name {
+  font-size: 0.82rem;
+  text-align: center;
+  line-height: 1.1;
+}
+.gm-card.on {
+  border-color: var(--mint-d);
+  background: var(--tint-mint);
+  box-shadow: 0 0 0 2px var(--mint-d);
+}
+.gm-card:not(:disabled):hover {
+  transform: translateY(-2px);
+}
+.gm-card:disabled {
+  cursor: default;
+}
+.gm-card:disabled:not(.on) {
+  opacity: 0.6;
+}
+.gm-card.soon img {
+  filter: grayscale(0.7);
+}
+.gm-soon {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--butter, #ffd66b);
+  color: #3b2f4a;
+  font-size: 0.66rem;
+  font-weight: 800;
+}
+.gm-text {
+  grid-column: 1 / -1;
+  margin: 2px 0 0;
+  font-size: 0.85rem;
+}
+/* en la mesa redonda de la sala: el bote de suavizante junto a la lavadora */
+.table.stage.lobby .round-table > .rt-felt .rt-mode {
+  position: absolute;
+  right: 14%;
+  bottom: 10%;
+  height: 34%;
+  width: auto;
+  rotate: 12deg;
+  filter: drop-shadow(0 3px 0 rgba(59, 47, 74, 0.18));
+  animation: rt-mode-bob 2.6s ease-in-out infinite;
+}
+@keyframes rt-mode-bob {
+  50% {
+    translate: 0 -6%;
+  }
+}
+
+/* --- insignia en la ficha de quien tiene un suavizante --- */
+.seat-item {
+  position: absolute;
+  left: -6px;
+  bottom: -4px;
+  width: 24px;
+  height: 24px;
+  z-index: 2;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.35));
+  animation: seat-item-in 0.4s cubic-bezier(0.3, 1.6, 0.5, 1) both;
+}
+.seat-item .arcade-art {
+  width: 100%;
+  height: 100%;
+}
+.seat-item.fresh::after {
+  /* gotitas: se está secando */
+  content: '';
+  position: absolute;
+  inset: -3px;
+  border-radius: 50%;
+  border: 2px dashed color-mix(in srgb, #5ab4e8 70%, transparent);
+  animation: spin 6s linear infinite;
+}
+@keyframes seat-item-in {
+  from {
+    scale: 0;
+  }
+}
+.seat.compact .seat-item,
+.seat .av-wrap .seat-item {
+  left: -7px;
+}
+.fold-basket {
+  position: relative;
+}
+.fold-basket .seat-item {
+  left: auto;
+  right: -8px;
+  top: -10px;
+  bottom: auto;
+}
+
+/* --- tu ranura en el estante --- */
+.hand-tools .tool.tool-item .slot-ico {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  border: 2px dashed color-mix(in srgb, var(--ink) 30%, transparent);
+}
+.hand-tools .tool.tool-item .slot-ico .arcade-art {
+  width: 26px;
+  height: 26px;
+}
+.hand-tools .tool.tool-item.full .slot-ico {
+  border: none;
+}
+.hand-tools .tool.tool-item.full {
+  background: color-mix(in srgb, var(--lav) 22%, var(--paper));
+  border-color: var(--lav-d);
+  box-shadow: 0 2px 0 var(--lav-d);
+}
+.hand-tools .tool.tool-item.fresh .slot-ico {
+  animation: drip 1.6s ease-in-out infinite;
+}
+.hand-tools .tool.tool-item.empty {
+  color: var(--ink-soft);
+}
+@keyframes drip {
+  50% {
+    rotate: -8deg;
+  }
+}
+
+/* --- quien roba: usar el suyo o llevarse el de su víctima --- */
+.table.stage .steal-layer > .arcade-bar {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px 10px;
+  max-width: 100%;
+  padding: 2px 6px;
+  position: relative;
+  z-index: 3;
+}
+.arcade-bar .btn {
+  gap: 6px;
+  padding: 5px 14px 5px 8px;
+  font-size: 0.9rem;
+  min-height: 40px;
+}
+.arcade-bar .btn .arcade-art {
+  width: 30px;
+  height: 30px;
+  flex: none;
+}
+.arcade-bar .item-use {
+  --b: var(--lav);
+  --bd: var(--lav-d);
+}
+.arcade-bar .item-use[aria-disabled='true'] {
+  opacity: 0.6;
+}
+.arcade-bar .item-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: min(60ch, 100%);
+  padding: 3px 12px 3px 6px;
+  border-radius: 999px;
+  background: var(--glass);
+  color: var(--ink);
+  font-size: 0.76rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.arcade-bar .item-note .arcade-art {
+  width: 22px;
+  height: 22px;
+  flex: none;
+}
+
+/* --- ventana del suavizante --- */
+.item-backdrop {
+  z-index: 80;
+}
+.modal.item-modal {
+  position: relative;
+  width: min(480px, 100%);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px !important;
+}
+.item-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-right: 34px;
+}
+.item-head h2 {
+  margin: 0;
+}
+.item-head p {
+  margin: 2px 0 0;
+  font-size: 0.9rem;
+  line-height: 1.3;
+}
+.item-head .item-hero {
+  width: clamp(64px, 18vw, 96px);
+  height: clamp(64px, 18vw, 96px);
+  flex: none;
+  animation: item-float 3s ease-in-out infinite;
+}
+@keyframes item-float {
+  50% {
+    translate: 0 -5px;
+    rotate: 3deg;
+  }
+}
+.item-rules {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.item-rules li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.88rem;
+  line-height: 1.25;
+}
+.item-rules .arcade-art {
+  width: 34px;
+  height: 34px;
+  flex: none;
+}
+.item-ask {
+  margin: 0;
+  font-family: var(--font-title);
+  font-weight: 700;
+}
+.item-socks {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+.item-sock {
+  width: clamp(54px, 14vw, 68px);
+  aspect-ratio: 0.72;
+  display: grid;
+  place-items: center;
+  padding: 4px;
+  border-radius: 12px;
+  border: 2px solid var(--line);
+  background: var(--card-bg);
+  cursor: pointer;
+  transition: transform 0.1s;
+}
+.item-sock .sock {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.item-sock.on {
+  border-color: var(--lav-d);
+  box-shadow: 0 0 0 3px var(--lav);
+  transform: translateY(-4px);
+}
+.item-targets {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
+  gap: 8px;
+}
+.item-target {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 8px 6px;
+  border-radius: 14px;
+  border: 2px solid var(--line);
+  background: var(--paper);
+  color: var(--ink);
+  cursor: pointer;
+}
+.item-target b {
+  font-size: 0.88rem;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.item-target.on {
+  border-color: var(--lav-d);
+  background: color-mix(in srgb, var(--lav) 22%, var(--paper));
+  box-shadow: 0 0 0 2px var(--lav-d);
+}
+.item-actions {
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* --- animación de cada suavizante en el centro de la mesa --- */
+.item-burst {
+  position: fixed;
+  left: 50%;
+  top: 44%;
+  z-index: 60;
+  translate: -50% -50%;
+  width: min(86vw, 360px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 14px 16px 12px;
+  border-radius: 22px;
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  box-shadow: 0 10px 30px rgba(30, 22, 40, 0.25), 0 0 0 2px var(--lav);
+  color: var(--ink);
+  text-align: center;
+  pointer-events: none;
+  animation: ib-in 0.45s cubic-bezier(0.3, 1.5, 0.5, 1) both, ib-out 0.35s ease-in 2.05s forwards;
+}
+@keyframes ib-in {
+  from {
+    scale: 0.4;
+    opacity: 0;
+  }
+}
+@keyframes ib-out {
+  to {
+    scale: 0.85;
+    opacity: 0;
+  }
+}
+.ib-art {
+  position: relative;
+  width: clamp(84px, 22vmin, 130px);
+  aspect-ratio: 1;
+}
+.ib-art .arcade-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.ib-art .ib-back {
+  scale: 1.25;
+  opacity: 0.45;
+  animation: spin 5s linear infinite;
+}
+.ib-art .ib-main {
+  animation: ib-wobble 1.2s ease-in-out infinite;
+}
+@keyframes ib-wobble {
+  50% {
+    rotate: -6deg;
+    scale: 1.05;
+  }
+}
+.ib-title {
+  position: relative;
+  font-family: var(--font-title);
+  font-size: 1.05rem;
+  line-height: 1.15;
+}
+.ib-sub {
+  font-size: 0.85rem;
+  color: var(--ink-soft);
+  line-height: 1.2;
+}
+.reduced .item-burst,
+.reduced .item-burst * ,
+.reduced .seat-item,
+.reduced .rt-mode,
+.reduced .item-hero {
+  animation-duration: 0.01s !important;
+  animation-iteration-count: 1 !important;
+}
+/* celular acostado: la animación más baja para no tapar todo */
+@media (orientation: landscape) and (max-height: 520px) {
+  .item-burst {
+    top: 50%;
+    width: min(60vw, 340px);
+    padding: 8px 12px;
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: center;
+    text-align: left;
+  }
+  .ib-art {
+    width: 64px;
+  }
+  .modal.item-modal {
+    max-height: 94dvh;
+  }
+  .item-head .item-hero {
+    width: 56px;
+    height: 56px;
+  }
+}
+
+/* con la ranura del suavizante el estante tiene 4 herramientas: en pantallas medianas se aprietan */
+@media (min-width: 601px) and (min-height: 521px) and (max-width: 1100px) {
+  .table.stage .my-area > .actions > .hand-tools:has(.tool-item) .tool {
+    gap: 4px;
+    padding: 0 9px 0 7px;
+    font-size: 0.8rem;
+  }
+  .table.stage .my-area > .actions > .hand-tools .tool-item .tool-lbl {
+    max-width: 92px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+@media (min-width: 601px) and (min-height: 521px) and (max-width: 800px) {
+  .table.stage .my-area > .actions > .hand-tools .tool-item .tool-lbl {
+    display: none;
+  }
+}
+
+/* tutorial y manual del modo arcade: la lista de suavizantes con su dibujo */
+.tuto-items,
+.rules-items {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+  text-align: left;
+}
+.tuto-items li,
+.rules-items li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  line-height: 1.25;
+}
+.tuto-items .arcade-art {
+  width: 44px;
+  height: 44px;
+  flex: none;
+}
+.rules-items .arcade-art {
+  width: 64px;
+  height: 64px;
+  flex: none;
+}
+.rules-items li {
+  padding: 8px 10px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--lav) 14%, transparent);
+}
+.rules-arcade-title {
+  scroll-margin-top: 90px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.rules-arcade-title .arcade-art {
+  width: 40px;
+  height: 40px;
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .tuto-items .arcade-art {
+    width: 32px;
+    height: 32px;
+  }
+  .tuto-items {
+    gap: 4px;
+  }
+}
+
+.tuto-with-art {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.tuto-with-art .tuto-art {
+  width: 56px;
+  height: 56px;
+  flex: none;
+}
+
+/* --- escena de un suavizante usado: todos la ven (quien lo lanza, a quien le toca y quien mira) --- */
+.fx-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: grid;
+  place-items: center;
+  padding: 12px;
+  background: rgba(24, 16, 36, 0.38);
+  animation: fx-fade 0.25s ease both;
+}
+@keyframes fx-fade {
+  from {
+    opacity: 0;
+  }
+}
+.fx-scene {
+  width: min(94vw, 460px);
+  max-height: 90dvh;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px 12px;
+  border-radius: 22px;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 14px 40px rgba(20, 12, 32, 0.35), 0 0 0 2px var(--lav);
+  animation: ib-in 0.45s cubic-bezier(0.3, 1.5, 0.5, 1) both;
+}
+.fx-scene.role-victim {
+  box-shadow: 0 14px 40px rgba(20, 12, 32, 0.35), 0 0 0 3px var(--coral);
+}
+.fx-scene.role-caster {
+  box-shadow: 0 14px 40px rgba(20, 12, 32, 0.35), 0 0 0 3px var(--mint);
+}
+.fx-head {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 12px;
+}
+.fx-head > div {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+}
+.fx-art {
+  position: relative;
+  width: 72px;
+  aspect-ratio: 1;
+}
+.fx-art .arcade-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.fx-art-back {
+  scale: 1.15;
+  opacity: 0.4;
+  animation: spin 5s linear infinite;
+}
+.fx-art-main {
+  animation: ib-wobble 1.2s ease-in-out infinite;
+}
+.fx-tag {
+  padding: 1px 9px;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 800;
+  background: var(--tint-lav);
+  color: var(--lav-d);
+}
+.fx-tag.caster {
+  background: var(--tint-mint);
+  color: var(--mint-d);
+}
+.fx-tag.victim {
+  background: var(--tint-coral);
+  color: var(--coral-d);
+}
+.fx-title {
+  font-family: var(--font-title);
+  font-size: 1.12rem;
+  line-height: 1.15;
+}
+.fx-sub {
+  font-size: 0.8rem;
+  line-height: 1.2;
+  color: var(--ink-soft);
+}
+/* cada calcetín viaja de donde estaba (izquierda) a quien usó el suavizante (derecha) */
+.fx-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.fx-row {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr) 76px;
+  align-items: center;
+  gap: 4px;
+  padding: 6px;
+  border-radius: 14px;
+  background: var(--tint-lav);
+  opacity: 0;
+  animation: fx-row-in 0.35s ease-out var(--d, 0s) forwards;
+}
+.fx-row.hit {
+  background: var(--tint-coral);
+  box-shadow: 0 0 0 2px var(--coral);
+}
+.fx-row.miss {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  font-size: 0.85rem;
+  color: var(--ink-soft);
+}
+.fx-row.miss .arcade-art {
+  width: 32px;
+  height: 32px;
+}
+@keyframes fx-row-in {
+  from {
+    opacity: 0;
+    translate: 0 8px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+.fx-note {
+  grid-column: 1 / -1;
+  text-align: center;
+  font-size: 0.82rem;
+  font-weight: 800;
+  color: var(--ink-soft);
+}
+.fx-row.hit .fx-note {
+  color: var(--coral-d);
+}
+.fx-who {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+.fx-who small {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+.fx-who.me small {
+  color: var(--mint-d);
+}
+.fx-who.small {
+  flex-direction: row;
+  gap: 6px;
+}
+.fx-who.small small {
+  font-size: 0.8rem;
+}
+.fx-who .fx-washer-mini {
+  width: 40px;
+  height: 40px;
+}
+.fx-who.small .fx-washer-mini {
+  width: 26px;
+  height: 26px;
+}
+.fx-path {
+  position: relative;
+  height: 56px;
+}
+.fx-path::before {
+  content: '';
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  top: 50%;
+  border-top: 2px dashed var(--line);
+}
+.fx-fly {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 38px;
+  translate: 0 -50%;
+  opacity: 0;
+  animation: fx-fly 1s cubic-bezier(0.5, 0, 0.3, 1) var(--d, 0s) forwards;
+}
+.fx-path.hit .fx-fly {
+  filter: drop-shadow(0 0 6px var(--coral));
+}
+@keyframes fx-fly {
+  0% {
+    left: 0;
+    opacity: 0;
+    scale: 0.5;
+  }
+  20% {
+    opacity: 1;
+  }
+  55% {
+    scale: 1.2;
+    rotate: 12deg;
+  }
+  100% {
+    left: calc(100% - 38px);
+    opacity: 1;
+    scale: 1;
+    rotate: 0deg;
+  }
+}
+.fx-scene .sock {
+  width: 100% !important;
+  height: auto !important;
+  object-fit: contain;
+}
+.fx-path.empty {
+  display: grid;
+  place-items: center;
+}
+.fx-hook-miss {
+  width: 40px;
+  height: 40px;
+  animation: ib-wobble 0.9s ease-in-out infinite;
+}
+.fx-seen {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px 8px;
+  border-radius: 12px;
+  background: var(--tint-butter);
+}
+.fx-seen > small {
+  font-weight: 800;
+  font-size: 0.75rem;
+}
+.fx-socks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.fx-socks > span {
+  width: 30px;
+  padding: 2px;
+  border-radius: 8px;
+}
+.fx-socks > span.took {
+  background: color-mix(in srgb, var(--lav) 40%, transparent);
+  box-shadow: 0 0 0 2px var(--lav-d);
+}
+.fx-miss {
+  margin: 0;
+  text-align: center;
+  font-size: 0.85rem;
+  color: var(--ink-soft);
+}
+/* Centrifugado: la lavadora gira y a cada uno le sale otro calcetín */
+.fx-washer {
+  position: relative;
+  width: 96px;
+  aspect-ratio: 1;
+  margin: 6px auto 2px;
+}
+.fx-washer .arcade-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.fx-whirl {
+  scale: 1.35;
+  opacity: 0.5;
+  animation: spin 1.2s linear infinite;
+}
+.fx-washer-main {
+  animation: fx-shake 0.18s linear infinite;
+}
+@keyframes fx-shake {
+  25% {
+    translate: -2px 1px;
+  }
+  75% {
+    translate: 2px -1px;
+  }
+}
+.fx-spin {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.fx-spin li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(52px, auto);
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px;
+  border-radius: 12px;
+  background: var(--tint-lav);
+  opacity: 0;
+  animation: fx-row-in 0.35s ease-out var(--d, 0s) forwards;
+}
+.fx-spin li.fx-spin-head {
+  padding: 0 8px;
+  background: none;
+  opacity: 1;
+  animation: none;
+  font-size: 0.68rem;
+  font-weight: 800;
+  color: var(--ink-soft);
+}
+.fx-spin li.fx-spin-head small:last-child {
+  text-align: right;
+}
+.fx-spin li.me {
+  background: var(--tint-mint);
+  box-shadow: 0 0 0 2px var(--mint);
+}
+.fx-swap {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.fx-swap > .sock,
+.fx-swap > .fx-back {
+  width: 26px !important;
+  --card-w: 26px;
+  border-radius: 6px;
+  border-width: 1.5px;
+}
+.fx-arrow {
+  font-weight: 800;
+  color: var(--lav-d);
+  animation: spin 1.2s linear infinite;
+}
+.fx-got {
+  display: flex;
+  justify-content: flex-end;
+  gap: 2px;
+}
+.fx-got .sock {
+  width: 24px !important;
+}
+/* el resumen: quién guardó pares y quién perdió calcetines */
+.fx-sum {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 8px;
+  border-top: 2px dashed var(--line);
+  opacity: 0;
+  animation: fx-row-in 0.4s ease-out var(--sum, 1s) forwards;
+}
+.fx-sum > b {
+  font-family: var(--font-title);
+}
+.fx-sum ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.fx-sum li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px 3px 4px;
+  border-radius: 999px;
+  background: var(--tint-lav);
+}
+.fx-sum li.me {
+  background: var(--tint-mint);
+}
+.fx-sum p {
+  margin: 0;
+}
+.fx-delta {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-weight: 800;
+}
+.fx-delta.up {
+  color: var(--mint-d);
+}
+.fx-delta.down {
+  color: var(--coral-d);
+}
+.fx-delta .arcade-art,
+.fx-delta img {
+  width: 20px;
+  height: 20px;
+}
+.fx-out {
+  font-weight: 800;
+  text-align: center;
+}
+.fx-foot {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.fx-timer {
+  flex: 1;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--lav);
+  transform-origin: left;
+  animation: fx-timer var(--ms, 6s) linear forwards;
+}
+@keyframes fx-timer {
+  to {
+    transform: scaleX(0);
+  }
+}
+.reduced .fx-scene *,
+.reduced .fx-scene {
+  animation-delay: 0s !important;
+}
+.reduced .fx-timer {
+  animation-duration: var(--ms, 6s) !important;
+}
+body:has(.fx-backdrop) .tuto-coach {
+  visibility: hidden;
+}
+/* celular acostado: más ancha y más baja */
+@media (orientation: landscape) and (max-height: 520px) {
+  .fx-backdrop {
+    padding: 6px;
+  }
+  .fx-scene {
+    width: min(94vw, 700px);
+    max-height: 96dvh;
+    padding: 8px 12px;
+    gap: 6px;
+  }
+  .fx-art {
+    width: 48px;
+  }
+  .fx-sub {
+    display: none;
+  }
+  .fx-path {
+    height: 40px;
+  }
+  .fx-fly {
+    width: 30px;
+  }
+  .fx-washer {
+    width: 64px;
+  }
+  .fx-spin {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .fx-rows {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  }
 }

@@ -40,6 +40,7 @@ import { ItemArt } from './PrizeArt';
 import { specialAt } from '@/lib/calcepedia';
 import { getItem, hasArt, randomBotCosmetics, rarityOf, type Item } from '@/lib/cosmetics';
 import { askConfirm, confirmOpen } from '@/components/Confirm';
+import { ArcadeBar, ItemBurst, ItemModal, ItemSlot, ModePicker, SeatItem, arcadeOn, isItemEvent, itemEventText, itemLogText, itemRole } from '@/components/Arcade';
 import { useAuth } from '@/lib/auth';
 import { backKey, backStyle } from '@/lib/art';
 import { setSettings, useSettings } from '@/lib/settings';
@@ -271,6 +272,19 @@ export function RoomClient({ code }: { code: string }) {
           toast(e.auto ? t('▶️ Se acabó la pausa: ¡a jugar!') : t('▶️ Se reanuda el juego'), 'good');
           say(e.auto ? t('▶️ Se acabó la pausa: ¡a jugar!') : t('▶️ Se reanuda el juego'));
           break;
+        case 'item':
+        case 'grab':
+        case 'use': {
+          if (!isItemEvent(e)) break;
+          const x = itemEventText(e, me, name, t);
+          if (!x) break;
+          if (x.me) buzz(40);
+          if (e.type === 'grab' && e.victim === me) sfx.stolen();
+          if (e.type === 'use' && e.item !== 'centrifugado' && itemRole(e, me) === 'victim') sfx.stolen();
+          // la animación del centro ya lo cuenta: el narrador lo lee
+          say(x.sub ? `${x.title}. ${x.sub}` : x.title, { urgent: x.me });
+          break;
+        }
         case 'over':
           say(
             e.loser === me
@@ -977,7 +991,7 @@ function LobbyView({
   const s = view.settings;
   const arrange = s.arrangeSeconds ?? (s.stealWait === false ? 0 : 15);
   const n = view.players.length;
-  const cfg = dealPlan(Math.max(2, n), s.pairs ?? 0);
+  const cfg = dealPlan(Math.max(2, n), s.pairs ?? 0, s.mode === 'arcade');
   const host = view.players.find((p) => p.id === view.hostId) ?? null;
   const t = useT();
   const meP = view.players.find((p) => p.id === view.you);
@@ -1009,6 +1023,12 @@ function LobbyView({
     <>
             <h2>{ico(t('⚙️ Ajustes de la sala'))}</h2>
             {!isHost && <p className="muted" style={{ marginTop: 0 }}>{t('Solo el anfitrión puede cambiarlos')}</p>}
+            <div className="setting-row mode-row">
+              <label>
+                {t('Modo de juego')}
+              </label>
+              <ModePicker value={s.mode ?? 'clasico'} disabled={!isHost} onChange={(m) => send({ t: 'settings', patch: { mode: m } })} />
+            </div>
             <div className="setting-row">
               <label>
                 {t('Jugadores máximos')}<small>{t('De 2 a 8')}</small>
@@ -1146,6 +1166,10 @@ function LobbyView({
           <div className="rt-felt">
             {/* antes de repartir, la lavadora está llena */}
             <span className="art-washer" data-state="spin" aria-hidden />
+            {s.mode === 'arcade' && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img className="rt-mode" src="/art/arcade/bottle.webp" alt={t('Arcade')} title={t('Modo arcade: de la lavadora salen suavizantes')} draggable={false} />
+            )}
           </div>
           {view.players.map((p, i) => {
             const ready = p.bot || p.id === view.hostId || p.lobbyReady;
@@ -1306,6 +1330,7 @@ function LobbyView({
                 <span className="ls-txt">
                   <b>{ico(t('⚙️ Ajustes de la sala'))}</b>
                   <small>
+                    {s.mode === 'arcade' && <>{t('Arcade')} · </>}
                     {s.maxPlayers} <Icon name="seat" /> · {s.turnSeconds}s <Icon name="waiting" /> · {s.pairs ? s.pairs : t('Auto')} <Icon name="sock" />
                   </small>
                 </span>
@@ -1544,6 +1569,13 @@ export function GameView({
   // abierta: te toca sacar o alguien acaba de sacar (hasta que termina su turno)
   const washerOpen = view.phase === 'turn' && view.step === 'act' && (mustDraw || view.drew);
   const washerState = washerOpen ? 'open' : view.pileCount > 0 ? 'spin' : undefined;
+  // modo arcade: ventana para usar tu suavizante (en lugar de robar)
+  const arcade = arcadeOn(view);
+  const [useItem, setUseItem] = useState(false);
+  const canItem = arcade && isRobber && view.phase === 'turn' && view.step === 'steal' && !holding;
+  useEffect(() => {
+    if (!canItem) setUseItem(false);
+  }, [canItem]);
 
   // seats: empezando por quien está a mi lado
   const seats = useMemo(() => {
@@ -1592,6 +1624,7 @@ export function GameView({
           {view.phase === 'turn' && view.step === 'steal' && victim && arranging && !holding && (
             <div className="steal-layer">
               <StealWait victim={victim} left={stealLeft} mine={isRobber} />
+              {canItem && <ArcadeBar view={view} send={send} arranging onUse={() => setUseItem(true)} />}
             </div>
           )}
           {view.phase === 'turn' && view.step === 'steal' && victim && !arranging && !holding && (
@@ -1657,11 +1690,14 @@ export function GameView({
                   <span className="steal-tools-hint">{ico(victim.offer === null ? t('🎣 Toca uno para ofrecerlo') : t('🎣 Toca otro para cambiarlo o el mismo para quitarlo'))}</span>
                 </div>
               ) : (
-              <p className="muted" style={{ margin: 0, fontSize: '0.82rem', textAlign: 'center' }}>
+              <>
+              {canItem && <ArcadeBar view={view} send={send} arranging={false} onUse={() => setUseItem(true)} />}
+              <p className="muted steal-shape" style={{ margin: 0, fontSize: '0.82rem', textAlign: 'center' }}>
                 {ico(isRobber
                   ? `${t('{name} los puso así: {shape}', { name: victim.name, shape: t(LAYOUT_INFO[victim.layout].label).toLowerCase() })}${window.matchMedia('(hover: hover)').matches ? '' : ` · ${t('Toca para apuntar y otra vez para robar')}`}`
                   : t('{name} los muestra así: {shape}', { name: victim.name, shape: t(LAYOUT_INFO[victim.layout].label).toLowerCase() }))}
               </p>
+              </>
               )}
             </div>
           )}
@@ -1700,6 +1736,8 @@ export function GameView({
       </div>
 
       {revealing && <RevealScene view={view} />}
+      {arcade && <ItemBurst view={view} />}
+      {useItem && canItem && <ItemModal view={view} send={send} canUse onClose={() => setUseItem(false)} />}
 
       {/* te van a robar: tu Mano ocupa la mesa para que la acomodes; al pulsar «Poner en la mesa»
           (o al acabarse el tiempo) tus calcetines salen a la mesa */}
@@ -1762,6 +1800,8 @@ export function MyZone({
   const stealing = view.phase === 'turn' && view.step === 'steal';
   const [basketOpen, setBasketOpen] = useState(false);
   useEffect(() => setBasketOpen(false), [stealing, view.robberId]);
+  const arcade = arcadeOn(view);
+  const [itemInfo, setItemInfo] = useState(false);
   const folded = stealing && !popup;
   // pares por guardar: con ellos no se puede seguir (ni «¡Listo!», ni lavadora, ni terminar)
   const pending = !!me && ((prep && !me.ready) || robberAct) && hasPair(view.hand);
@@ -1905,6 +1945,10 @@ export function MyZone({
   else if (robberAct && pending) hint = { em: '🧦', tone: 'go', text: R('¡Tienes pareja! Toca los **dos calcetines iguales** para guardarlos antes de seguir') };
   else if (isRobber && view.step === 'steal' && stealLeft > 0)
     hint = { em: '⏳', text: R('**{name}** está organizando sus calcetines. Cuando los ponga en la mesa podrás robarle uno', { name: victim?.name }) };
+  else if (isRobber && view.step === 'steal' && arcade && me?.item && !me.item.fresh)
+    hint = { em: '🧴', tone: 'go', text: R('¡Tu turno! Roba un calcetín a **{name}** o usa tu suavizante', { name: victim?.name }) };
+  else if (isRobber && view.step === 'steal' && arcade && !me?.item && victim?.item && !victim.item.fresh)
+    hint = { em: '🧴', tone: 'go', text: R('¡Tu turno! Roba un calcetín a **{name}** o su suavizante', { name: victim?.name }) };
   else if (isRobber && view.step === 'steal') hint = { em: '🫳', tone: 'go', text: R('¡Tu turno! Elige un calcetín del cesto de **{name}**', { name: victim?.name }) };
   else if (isRobber && mustDraw)
     hint = { em: '🫧', tone: 'go', text: R('El calcetín **¡Nuevo!** no tiene pareja en tu cesto: saca uno de la **lavadora**') };
@@ -1980,6 +2024,7 @@ export function MyZone({
                 <span className="fold-lbl">
                   <Icon name="basket" /> {t('Tu cesto')} <b>{me.count}</b>
                 </span>
+                {arcade && me.item && <SeatItem p={me} />}
               </button>
             ) : hidden ? (
               <BlindHand
@@ -2032,6 +2077,7 @@ export function MyZone({
                   <Icon name="basket" />
                   <span className="tool-lbl">{t('Auto')}</span>
                 </button>
+                {arcade && <ItemSlot me={me} onOpen={() => setItemInfo(true)} />}
               </div>
               <div className="main-act">
                 {prep && !me.ready ? (
@@ -2057,6 +2103,7 @@ export function MyZone({
             </div>
             )}
             {peek && <HandPreview view={view} me={me} send={send} onClose={() => setPeek(false)} />}
+            {itemInfo && <ItemModal view={view} send={send} canUse={false} onClose={() => setItemInfo(false)} />}
             {folded && basketOpen && (
               <BasketModal count={me.count} cover={hidden ? undefined : settings.cover} onCover={() => setSettings({ cover: !settings.cover })} onClose={() => setBasketOpen(false)}>
                 {hidden ? <p className="muted">{t('Tus calcetines están escondidos en esta pestaña')}</p> : handEl}
@@ -2192,6 +2239,7 @@ function Seat({
       <span className="av-wrap">
         <Avatar emoji={p.avatar} frame={p.cosmetics.frame} size={44} />
         <RecDot id={p.id} me={p.id === view.you} />
+        <SeatItem p={p} />
       </span>
       <span className="name">
         {/* en la cuadrícula del celular sobra el «Bot » y el «(tú)»: se ocultan para que quepa el nombre */}
@@ -2738,7 +2786,7 @@ function Chat({ chat, send, view, autoFocus = false, onClose }: { chat: ChatMsg[
               </div>
             ))
           : view.events.map((e) => {
-              const line = eventText(e, name, t);
+              const line = eventText(e, name, t) ?? itemLogText(e, view.you, name, t);
               return line ? (
                 <div key={e.seq} className="msg sys">
                   {ico(line)}

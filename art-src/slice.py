@@ -93,6 +93,13 @@ SHEETS = [
   # especiales de las épicas y legendarias que ya existían (El calcetín perdido no cabe: se queda sin dibujo propio)
   ('art-src/socks-especial-viejas', 'apps/web/public/art/socks-especial', False, 340,
    'dragon astronauta sirena robot ninja volcan galaxia pirata mago corona medalla fenix reloj libro diamante arcoiris-cosmico'),
+  # ---- modo arcade (prompts en art-src/PROMPTS-arcade.md) ----
+  ('art-src/arcade-1', 'apps/web/public/art/arcade', False, 200,
+   'bottle bottle-dry bottle-open bottle-empty genio centrifugado gancho remojo candado radar trueque card-bottle slot-empty slot-full seat-badge snatch'),
+  ('art-src/arcade-2', 'apps/web/public/art/arcade', False, 240,
+   'washer-drawer washer-frenzy washer-out washer-in smoke twin-sock pairs-fan whirl splash hook lens shield pop bolt zzz clash'),
+  ('art-src/arcade-3', 'apps/web/public/art/arcade', False, 200,
+   'flag-1 flag-2 flag-3 flag-4 duel pip pip-win pip-loss trophy flag-lost pass ghost badge'),
 ]
 # los avatares van más pequeños que el resto (como en sus hojas propias)
 AVATAR_HEIGHT = 200
@@ -211,6 +218,17 @@ for src, out, width in WIDE:
     os.makedirs(os.path.dirname(out), exist_ok=True)
     im.save(out + '.webp', 'WEBP', quality=88, method=6)
     print(out, im.size)
+
+# ---- tarjetas de modo (escenas completas, sin fondo verde): solo se escalan ----
+for name in ('clasico', 'arcade', 'duelo', 'equipos'):
+    src = find(f'art-src/modo-{name}')
+    if not src or (ONLY and not any(o in src for o in ONLY)):
+        continue
+    im = Image.open(src).convert('RGB')
+    im = im.resize((800, round(im.height * 800 / im.width)), Image.LANCZOS)
+    os.makedirs('apps/web/public/art/modos', exist_ok=True)
+    im.save(f'apps/web/public/art/modos/{name}.webp', 'WEBP', quality=84, method=6)
+    print('modo', name, im.size)
 
 # ---- legendarias: el halo de luz se mezcló con el verde del fondo; se vuelve dorado ----
 if not ONLY or any('legend' in o for o in ONLY):

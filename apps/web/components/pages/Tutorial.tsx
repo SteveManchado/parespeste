@@ -20,7 +20,8 @@ import { resolveScene, sceneProps } from '@/lib/scenes';
 import { sfx } from '@/lib/sound';
 import { hush, say, voiceSupported } from '@/lib/voice';
 import { confetti } from '@/lib/fx';
-import { FIRST_STEAL, HILO, LANA, ME, calm, createTutorialGame } from '@/lib/tutorialGame';
+import { ARCADE_HILO_TAKES, ARCADE_LANA_TAKES, FIRST_STEAL, HILO, LANA, ME, calm, createArcadeTutorialGame, createTutorialGame } from '@/lib/tutorialGame';
+import { ArcadeArt, ITEM_NAME, ITEM_TEXT } from '@/components/Arcade';
 import type { StreamCtl } from '@/lib/streamHand';
 
 interface Ctx {
@@ -58,6 +59,8 @@ interface Step {
   allow?: ClientMsg['t'][];
   /** Botones que se enseñan en este paso: hasta llegar aquí están apagados. */
   unlock?: Lock[];
+  /** Dibujo del modo arcade que acompaña al texto. */
+  art?: string;
 }
 
 /** Botones que el tutorial apaga hasta que los enseña (así no aparece nada que no se haya explicado). */
@@ -71,13 +74,18 @@ const LOCKS = {
   offer: '.tool-offer',
   shapes: '.mano-shapes button',
   place: '.mano-place',
+  item: '.tool-item',
+  use: '.item-use',
+  grab: '.item-grab',
 } as const;
 type Lock = keyof typeof LOCKS;
 /** Lo que sigue apagado en el paso `step` (Auto y Mostrar no se usan en la parte guiada). */
-function lockedAt(step: number): Lock[] {
-  const open = new Set(STEPS.slice(0, step + 1).flatMap((s) => s.unlock ?? []));
+function lockedAt(steps: Step[], step: number): Lock[] {
+  const open = new Set(steps.slice(0, step + 1).flatMap((s) => s.unlock ?? []));
   return (Object.keys(LOCKS) as Lock[]).filter((k) => !open.has(k));
 }
+/** Lo del modo clásico: en el tutorial arcade ya lo sabes. */
+const CLASSIC_LOCKS: Lock[] = ['hide', 'auto', 'peek', 'basket', 'show', 'shuffle', 'offer', 'shapes', 'place'];
 
 /** Ordenar, barajar o cambiar la forma de tu cesto: siempre se puede. */
 const FREE_MOVES: ClientMsg['t'][] = ['reorder', 'shuffle', 'layout', 'arrange'];
@@ -138,7 +146,7 @@ async function botsPrep(c: Ctx) {
   }
 }
 
-const STEPS: Step[] = [
+const CLASSIC_STEPS: Step[] = [
   {
     title: '👋 ¡Hola! Pasa a la lavandería',
     text: 'Aquí nadie quiere los calcetines apestosos. Vas a jugar contra **Lana** y **Hilo**, dos bots con mucha paciencia: nada pasa hasta que pulses el botón',
@@ -375,10 +383,116 @@ const STEPS: Step[] = [
   },
 ];
 
+/** ¿Ya usaste tu suavizante? */
+const usedItem = (g: Game) => g.s.events.some((e) => e.type === 'use' && e.by === ME);
+
+/** Tutorial del modo arcade: ya sabes jugar; aquí solo se enseñan los suavizantes. */
+const ARCADE_STEPS: Step[] = [
+  {
+    title: '🧴 Modo arcade',
+    text: 'La partida de siempre con un extra: a veces el calcetín que sacas de la **lavadora** trae un **suavizante** con un poder',
+    at: 'mid',
+    next: '¡Vamos!',
+    unlock: CLASSIC_LOCKS,
+  },
+  {
+    title: '✓ ¡Listo!',
+    text: 'Ya sabes buscar pares: cuelga el tuyo y pulsa **¡Listo!**',
+    focus: 'hand act',
+    at: 'top',
+    allow: ['pair', 'ready'],
+    enter: botsPrep,
+    done: (g) => g.s.phase === 'turn',
+  },
+  {
+    title: '🔎 ¿Quién tiene uno?',
+    text: 'Mira el bote junto a la foto de **Hilo**: tiene un suavizante. Todos lo saben, pero solo él sabe cuál es',
+    focus: 'seats badge',
+    at: 'bottom',
+    next: 'Siguiente',
+  },
+  {
+    title: '🫳 Róbale el suavizante',
+    text: 'En tu turno puedes robar un calcetín… o **su suavizante**, si tu ranura está vacía. Pulsa **Robar su suavizante**',
+    focus: 'grab',
+    at: 'top',
+    unlock: ['grab'],
+    allow: ['grab'],
+    done: (g) => !!mine(g).item,
+  },
+  {
+    title: '🧺 Tu ranura',
+    text: '¡Es un **Gancho**! Va a tu **ranura**, abajo junto a Esconder y Auto. Está **recién lavado**: se seca hasta tu próximo turno y, mientras, nadie te lo puede robar. Robarlo gastó tu turno',
+    art: 'bottle-dry',
+    at: 'mid',
+    unlock: ['item'],
+    next: 'Siguiente',
+  },
+  {
+    title: '🧺 A la mesa',
+    text: 'Ahora Lana te roba. Pon tus calcetines en la mesa',
+    focus: 'place',
+    at: 'top',
+    allow: ['arrangeReady'],
+    done: (_g, d) => d.did.has('arrangeReady'),
+  },
+  {
+    title: '😬 Lana te roba',
+    text: 'Tu suavizante sigue secándose: Lana solo puede llevarse un calcetín',
+    focus: 'steal',
+    at: 'top',
+    next: 'Ver qué hace Lana ▶',
+    act: async (c) => {
+      await botSteal(c, LANA, (hand) => hand.findIndex((x) => x.kind === ARCADE_LANA_TAKES));
+      await botFinish(c, LANA);
+    },
+  },
+  {
+    title: '👀 Turno de Hilo',
+    text: 'Ahora Hilo le roba a Lana. Ya no tiene suavizante: se lo quitaste tú',
+    focus: 'steal',
+    at: 'bottom',
+    next: 'Ver qué hace Hilo ▶',
+    act: async (c) => {
+      await botSteal(c, HILO, (hand) => hand.findIndex((x) => x.kind === ARCADE_HILO_TAKES));
+      await botFinish(c, HILO);
+    },
+  },
+  {
+    title: '🪝 Usa el Gancho',
+    text: 'Tu Gancho ya se secó. Úsalo en lugar de robar: pulsa **Usar Gancho** y elige a **Lana**',
+    focus: 'use',
+    at: 'top',
+    unlock: ['use'],
+    allow: ['item'],
+    done: usedItem,
+  },
+  {
+    title: '✨ ¡Pescado!',
+    text: 'Viste su cesto y te llevaste la pareja de uno de tus calcetines. Usar un suavizante también gasta tu turno',
+    focus: 'drawer',
+    at: 'bottom',
+    next: 'Siguiente',
+  },
+  {
+    title: '🧴 Los suavizantes',
+    text: 'Estos pueden salir de la lavadora. Si ya tienes uno, el nuevo se derrama: ¡úsalo a tiempo!',
+    at: 'mid',
+    next: 'Siguiente',
+  },
+  {
+    title: '🏁 Ahora tú',
+    text: 'Ahora sin ayuda: los bots también usan y roban suavizantes. ¡Suerte!',
+    at: 'mid',
+    next: '¡A jugar!',
+  },
+];
+
 const NO_STREAM: StreamCtl = { allowed: false, on: false, alive: false, open() {}, exit() {}, close() {}, notice() {} };
 
-export function Tutorial() {
+export function Tutorial({ arcade = false }: { arcade?: boolean }) {
   const t = useT();
+  const STEPS = arcade ? ARCADE_STEPS : CLASSIC_STEPS;
   const router = useRouter();
   const settings = useSettings();
   const gRef = useRef<Game | null>(null);
@@ -425,7 +539,7 @@ export function Tutorial() {
 
   const reset = useCallback(() => {
     const p = getProfile();
-    gRef.current = createTutorialGame({
+    gRef.current = (arcade ? createArcadeTutorialGame : createTutorialGame)({
       name: p.name || t('Tú'),
       avatar: avatarEmoji(p),
       cosmetics: { back: equippedKey(p, 'back'), frame: equippedKey(p, 'frame'), peste: equippedKey(p, 'peste'), fondo: equippedKey(p, 'fondo'), efecto: equippedKey(p, 'efecto') },
@@ -438,7 +552,7 @@ export function Tutorial() {
     setSmall(false);
     setSettings({ cover: false, autoPairs: false });
     refresh();
-  }, [refresh, t]);
+  }, [refresh, t, arcade]);
 
   useEffect(() => {
     alive.current = true;
@@ -543,7 +657,7 @@ export function Tutorial() {
   }, [watchBasket, mark]);
 
   // botones que todavía no se han enseñado: apagados (y si los tocas, te lo dice)
-  const locked = free ? [] : lockedAt(step);
+  const locked = free ? [] : lockedAt(STEPS, step);
   const lockSel = locked.map((k) => LOCKS[k]).join(', ');
   const onLockedClick = (e: React.MouseEvent) => {
     if (!lockSel || !(e.target as HTMLElement).closest?.(lockSel)) return;
@@ -631,6 +745,12 @@ export function Tutorial() {
           r = g.arrangeReady(ME);
           setPlaced(true);
           break;
+        case 'item':
+          r = g.useItem(ME, { cards: m.cards, target: m.target });
+          break;
+        case 'grab':
+          r = g.grabItem(ME);
+          break;
         default:
           return;
       }
@@ -643,7 +763,7 @@ export function Tutorial() {
       }
       refresh();
     },
-    [busy, free, cur, refresh, t, toast, mark, holdArrange],
+    [busy, free, cur, refresh, t, toast, mark, holdArrange, STEPS],
   );
 
   const runAct = async (act?: (c: Ctx) => Promise<void>, then?: () => void) => {
@@ -661,6 +781,13 @@ export function Tutorial() {
 
   // en la parte libre los bots juegan solos, como en una partida normal
   const botTurn = useCallback(async (c: Ctx, id: string) => {
+    // modo arcade: a veces usa su suavizante o te roba el tuyo (gasta su turno)
+    await c.wait(600);
+    if (c.g.botItemTurn(id)) {
+      c.refresh();
+      await c.wait(2600);
+      return;
+    }
     await botSteal(c, id, (hand, offer) => (offer && Math.random() < 0.5 ? hand.findIndex((x) => x.id === offer) : -1), 1);
     await botFinish(c, id);
   }, []);
@@ -764,9 +891,27 @@ export function Tutorial() {
         <span className="tuto-count">{t('Paso {n} de {total}', { n: step + 1, total: STEPS.length })}</span>
         <h3>{ico(t(cur.title))}</h3>
         {!small && (
-          <p>
-            <Rich text={t(cur.text)} />
+          <p className={cur.art ? 'tuto-with-art' : undefined}>
+            {cur.art && <ArcadeArt name={cur.art} className="tuto-art" />}
+            <span>
+              <Rich text={t(cur.text)} />
+            </span>
           </p>
+        )}
+        {!small && arcade && cur.title === '🧴 Los suavizantes' && (
+          <ul className="tuto-items">
+            {(['gancho', 'centrifugado', 'genio'] as const).map((k) => (
+              <li key={k}>
+                <ArcadeArt name={k} />
+                <span>
+                  <b>{t(ITEM_NAME[k])}</b>
+                  {k === 'genio' && <small className="muted"> · {t('muy raro')}</small>}
+                  <br />
+                  <small>{t(ITEM_TEXT[k])}</small>
+                </span>
+              </li>
+            ))}
+          </ul>
         )}
         {cur.next && (
           <div className="tuto-btns">
@@ -797,7 +942,7 @@ export function Tutorial() {
         <button className="icon-btn leave-btn" title={t('Salir del tutorial')} aria-label={t('Salir del tutorial')} onClick={exit}>
           <Icon name="leave" />
         </button>
-        <span className="code">{ico(t('🎓 Tutorial'))}</span>
+        <span className="code">{ico(arcade ? t('🎓 Tutorial arcade') : t('🎓 Tutorial'))}</span>
         <span className="spacer" />
         {voiceSupported() && <VoiceToggle />}
         {!free && !over && step > 0 && step < STEPS.length - 1 && (

@@ -327,6 +327,9 @@ export function Home() {
                 <Link className="btn small" href="/tutorial">
                   {ico(t('🎓 Tutorial guiado →'))}
                 </Link>
+                <Link className="btn small ghost" href="/tutorial/arcade">
+                  {ico(t('🎓 Tutorial arcade →'))}
+                </Link>
                 <Link href="/reglas">{t('Ver reglas completas →')}</Link>
               </p>
             </div>

@@ -637,6 +637,15 @@ export class Room extends Server<Env> {
       case 'arrangeReady':
         res = g.arrangeReady(pid);
         break;
+      case 'item':
+        res = g.useItem(pid, {
+          cards: Array.isArray(msg.cards) ? msg.cards.slice(0, 8).map(String) : undefined,
+          target: typeof msg.target === 'string' ? msg.target : undefined,
+        });
+        break;
+      case 'grab':
+        res = g.grabItem(pid);
+        break;
       case 'offer':
         res = g.offerCard(pid, msg.index === null ? null : Number(msg.index), typeof msg.card === 'string' ? msg.card : null);
         break;

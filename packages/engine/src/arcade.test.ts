@@ -1,0 +1,384 @@
+import { describe, expect, it } from 'vitest';
+import { DICE_MS, DECK_TABLE, Game, PESTE_ID, dealPlan, findPair, type Card, type GameEvent, type ItemKind } from './index';
+
+// Modo arcade: suavizantes que salen de la lavadora (ver art-src/PLAN-arcade.md).
+
+function rng(seed: number) {
+  let s = seed >>> 0;
+  return () => {
+    s = (s * 1664525 + 1013904223) >>> 0;
+    return s / 4294967296;
+  };
+}
+
+const cos = { back: 'cesto', frame: 'none', peste: 'clasica' };
+
+function setup(n: number, seed = 1, mode: 'arcade' | 'clasico' = 'arcade') {
+  let t = 0;
+  const g = new Game('TEST', rng(seed), () => t);
+  for (let i = 0; i < n; i++) {
+    g.join({ id: `p${i}`, name: `P${i}`, avatar: '🧦', cosmetics: cos });
+    if (i === 0) g.updateSettings('p0', { maxPlayers: 8, mode });
+  }
+  return { g, advance: (ms: number) => (t += ms) };
+}
+
+function readyAll(g: Game) {
+  g.s.players.forEach((p) => {
+    for (let pr = findPair(p.hand); pr; pr = findPair(p.hand)) g.pair(p.id, pr[0].id, pr[1].id);
+    g.ready(p.id);
+  });
+}
+
+/** Empieza los turnos y deja pasar los dados y la cuenta atrás. */
+function toTurns(n: number, seed = 1) {
+  const s = setup(n, seed);
+  s.g.start('p0');
+  readyAll(s.g);
+  s.advance(DICE_MS * 10);
+  return s;
+}
+
+function totalCards(g: Game) {
+  return g.s.players.reduce((a, p) => a + p.hand.length + p.pairs * 2, 0) + g.s.pile.length;
+}
+
+/** Cada calcetín aparece un número par de veces (sin contar los pares guardados) y hay 2 Pestes. */
+function parityOk(g: Game) {
+  const count = new Map<string, number>();
+  for (const c of [...g.s.players.flatMap((p) => p.hand), ...g.s.pile]) count.set(c.kind, (count.get(c.kind) ?? 0) + 1);
+  const pestes = count.get(PESTE_ID) ?? 0;
+  count.delete(PESTE_ID);
+  return pestes === 2 && [...count.values()].every((v) => v % 2 === 0);
+}
+
+const sock = (id: string, kind: string): Card => ({ id, kind });
+
+describe('arcade: reparto', () => {
+  for (let n = 2; n <= 8; n++) {
+    it(`con ${n} jugadores cada uno recibe 2 calcetines menos y van a la lavadora`, () => {
+      const { g } = setup(n);
+      g.start('p0');
+      const cfg = DECK_TABLE[n];
+      for (const p of g.s.players) {
+        expect(p.hand.length).toBe(cfg.hand - 2);
+        expect(p.hand.length % 2).toBe(1);
+      }
+      expect(g.s.pile.length).toBe(n + 2 * n);
+      expect(totalCards(g)).toBe((cfg.kinds + 1) * 2);
+      expect(dealPlan(n, 0, true).pile).toBe(g.s.pile.length);
+    });
+  }
+
+  it('el modo solo lo cambia el anfitrión y solo a uno que existe', () => {
+    const { g } = setup(2, 1, 'clasico');
+    expect(g.updateSettings('p1', { mode: 'arcade' }).ok).toBe(false);
+    g.updateSettings('p0', { mode: 'nada' as 'arcade' });
+    expect(g.s.settings.mode).toBe('clasico');
+    g.updateSettings('p0', { mode: 'arcade' });
+    expect(g.s.settings.mode).toBe('arcade');
+  });
+});
+
+describe('arcade: partidas completas con bots', () => {
+  const used: Record<string, number> = {};
+  let grabs = 0;
+  let found = 0;
+  for (let seed = 1; seed <= 400; seed++) {
+    const n = 2 + (seed % 7);
+    it(`semilla ${seed} (${n} jugadores): termina, se conservan las parejas y las Pestes`, () => {
+      const { g, advance } = setup(n, seed);
+      g.start('p0');
+      g.s.players.forEach((p) => {
+        p.auto = true;
+        p.bot = true;
+      });
+      const total = totalCards(g);
+      let seen = g.s.seq;
+      let guard = 0;
+      while (g.s.phase !== 'over' && guard++ < 20000) {
+        if (g.holding() || g.waitingSteal()) advance(DICE_MS * 8);
+        const ids = g.pendingAuto();
+        expect(ids.length).toBeGreaterThan(0);
+        g.autoStep(ids[0]);
+        expect(totalCards(g)).toBe(total);
+        expect(parityOk(g)).toBe(true);
+        for (const e of g.s.events.filter((x) => x.seq > seen)) {
+          if (e.type === 'use') used[e.item] = (used[e.item] ?? 0) + 1;
+          if (e.type === 'grab') grabs++;
+          if (e.type === 'item' && !e.lost) found++;
+        }
+        seen = g.s.seq;
+        // nadie que ya salió conserva un suavizante
+        for (const p of g.s.players) if (p.out) expect(p.item ?? null).toBeNull();
+      }
+      expect(g.s.phase).toBe('over');
+      // pierde quien se queda con calcetines; si las 2 Pestes siguen en la lavadora puede que nadie pierda
+      const loser = g.player(g.s.loserId);
+      const pestes = [...(loser?.hand ?? []), ...g.s.pile].filter((c) => c.kind === PESTE_ID).length;
+      expect(pestes).toBe(2);
+      if (loser) expect(new Set(g.s.players.map((p) => p.place)).size).toBe(n);
+    });
+  }
+  it('en esas partidas salen, se usan y se roban suavizantes de los 3 tipos', () => {
+    expect(found).toBeGreaterThan(100);
+    for (const k of ['genio', 'gancho', 'centrifugado'] as ItemKind[]) expect(used[k] ?? 0).toBeGreaterThan(0);
+    expect(grabs).toBeGreaterThan(0);
+    // el Genio es el más raro
+    expect(used.genio).toBeLessThan(used.gancho);
+  });
+});
+
+describe('arcade: el suavizante', () => {
+  it('en el modo clásico no sale nunca ni se puede usar', () => {
+    const { g, advance } = setup(3, 4, 'clasico');
+    g.start('p0');
+    g.s.players.forEach((p) => (p.auto = true));
+    let guard = 0;
+    while (g.s.phase !== 'over' && guard++ < 5000) {
+      if (g.holding() || g.waitingSteal()) advance(DICE_MS * 8);
+      g.autoStep(g.pendingAuto()[0]);
+      expect(g.s.events.some((e) => e.type === 'item')).toBe(false);
+    }
+    const t = toTurns(3, 4);
+    t.g.updateSettings('p0', { mode: 'clasico' });
+    t.g.s.settings.mode = 'clasico';
+    t.g.player(t.g.s.robberId)!.item = { kind: 'centrifugado', fresh: false };
+    expect(t.g.useItem(t.g.s.robberId!).ok).toBe(false);
+  });
+
+  it('recién lavado: no se usa ni se roba hasta el siguiente turno de quien lo tiene', () => {
+    const { g, advance } = toTurns(3, 2);
+    const r = g.player(g.s.robberId)!;
+    const v = g.player(g.s.victimId)!;
+    r.item = { kind: 'centrifugado', fresh: true };
+    expect(g.useItem(r.id).ok).toBe(false);
+    // el siguiente ladrón le roba a r: el suavizante sigue protegido
+    g.steal(r.id, 0);
+    for (let i = 0; i < 20 && g.s.robberId === r.id; i++) g.autoStep(r.id);
+    expect(g.s.victimId).toBe(r.id);
+    advance(60_000);
+    const next = g.s.robberId!;
+    expect(g.player(next)!.item ?? null).toBeNull();
+    const grab = g.grabItem(next);
+    expect(grab.ok).toBe(false);
+    if (!grab.ok) expect(grab.error).toMatch(/recién lavado/);
+    void v;
+  });
+
+  it('se seca al empezar tu turno: ya se puede usar, y si lo guardas te lo pueden robar', () => {
+    const { g, advance } = toTurns(3, 3);
+    const r = g.player(g.s.robberId)!;
+    const v = g.player(g.s.victimId)!;
+    // el que roba tiene uno recién lavado; se seca cuando vuelve a ser su turno
+    v.item = { kind: 'gancho', fresh: false };
+    advance(60_000);
+    // le roba el suavizante a quien le toca, en lugar de un calcetín: gasta todo su turno
+    const before = r.hand.length;
+    expect(g.grabItem(r.id).ok).toBe(true);
+    expect(r.item).toEqual({ kind: 'gancho', fresh: true });
+    expect(v.item).toBeNull();
+    expect(r.hand.length).toBe(before);
+    expect(g.s.robberId).not.toBe(r.id);
+    expect(g.s.victimId).toBe(r.id);
+    // con la ranura llena no se roba otro
+    const nx = g.player(g.s.robberId)!;
+    nx.item = { kind: 'genio', fresh: false };
+    r.item = { kind: 'gancho', fresh: false };
+    advance(60_000);
+    expect(g.grabItem(nx.id).ok).toBe(false);
+  });
+
+  it('robarlo respeta la ventana para ordenar la mano', () => {
+    const s = setup(3, 3);
+    s.g.updateSettings('p0', { arrangeSeconds: 15 });
+    s.g.start('p0');
+    readyAll(s.g);
+    const g = s.g;
+    s.advance(g.s.holdUntil! - s.advance(0) + 1);
+    const v = g.player(g.s.victimId)!;
+    v.item = { kind: 'gancho', fresh: false };
+    expect(g.waitingSteal()).toBe(true);
+    expect(g.grabItem(g.s.robberId!).ok).toBe(false);
+    s.advance(16_000);
+    expect(g.grabItem(g.s.robberId!).ok).toBe(true);
+  });
+
+  it('usarlo gasta el turno entero, y solo va en lugar de robar', () => {
+    const { g, advance } = toTurns(2, 5);
+    const r = g.player(g.s.robberId)!;
+    r.item = { kind: 'centrifugado', fresh: false };
+    expect(g.useItem(r.id).ok).toBe(true);
+    expect(r.item).toBeNull();
+    expect(g.s.robberId).not.toBe(r.id);
+    // ya robó: no puede usar (el suavizante solo va en lugar de robar)
+    const q = g.player(g.s.robberId)!;
+    advance(60_000);
+    expect(g.steal(q.id, 0).ok).toBe(true);
+    q.item = { kind: 'centrifugado', fresh: false };
+    expect(g.useItem(q.id).ok).toBe(false);
+  });
+
+  it('sacar un suavizante con la ranura llena: el nuevo se derrama', () => {
+    // muchas sacadas forzadas hasta que salga uno
+    for (let seed = 1; seed < 200; seed++) {
+      const { g } = toTurns(3, seed);
+      const r = g.player(g.s.robberId)!;
+      const v = g.player(g.s.victimId)!;
+      r.item = { kind: 'gancho', fresh: false };
+      r.hand = [sock('a', 'dino')];
+      v.hand = [sock('b', 'rana'), sock('c', 'pato')];
+      g.s.pile = [sock('d', 'pato'), ...g.s.pile];
+      g.steal(r.id, 0);
+      if (!g.mustDraw()) continue;
+      g.draw(r.id);
+      const ev = g.s.events.filter((e) => e.type === 'item');
+      if (!ev.length) continue;
+      expect(ev[0]).toMatchObject({ type: 'item', by: r.id, lost: true });
+      expect(r.item).toEqual({ kind: 'gancho', fresh: false });
+      return;
+    }
+    throw new Error('nunca salió un suavizante');
+  });
+
+  it('el tipo solo lo ve quien lo tiene; los demás solo ven que hay uno', () => {
+    const { g } = toTurns(3, 6);
+    const r = g.player(g.s.robberId)!;
+    r.item = { kind: 'genio', fresh: true };
+    const mine = g.viewFor(r.id).players.find((p) => p.id === r.id)!;
+    expect(mine.item).toEqual({ fresh: true, kind: 'genio' });
+    const other = g.s.players.find((p) => p.id !== r.id)!;
+    const theirs = g.viewFor(other.id).players.find((p) => p.id === r.id)!;
+    expect(theirs.item).toEqual({ fresh: true });
+    // el evento de la lavadora tampoco dice cuál es
+    g.s.events.push({ seq: 999, type: 'item', by: r.id, kind: 'genio' } as GameEvent);
+    expect(g.viewFor(other.id).events.find((e) => e.seq === 999)).not.toHaveProperty('kind');
+    expect(g.viewFor(r.id).events.find((e) => e.seq === 999)).toHaveProperty('kind', 'genio');
+  });
+});
+
+describe('arcade: efectos', () => {
+  it('Genio: trae las parejas de 3 calcetines desde otros cestos y la lavadora', () => {
+    const { g } = toTurns(3, 8);
+    const [a, b, c] = [g.player(g.s.robberId)!, ...g.s.players.filter((p) => p.id !== g.s.robberId)];
+    a.hand = [sock('a1', 'dino'), sock('a2', 'rana'), sock('a3', 'pato'), sock('a4', 'gato'), sock('ap', PESTE_ID)];
+    b.hand = [sock('b1', 'dino'), sock('b2', 'gato'), sock('bp', PESTE_ID)];
+    c.hand = [sock('c1', 'rana'), sock('c2', 'luna'), sock('c3', 'luna')];
+    g.s.pile = [sock('w1', 'pato'), sock('w2', 'sol'), sock('w3', 'sol')];
+    a.item = { kind: 'genio', fresh: false };
+    expect(g.useItem(a.id, { cards: ['a1', 'a2'] }).ok).toBe(false); // tienen que ser 3
+    expect(g.useItem(a.id, { cards: ['a1', 'a2', 'ap'] }).ok).toBe(false); // La Peste no tiene pareja
+    const pairs = a.pairs;
+    expect(g.useItem(a.id, { cards: ['a1', 'a2', 'a3'] }).ok).toBe(true);
+    expect(a.pairs).toBe(pairs + 3);
+    expect(a.hand.map((x) => x.id).sort()).toEqual(['a4', 'ap']);
+    expect(b.hand.map((x) => x.id)).toEqual(['b2', 'bp']);
+    expect(c.hand.map((x) => x.id)).toEqual(['c2', 'c3']);
+    expect(g.s.pile.map((x) => x.id)).toEqual(['w2', 'w3']);
+    const use = g.s.events.find((e) => e.type === 'use');
+    expect(use).toMatchObject({ item: 'genio', by: a.id });
+    if (use?.type === 'use') expect(use.took?.map((t) => t.from).sort()).toEqual([b.id, c.id, 'pile'].sort());
+  });
+
+  it('Genio: pide al menos 3 calcetines que no sean La Peste y puede dejarte sin calcetines (ganas)', () => {
+    const { g } = toTurns(3, 9);
+    const [a, b, c] = [g.player(g.s.robberId)!, ...g.s.players.filter((p) => p.id !== g.s.robberId)];
+    a.hand = [sock('a1', 'dino'), sock('a2', 'rana'), sock('ap', PESTE_ID)];
+    a.item = { kind: 'genio', fresh: false };
+    expect(g.useItem(a.id, { cards: ['a1', 'a2', 'ap'] }).ok).toBe(false);
+    a.hand = [sock('a1', 'dino'), sock('a2', 'rana'), sock('a3', 'pato')];
+    b.hand = [sock('b1', 'dino'), sock('b2', 'rana'), sock('bp', PESTE_ID)];
+    c.hand = [sock('c1', 'pato'), sock('c2', 'luna'), sock('c3', 'luna'), sock('cp', PESTE_ID)];
+    g.s.pile = [];
+    expect(g.useItem(a.id, { cards: ['a1', 'a2', 'a3'] }).ok).toBe(true);
+    expect(a.hand).toEqual([]);
+    expect(a.out).toBe(true);
+    expect(a.place).toBe(1);
+  });
+
+  it('Gancho: miras el cesto de quien elijas y te llevas la pareja de uno de tus calcetines', () => {
+    const { g } = toTurns(3, 10);
+    const [a, b, c] = [g.player(g.s.robberId)!, ...g.s.players.filter((p) => p.id !== g.s.robberId)];
+    a.hand = [sock('a1', 'dino'), sock('a2', 'rana')];
+    b.hand = [sock('b1', 'sol'), sock('b2', 'sol2')];
+    c.hand = [sock('c1', 'rana'), sock('c2', 'luna'), sock('cp', PESTE_ID)];
+    a.item = { kind: 'gancho', fresh: false };
+    expect(g.useItem(a.id, { target: a.id }).ok).toBe(false);
+    expect(g.useItem(a.id, { target: c.id }).ok).toBe(true);
+    expect(a.hand.map((x) => x.id)).toEqual(['a1']);
+    expect(c.hand.map((x) => x.id)).toEqual(['c2', 'cp']);
+    const ev = g.s.events.find((e) => e.type === 'use')!;
+    // lo que vio solo lo ve quien usó el Gancho
+    expect(g.viewFor(a.id).events.find((e) => e.seq === ev.seq)).toHaveProperty('seen', ['rana', 'luna', PESTE_ID]);
+    expect(g.viewFor(b.id).events.find((e) => e.seq === ev.seq)).not.toHaveProperty('seen');
+    // la pareja que se llevó sí es pública (sale en el tendedero)
+    expect(g.viewFor(b.id).events.find((e) => e.seq === ev.seq)).toMatchObject({ took: [{ from: c.id, kind: 'rana' }] });
+  });
+
+  it('Gancho: si no tiene ninguna pareja tuya, solo lo miras', () => {
+    const { g } = toTurns(3, 11);
+    const [a, b] = [g.player(g.s.robberId)!, ...g.s.players.filter((p) => p.id !== g.s.robberId)];
+    a.hand = [sock('a1', 'dino')];
+    b.hand = [sock('b1', 'sol'), sock('b2', 'luna')];
+    a.item = { kind: 'gancho', fresh: false };
+    expect(g.useItem(a.id, { target: b.id }).ok).toBe(true);
+    expect(a.hand.length).toBe(1);
+    expect(b.hand.length).toBe(2);
+    expect(g.s.robberId).not.toBe(a.id);
+  });
+
+  it('Centrifugado: cada uno mete uno al azar, la lavadora devuelve los mismos mezclados y los pares se guardan solos', () => {
+    for (let seed = 1; seed <= 60; seed++) {
+      const { g } = toTurns(4, seed);
+      const r = g.player(g.s.robberId)!;
+      r.item = { kind: 'centrifugado', fresh: false };
+      const counts = g.active().map((p) => p.hand.length);
+      const pairsBefore = g.active().map((p) => p.pairs);
+      const pile = g.s.pile.length;
+      const total = totalCards(g);
+      const act = g.active();
+      expect(g.useItem(r.id).ok).toBe(true);
+      expect(totalCards(g)).toBe(total);
+      expect(g.s.pile.length).toBe(pile);
+      expect(parityOk(g)).toBe(true);
+      act.forEach((p, i) => {
+        expect(findPair(p.hand)).toBeNull();
+        // mismo número de calcetines, menos los pares que se le hayan formado
+        expect(counts[i] - p.hand.length).toBe(2 * (p.pairs - pairsBefore[i]));
+      });
+    }
+  });
+
+  it('Centrifugado: el evento cuenta qué metió y sacó cada uno (solo a cada uno) y los pares de todos', () => {
+    for (let seed = 1; seed <= 30; seed++) {
+      const { g } = toTurns(4, seed);
+      const r = g.player(g.s.robberId)!;
+      r.item = { kind: 'centrifugado', fresh: false };
+      const act = g.active();
+      const pairsBefore = act.map((p) => p.pairs);
+      expect(g.useItem(r.id).ok).toBe(true);
+      const ev = [...g.s.events].reverse().find((e) => e.type === 'use')!;
+      if (ev.type !== 'use') throw new Error();
+      expect(ev.spin!.map((x) => x.id)).toEqual(act.map((p) => p.id));
+      act.forEach((p, i) => {
+        const x = ev.spin!.find((y) => y.id === p.id)!;
+        expect(x.gave).toBeTruthy();
+        expect(x.got).toBeTruthy();
+        expect(x.pairs.length).toBe(p.pairs - pairsBefore[i]);
+      });
+      const other = act.find((p) => p.id !== r.id)!;
+      const seen = g.viewFor(other.id).events.find((e) => e.seq === ev.seq);
+      if (seen?.type !== 'use') throw new Error();
+      for (const x of seen.spin!) {
+        if (x.id === other.id) expect(x.gave).toBeTruthy();
+        else {
+          expect(x).not.toHaveProperty('gave');
+          expect(x).not.toHaveProperty('got');
+        }
+      }
+      // los pares se anuncian después del uso
+      const after = g.s.events.filter((e) => e.seq > ev.seq && e.type === 'pair');
+      expect(after.length).toBe(ev.spin!.reduce((n, x) => n + x.pairs.length, 0));
+    }
+  });
+});

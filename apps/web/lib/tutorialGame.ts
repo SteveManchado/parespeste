@@ -73,3 +73,67 @@ export function calm(g: Game) {
   g.s.stealAt = null;
   g.s.holdUntil = null;
 }
+
+// ---------- tutorial del modo arcade ----------
+
+/** Los calcetines del reparto arcade. */
+const A = {
+  a: 'fresita',
+  b: 'dino',
+  c: 'gatito',
+  d: 'pizza',
+  e: 'rana',
+  f: 'abeja',
+  g: 'panda',
+  h: 'aguacate',
+  i: 'donut',
+  j: 'nube',
+  k: 'cohete',
+  m: 'pinguino',
+  n: 'tortuga',
+} as const;
+type AKey = keyof typeof A | 'P';
+
+/** Lana te roba esto (tiene su pareja) y Hilo le roba esto a Lana (también tiene su pareja). */
+export const ARCADE_LANA_TAKES = A.d;
+export const ARCADE_HILO_TAKES = A.f;
+
+/**
+ * Reparto del tutorial arcade:
+ * - tú guardas un par y te quedas con 5 (el que menos): empiezas y le robas a Hilo, que trae un Gancho;
+ * - le robas el Gancho; Lana te roba el calcetín que le hace par y Hilo a Lana igual (nadie va a la lavadora);
+ * - en tu siguiente turno el Gancho ya se secó: Lana y Hilo tienen la pareja de uno de los tuyos.
+ */
+const ADEAL: Record<string, AKey[]> = {
+  [ME]: ['a', 'e', 'b', 'c', 'e', 'd', 'P'],
+  [LANA]: ['a', 'd', 'f', 'g', 'h', 'i'],
+  [HILO]: ['b', 'f', 'g', 'j', 'k', 'm', 'n'],
+};
+const APILE: AKey[] = ['c', 'h', 'i', 'j', 'P', 'k', 'm', 'n'];
+
+export function createArcadeTutorialGame(me: { name: string; avatar: string; cosmetics: Cosmetics }): Game {
+  let seed = 11;
+  const rand = () => {
+    seed = (seed * 16807) % 2147483647;
+    return (seed - 1) / 2147483646;
+  };
+  const g = new Game('TUTO', rand);
+  g.join({ id: ME, name: me.name, avatar: me.avatar, cosmetics: me.cosmetics });
+  g.join({ id: LANA, name: 'Bot Lana', avatar: '@sheep', bot: true, layout: 'abanico', cosmetics: { back: 'cesto', frame: 'none', peste: 'clasica' } });
+  g.join({ id: HILO, name: 'Bot Hilo', avatar: '🦔', bot: true, layout: 'fila', cosmetics: { back: 'cesto', frame: 'none', peste: 'clasica' } });
+  g.s.settings.randomSeats = false;
+  g.s.settings.mode = 'arcade';
+  g.start(ME);
+
+  let n = 0;
+  const card = (k: AKey): Card => ({ id: `t${++n}`, kind: k === 'P' ? PESTE_ID : A[k] });
+  for (const p of g.s.players) {
+    p.hand = ADEAL[p.id].map(card);
+    for (const c of p.hand) if (c.kind === PESTE_ID) c.skin = p.cosmetics.peste || 'clasica';
+  }
+  g.s.pile = APILE.map(card);
+  // Hilo llega con un Gancho ya seco (se lo vas a robar)
+  g.player(HILO)!.item = { kind: 'gancho', fresh: false };
+  calm(g);
+  return g;
+}
