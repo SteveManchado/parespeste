@@ -527,3 +527,21 @@ insert into public.idea_votes (idea_id, user_id)
 select i.id, i.author from public.ideas i
 where i.title = 'Un suavizante Duende que esconde calcetines' and i.author is not null
 on conflict do nothing;
+
+-- El Centrifugado del modo arcade lo propuso Slimetroll90: la idea queda hecha y a su nombre (con su voto) si su cuenta existe
+insert into public.ideas (title, body, kind, status, credit, note)
+select
+  'Un suavizante Centrifugado que revuelve todos los calcetines',
+  'Un suavizante que toma los calcetines de todos, los revuelve y los reparte de nuevo',
+  'idea', 'hecha', 'Slimetroll90',
+  '¡Ya está en el modo arcade! Todos los calcetines entran a la lavadora, gira y a cada uno le vuelven tantos como tenía; los pares se guardan solos'
+where not exists (select 1 from public.ideas where title = 'Un suavizante Centrifugado que revuelve todos los calcetines');
+update public.ideas set author = u.id, credit = 'Slimetroll90'
+from auth.users u
+where u.id = '6f45948b-be80-4a02-a71a-f93800e1b063'
+  and ideas.title = 'Un suavizante Centrifugado que revuelve todos los calcetines'
+  and ideas.author is null;
+insert into public.idea_votes (idea_id, user_id)
+select i.id, i.author from public.ideas i
+where i.title = 'Un suavizante Centrifugado que revuelve todos los calcetines' and i.author is not null
+on conflict do nothing;
