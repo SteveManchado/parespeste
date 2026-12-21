@@ -33,7 +33,7 @@ export type ClientMsg =
   /** Quien va a ser robado terminó de ordenar su mano: ya le pueden robar. */
   | { t: 'arrangeReady' }
   /** Modo arcade: usar tu suavizante en lugar de robar (Genio: 3 calcetines tuyos; Gancho: a quién). */
-  | { t: 'item'; cards?: string[]; target?: string }
+  | { t: 'item'; cards?: string[]; target?: string; to?: 'player' | 'pile' }
   /** Modo arcade: robarle el suavizante a quien te toca robar, en lugar de un calcetín. */
   | { t: 'grab' }
   /** Modo arcade: con el Gancho lanzado, el calcetín que te llevas del cesto de tu objetivo. */

@@ -4,7 +4,7 @@
 // La ranura de cada jugador, los botones para usar o robar un suavizante y la animación de cada efecto.
 
 import { useEffect, useRef, useState } from 'react';
-import { GENIO_MIN, PESTE_ID, isArcade, itemUsable, type ClientMsg, type GameEvent, type ItemKind, type PublicPlayer, type PublicView } from '@pp/engine';
+import { CICLO_MIN, GENIO_MIN, PESTE_ID, isArcade, itemUsable, type ClientMsg, type GameEvent, type ItemKind, type PublicPlayer, type PublicView } from '@pp/engine';
 import { Rich, useT, type T } from '@/lib/i18n';
 import { Icon, ico } from '@/lib/icons';
 import { Avatar, CardBack, CardFace } from '@/components/bits';
@@ -15,13 +15,16 @@ import { buzz, sfx } from '@/lib/sound';
 type Send = (m: ClientMsg) => void;
 
 /** Dibujos del modo arcade (public/art/arcade). */
+// el Duende y el Cambio de ciclo usan, por ahora, otros dibujos (hasta que tengan el suyo: art-src/PROMPTS-arcade.md)
 export const arcadeArt = (name: string) => `/art/arcade/${name}.webp`;
 
-export const ITEM_NAME: Record<ItemKind, string> = { genio: 'Genio', centrifugado: 'Centrifugado', gancho: 'Gancho' };
+export const ITEM_NAME: Record<ItemKind, string> = { genio: 'Genio', centrifugado: 'Centrifugado', gancho: 'Gancho', duende: 'Duende', ciclo: 'Cambio de ciclo' };
 export const ITEM_TEXT: Record<ItemKind, string> = {
   genio: 'Elige 3 de tus calcetines: el genio trae sus parejas desde otros cestos o la lavadora',
   centrifugado: 'Todos los calcetines de todos los cestos entran a la lavadora y se revuelven: a cada uno le vuelven tantos como tenía. Los pares se guardan solos',
   gancho: 'Elige a alguien: ves su cesto boca arriba y te llevas el que quieras. Si hace par con uno tuyo se guarda; si no, te lo quedas',
+  duende: 'Elige uno de tus calcetines (también La Peste): el duende lo esconde en el cesto de alguien al azar o en la lavadora',
+  ciclo: 'La ronda gira al revés: quien te robaba pasa a ser tu víctima, y a quien le robabas ahora te roba a ti',
 };
 
 /** Qué hace cada suavizante, contado para quien lo ve usar (no para quien lo usa). */
@@ -29,9 +32,17 @@ const ITEM_SEEN: Record<ItemKind, string> = {
   genio: 'El genio trae la pareja de 3 de sus calcetines, desde otros cestos o la lavadora',
   centrifugado: 'Todos los calcetines de todos los cestos entran a la lavadora y se revuelven: a cada uno le vuelven tantos como tenía. Los pares se guardan solos',
   gancho: 'Mira un cesto boca arriba y se lleva el calcetín que elija. Si le hace par se guarda; si no, se lo queda',
+  duende: 'Esconde uno de sus calcetines en el cesto de alguien al azar o en la lavadora. Si le hace par a quien lo recibe, se le guarda',
+  ciclo: 'La ronda gira al revés: ahora cada uno le roba a su otro vecino',
 };
 
 export const arcadeOn = (view: Pick<PublicView, 'settings'>) => isArcade(view.settings);
+
+/** Quiénes siguen en juego (con calcetines), en el orden de la mesa. */
+const playingOf = (view: PublicView) => view.players.filter((p) => !p.out && !p.left && p.count > 0);
+/** Por qué no se puede usar un suavizante ahora. */
+const unusableText = (kind: ItemKind, t: T) =>
+  kind === 'genio' ? t('El Genio necesita al menos 3 calcetines que no sean La Peste') : kind === 'ciclo' ? t('Con dos jugadores el sentido no cambia nada') : t('Ahora no puedes usar este suavizante');
 
 /** Un dibujo del modo arcade. */
 export function ArcadeArt({ name, size, className = '' }: { name: string; size?: number; className?: string }) {
@@ -84,7 +95,7 @@ export function ArcadeBar({ view, send, arranging, onUse }: { view: PublicView; 
   const victim = view.players.find((p) => p.id === view.victimId);
   if (!me || !victim || view.robberId !== view.you || view.step !== 'steal') return null;
   const mine = me.item;
-  const usable = !!mine?.kind && !mine.fresh && itemUsable(mine.kind, view.hand);
+  const usable = !!mine?.kind && !mine.fresh && itemUsable(mine.kind, view.hand, playingOf(view).length);
   const canGrab = !arranging && !mine && !!victim.item && !victim.item.fresh;
   if (!mine && !victim.item) return null;
   return (
@@ -94,7 +105,7 @@ export function ArcadeBar({ view, send, arranging, onUse }: { view: PublicView; 
           type="button"
           className={`btn item-use ${usable ? 'pulse' : 'ghost'}`}
           aria-disabled={!usable}
-          title={usable ? t(ITEM_TEXT[mine.kind]) : mine.kind === 'genio' ? t('El Genio necesita al menos 3 calcetines que no sean La Peste') : t('Ahora no puedes usar este suavizante')}
+          title={usable ? t(ITEM_TEXT[mine.kind]) : unusableText(mine.kind, t)}
           onClick={() => {
             if (!usable) {
               sfx.nope();
@@ -141,7 +152,7 @@ export function ArcadeBar({ view, send, arranging, onUse }: { view: PublicView; 
 
 /**
  * Ventana del suavizante. Sin `canUse` solo explica qué es (al tocar tu ranura); con él, eliges y lo usas:
- * Genio = 3 de tus calcetines, Gancho = a quién, Centrifugado = sin elegir.
+ * Genio = 3 de tus calcetines, Gancho = a quién, Duende = un calcetín tuyo y adónde, Cambio de ciclo y Centrifugado = sin elegir.
  */
 export function ItemModal({ view, send, canUse, onClose }: { view: PublicView; send: Send; canUse: boolean; onClose: () => void }) {
   const t = useT();
@@ -149,6 +160,7 @@ export function ItemModal({ view, send, canUse, onClose }: { view: PublicView; s
   const kind = me?.item?.kind;
   const [picked, setPicked] = useState<string[]>([]);
   const [target, setTarget] = useState<string | null>(null);
+  const [dest, setDest] = useState<'player' | 'pile' | null>(null);
   useEffect(() => {
     const esc = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
     window.addEventListener('keydown', esc);
@@ -160,12 +172,21 @@ export function ItemModal({ view, send, canUse, onClose }: { view: PublicView; s
   }, [canUse, kind, onClose]);
   const rivals = view.players.filter((p) => p.id !== view.you && !p.out && !p.left && p.count > 0);
   const socks = view.hand.filter((c) => c.kind !== PESTE_ID);
-  const ready = !canUse ? false : kind === 'genio' ? picked.length === GENIO_MIN : kind === 'gancho' ? !!target : true;
+  const ready = !canUse
+    ? false
+    : kind === 'genio'
+      ? picked.length === GENIO_MIN
+      : kind === 'gancho'
+        ? !!target
+        : kind === 'duende'
+          ? picked.length === 1 && !!dest
+          : true;
   const use = () => {
     if (!ready || !kind) return;
     buzz(30);
     if (kind === 'genio') send({ t: 'item', cards: picked });
     else if (kind === 'gancho') send({ t: 'item', target: target! });
+    else if (kind === 'duende') send({ t: 'item', cards: picked, to: dest! });
     else send({ t: 'item' });
     onClose();
   };
@@ -226,6 +247,49 @@ export function ItemModal({ view, send, canUse, onClose }: { view: PublicView; s
             </div>
           </>
         )}
+        {canUse && kind === 'duende' && (
+          <>
+            <p className="item-ask">{ico(t('🧦 ¿Qué calcetín se lleva el duende?'))}</p>
+            <div className="item-socks">
+              {view.hand.map((c) => {
+                const on = picked.includes(c.id);
+                return (
+                  <button
+                    type="button"
+                    key={c.id}
+                    className={`item-sock ${on ? 'on' : ''}`}
+                    aria-pressed={on}
+                    aria-label={t(sockName(c.kind))}
+                    onClick={() => {
+                      sfx.select();
+                      setPicked(on ? [] : [c.id]);
+                    }}
+                  >
+                    <Sock kind={c.kind} />
+                  </button>
+                );
+              })}
+            </div>
+            <p className="item-ask">{ico(t('📍 ¿Adónde lo esconde?'))}</p>
+            <div className="item-targets item-dest">
+              <button type="button" className={`item-target ${dest === 'player' ? 'on' : ''}`} aria-pressed={dest === 'player'} onClick={() => (sfx.select(), setDest('player'))}>
+                <span className="item-dest-faces" aria-hidden>
+                  {rivals.slice(0, 4).map((p) => (
+                    <Avatar key={p.id} emoji={p.avatar} frame={p.cosmetics.frame} size={28} />
+                  ))}
+                </span>
+                <b>{t('A alguien al azar')}</b>
+                <small className="muted">{t('Si le hace par, se le guarda')}</small>
+              </button>
+              <button type="button" className={`item-target ${dest === 'pile' ? 'on' : ''}`} aria-pressed={dest === 'pile'} onClick={() => (sfx.select(), setDest('pile'))}>
+                <ArcadeArt name="washer-in" className="item-dest-washer" />
+                <b>{t('A la lavadora')}</b>
+                <small className="muted">{t('Puede salirle a cualquiera… también a ti')}</small>
+              </button>
+            </div>
+          </>
+        )}
+        {canUse && kind === 'ciclo' && <CicloPreview view={view} />}
         {canUse && kind === 'gancho' && (
           <>
             <p className="item-ask">{ico(t('🪝 ¿El cesto de quién?'))}</p>
@@ -274,9 +338,10 @@ export function isItemEvent(e: GameEvent): e is ItemEv {
 export type ItemRole = 'caster' | 'victim' | 'watch';
 export function itemRole(e: UseEv, you: string): ItemRole {
   if (e.by === you) return 'caster';
-  if (e.item === 'gancho' && e.target === you) return 'victim';
+  if ((e.item === 'gancho' || e.item === 'duende') && e.target === you) return 'victim';
   if (e.item === 'genio' && e.took?.some((x) => x.from === you)) return 'victim';
   if (e.item === 'centrifugado' && e.spin?.some((x) => x.id === you)) return 'victim';
+  if (e.item === 'ciclo' && e.ring?.includes(you)) return 'victim';
   return 'watch';
 }
 
@@ -287,9 +352,16 @@ function itemUseSummary(e: UseEv, you: string, name: (id: string) => string, t: 
   const took = e.took ?? [];
   if (e.item === 'genio') {
     if (!took.length) return t('El genio no encontró ninguna pareja');
-    return took.map((x) => t('{sock} de {name}', { sock: sock(x.kind), name: x.from === 'pile' ? t('la lavadora') : who(x.from) })).join(' · ');
+    return took
+      .map((x) => {
+        const from = x.from === 'pile' ? t('la lavadora') : who(x.from);
+        return x.kind ? t('{sock} de {name}', { sock: sock(x.kind), name: from }) : t('Un calcetín de {name}', { name: from });
+      })
+      .join(' · ');
   }
+  if (e.item === 'ciclo') return cicloNote(e, you, name, t).join(' · ');
   if (e.item === 'gancho') return hookNote(e, you, t);
+  if (e.item === 'duende') return duendeNote(e, you, name, t);
   const spin = e.spin ?? [];
   const mine = spin.find((x) => x.id === you && x.gave && x.got);
   const got = spin.filter((x) => x.pairs.length);
@@ -320,8 +392,45 @@ function hookNote(e: UseEv, you: string, t: T): string {
     return t('Te llevaste {sock}: no te hizo par', { sock: sock(e.card) });
   }
   if (e.target === you && e.card) return e.card === PESTE_ID ? t('¡Se llevó tu Peste!') : t('Te quitó tu {sock}', { sock: sock(e.card) });
-  if (paired) return t('Se llevó {sock} e hizo par', { sock: sock(e.took![0].kind) });
+  if (paired) return e.took![0].kind ? t('Se llevó {sock} e hizo par', { sock: sock(e.took![0].kind) }) : t('Se llevó un calcetín e hizo par');
   return t('Se llevó un calcetín: no le hizo par');
+}
+
+/** Adónde fue el calcetín del Duende, contado según quién lo lee (qué calcetín, solo para los implicados). */
+function duendeNote(e: UseEv, you: string, name: (id: string) => string, t: T): string {
+  const sock = (k: string) => t(sockName(k));
+  const paired = !!e.took?.length;
+  const pile = e.target === 'pile';
+  const to = e.target && !pile ? name(e.target) : '';
+  if (e.by === you) {
+    if (!e.card) return '';
+    if (pile) return e.card === PESTE_ID ? t('Escondiste La Peste en la lavadora') : t('Escondiste {sock} en la lavadora', { sock: sock(e.card) });
+    if (paired) return t('Le diste {sock} a {name}… y le hizo par', { sock: sock(e.card), name: to });
+    if (e.card === PESTE_ID) return t('¡Le pasaste La Peste a {name}!', { name: to });
+    return t('Le diste {sock} a {name}', { sock: sock(e.card), name: to });
+  }
+  if (e.target === you && e.card) {
+    if (paired) return t('Te llegó {sock} e hiciste par', { sock: sock(e.card) });
+    return e.card === PESTE_ID ? t('¡Te llegó La Peste!') : t('Te llegó {sock}', { sock: sock(e.card) });
+  }
+  if (pile) return t('Escondió un calcetín en la lavadora');
+  if (paired) return t('A {name} le hizo par', { name: to });
+  return t('Escondió un calcetín en el cesto de {name}', { name: to });
+}
+
+/** Con el Cambio de ciclo: a quién le robas ahora y quién te roba (si juegas), y quién sigue. */
+function cicloNote(e: UseEv, you: string, name: (id: string) => string, t: T): string[] {
+  const ring = e.ring ?? [];
+  const n = ring.length;
+  const out: string[] = [];
+  const i = ring.indexOf(you);
+  if (i >= 0 && n >= CICLO_MIN) out.push(t('Ahora le robas a {a} y te roba {b}', { a: name(ring[(i - 1 + n) % n]), b: name(ring[(i + 1) % n]) }));
+  if (n >= 2) {
+    if (ring[1] === you) out.push(t('Sigues tú: le robas a {name}', { name: name(ring[0]) }));
+    else if (ring[0] === you) out.push(t('Sigue {name}: te roba a ti', { name: name(ring[1]) }));
+    else out.push(t('Sigue {a}: le roba a {b}', { a: name(ring[1]), b: name(ring[0]) }));
+  }
+  return out;
 }
 
 /** Texto de un evento de suavizante: título, detalle y dibujo (null = no se anuncia). */
@@ -351,6 +460,13 @@ function itemUseTitle(e: UseEv, you: string, name: (id: string) => string, t: T)
     if (e.target === you) return t('¡{name} te lanzó el Gancho!', { name: name(e.by) });
     return t('{a} lanzó el Gancho a {b}', { a: name(e.by), b: e.target ? name(e.target) : '' });
   }
+  if (e.item === 'duende') {
+    const pile = e.target === 'pile';
+    if (mine) return pile ? t('Tu duende fue a la lavadora') : t('Tu duende visitó el cesto de {name}', { name: e.target ? name(e.target) : '' });
+    if (e.target === you) return t('¡El duende de {name} te dejó un calcetín!', { name: name(e.by) });
+    return pile ? t('¡El duende de {name} escondió un calcetín en la lavadora!', { name: name(e.by) }) : t('¡El duende de {a} visitó a {b}!', { a: name(e.by), b: e.target ? name(e.target) : '' });
+  }
+  if (e.item === 'ciclo') return mine ? t('¡Cambiaste el ciclo!') : t('¡{name} cambió el ciclo!', { name: name(e.by) });
   return mine ? t('¡Centrifugado!') : t('¡{name} centrifugó la lavadora!', { name: name(e.by) });
 }
 
@@ -360,6 +476,8 @@ type Queued = { ev: ItemEv; outs: string[] };
 function sceneMs(e: UseEv, you: string): number {
   if (e.item === 'genio') return 5200 + (e.took?.length ?? 0) * 700;
   if (e.item === 'gancho') return e.by === you && e.seen ? 7600 : 6200;
+  if (e.item === 'duende') return 6200;
+  if (e.item === 'ciclo') return 7000;
   return 6200 + (e.spin?.length ?? 0) * 250;
 }
 
@@ -492,6 +610,10 @@ function ItemScene({ view, ev, outs, onClose }: { view: PublicView; ev: UseEv; o
     tally.set(id, { pairs: x.pairs + pairs, lost: x.lost + lost });
   };
   if (ev.item === 'centrifugado') for (const x of spin) x.pairs.length && add(x.id, x.pairs.length, 0);
+  else if (ev.item === 'duende') {
+    add(ev.by, 0, 1);
+    if (took.length && ev.target) add(ev.target, took.length, 0);
+  }
   else if (ev.item === 'gancho' && ev.target) {
     if (took.length) add(ev.by, took.length, 0);
     add(ev.target, 0, 1);
@@ -499,15 +621,15 @@ function ItemScene({ view, ev, outs, onClose }: { view: PublicView; ev: UseEv; o
     add(ev.by, took.length, 0);
     for (const x of took) add(x.from, 0, 1);
   }
-  const rows = ev.item === 'genio' ? took.length : ev.item === 'centrifugado' ? spin.length : 1;
+  const rows = ev.item === 'ciclo' ? 1 : ev.item === 'genio' ? took.length : ev.item === 'centrifugado' ? spin.length : 1;
   const sumAt = ev.item === 'genio' ? 0.6 + rows * 0.7 + 0.4 : ev.item === 'centrifugado' ? 1.6 + rows * 0.25 : 1.8;
 
   const tag = role === 'caster' ? t('Tu suavizante') : role === 'victim' ? t('Te toca') : t('Mirando');
-  const fly = (kind: string, i: number, hit?: boolean) => (
+  // un calcetín que no es tuyo ni te toca va boca abajo: nadie ve las cartas de los demás
+  const face = (kind: string | undefined, owner: string) => (kind ? <Sock kind={kind} /> : <CardBack back={pl(owner)?.cosmetics.back} className="fx-back" />);
+  const fly = (kind: string, i: number, owner: string, hit?: boolean) => (
     <span className={`fx-path ${hit ? 'hit' : ''}`} style={{ ['--d' as string]: `${0.6 + i * 0.7}s` }}>
-      <span className="fx-fly">
-        <Sock kind={kind} />
-      </span>
+      <span className="fx-fly">{face(kind, owner)}</span>
     </span>
   );
 
@@ -538,7 +660,7 @@ function ItemScene({ view, ev, outs, onClose }: { view: PublicView; ev: UseEv; o
             {took.map((x, i) => (
               <li key={i} className={`fx-row ${x.from === you ? 'hit' : ''}`} style={{ ['--d' as string]: `${0.4 + i * 0.7}s` }}>
                 <Who id={x.from} />
-                {fly(x.kind, i, x.from === you)}
+                {fly(x.kind, i, x.from, x.from === you)}
                 <Who id={ev.by} />
                 {x.from === you && <span className="fx-note">{t('Te quitó tu {sock}', { sock: t(sockName(x.kind)) })}</span>}
               </li>
@@ -558,7 +680,7 @@ function ItemScene({ view, ev, outs, onClose }: { view: PublicView; ev: UseEv; o
               <Who id={ev.target ?? ''} />
               <span className={`fx-path ${ev.target === you ? 'hit' : ''}`} style={{ ['--d' as string]: '0.6s' }}>
                 <span className="fx-fly">
-                  {ev.card ? <Sock kind={ev.card} /> : took[0] ? <Sock kind={took[0].kind} /> : <CardBack back={pl(ev.target ?? '')?.cosmetics.back} className="fx-back" />}
+                  {face(ev.card || took[0]?.kind, ev.target ?? '')}
                 </span>
               </span>
               <Who id={ev.by} />
@@ -578,6 +700,19 @@ function ItemScene({ view, ev, outs, onClose }: { view: PublicView; ev: UseEv; o
             )}
           </>
         )}
+
+        {ev.item === 'duende' && (
+          <div className={`fx-row hook duende ${ev.target === you ? 'hit' : ''} ${took.length ? 'paired' : ''}`} style={{ ['--d' as string]: '0.3s' }}>
+            <Who id={ev.by} />
+            <span className={`fx-path ${ev.target === you ? 'hit' : ''}`} style={{ ['--d' as string]: '0.6s' }}>
+              <span className="fx-fly">{face(ev.card || took[0]?.kind, ev.by)}</span>
+            </span>
+            <Who id={ev.target ?? 'pile'} />
+            <span className="fx-note">{duendeNote(ev, you, name, t)}</span>
+          </div>
+        )}
+
+        {ev.item === 'ciclo' && <CicloRing view={view} ev={ev} />}
 
         {ev.item === 'centrifugado' && (
           <>
@@ -612,7 +747,7 @@ function ItemScene({ view, ev, outs, onClose }: { view: PublicView; ev: UseEv; o
                       </span>
                     )}
                     <span className="fx-got">
-                      {x.pairs.length ? x.pairs.map((k, j) => <Sock key={j} kind={k} />) : <span className="muted">—</span>}
+                      {x.pairs.length ? x.pairs.map((k, j) => (k ? <Sock key={j} kind={k} /> : <ArcadeArt key={j} name="pairs-fan" className="fx-pair-hidden" />)) : <span className="muted">—</span>}
                     </span>
                   </li>
                 );
@@ -621,35 +756,37 @@ function ItemScene({ view, ev, outs, onClose }: { view: PublicView; ev: UseEv; o
           </>
         )}
 
-        <div className="fx-sum">
-          <b>{t('Resumen')}</b>
-          {tally.size ? (
-            <ul>
-              {[...tally.entries()].map(([id, x]) => (
-                <li key={id} className={id === you ? 'me' : ''}>
-                  <Who id={id} small />
-                  {x.pairs > 0 && (
-                    <span className="fx-delta up" aria-label={t('{n} pares', { n: x.pairs })}>
-                      +{x.pairs} <ArcadeArt name="pairs-fan" />
-                    </span>
-                  )}
-                  {x.lost > 0 && (
-                    <span className="fx-delta down" aria-label={t('{n} calcetines', { n: x.lost })}>
-                      −{x.lost} {ico('🧦')}
-                    </span>
-                  )}
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="muted">{ev.item === 'centrifugado' ? t('Nadie juntó pares') : t('Nadie perdió nada')}</p>
-          )}
-          {outs.map((id) => (
-            <p key={id} className="fx-out">
-              {ico(id === you ? t('🎉 ¡Te quedaste sin calcetines!') : t('🎉 ¡{name} se quedó sin calcetines!', { name: name(id) }))}
-            </p>
-          ))}
-        </div>
+        {ev.item !== 'ciclo' && (
+          <div className="fx-sum">
+            <b>{t('Resumen')}</b>
+            {tally.size ? (
+              <ul>
+                {[...tally.entries()].map(([id, x]) => (
+                  <li key={id} className={id === you ? 'me' : ''}>
+                    <Who id={id} small />
+                    {x.pairs > 0 && (
+                      <span className="fx-delta up" aria-label={t('{n} pares', { n: x.pairs })}>
+                        +{x.pairs} <ArcadeArt name="pairs-fan" />
+                      </span>
+                    )}
+                    {x.lost > 0 && (
+                      <span className="fx-delta down" aria-label={t('{n} calcetines', { n: x.lost })}>
+                        −{x.lost} {ico('🧦')}
+                      </span>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="muted">{ev.item === 'centrifugado' ? t('Nadie juntó pares') : t('Nadie perdió nada')}</p>
+            )}
+            {outs.map((id) => (
+              <p key={id} className="fx-out">
+                {ico(id === you ? t('🎉 ¡Te quedaste sin calcetines!') : t('🎉 ¡{name} se quedó sin calcetines!', { name: name(id) }))}
+              </p>
+            ))}
+          </div>
+        )}
 
         <div className="fx-foot">
           <span className="fx-timer" aria-hidden />
@@ -864,5 +1001,93 @@ export function ModePicker({ value, disabled, onChange }: { value: string; disab
         )}
       </p>
     </div>
+  );
+}
+
+/**
+ * La mesa del Cambio de ciclo: los jugadores en ronda y, entre cada dos, una flecha de quién le roba a quién.
+ * Primero apuntan como antes; luego se dan la vuelta todas, una tras otra. Debajo, a quién le robas ahora
+ * (si juegas) y quién sigue.
+ */
+function CicloRing({ view, ev }: { view: PublicView; ev: UseEv }) {
+  const t = useT();
+  const you = view.you;
+  const ring = ev.ring ?? [];
+  const n = ring.length;
+  const pl = (id: string) => view.players.find((p) => p.id === id);
+  const name = (id: string) => (id === you ? t('Tú') : (pl(id)?.name ?? t('Alguien')));
+  const at = (i: number) => {
+    const a = (i / n) * 2 * Math.PI - Math.PI / 2;
+    return { x: 50 + 38 * Math.cos(a), y: 50 + 38 * Math.sin(a), deg: (a * 180) / Math.PI };
+  };
+  const notes = cicloNote(ev, you, (id) => pl(id)?.name ?? t('Alguien'), t);
+  return (
+    <div className="cy">
+      <div className="cy-ring" aria-hidden>
+        <ArcadeArt name="ciclo" className="cy-core" />
+        {ring.map((id, i) => {
+          // a medio camino entre i e i+1: antes i le robaba a i+1 (flecha hacia i+1); ahora i+1 le roba a i
+          const m = at(i + 0.5);
+          return (
+            <span
+              key={`a${id}`}
+              className={`cy-arrow ${i === 0 ? 'first' : ''}`}
+              style={{ left: `${m.x}%`, top: `${m.y}%`, ['--a0' as string]: `${m.deg + 90}deg`, ['--a1' as string]: `${m.deg + 270}deg`, ['--d' as string]: `${1.3 + i * 0.12}s` }}
+            >
+              <Icon name="arrow-right" />
+            </span>
+          );
+        })}
+        {ring.map((id, i) => {
+          const p = at(i);
+          const who = pl(id);
+          return (
+            <span key={id} className={`cy-seat ${id === you ? 'me' : ''} ${id === ev.by ? 'by' : ''} ${i <= 1 ? 'next' : ''}`} style={{ left: `${p.x}%`, top: `${p.y}%` }}>
+              {who ? <Avatar emoji={who.avatar} frame={who.cosmetics.frame} size={n > 6 ? 30 : 36} /> : null}
+              <small>{name(id)}</small>
+            </span>
+          );
+        })}
+      </div>
+      <ul className="cy-notes">
+        {notes.map((x, i) => (
+          <li key={i} className={i === 0 && ring.includes(you) ? 'me' : ''} style={{ ['--d' as string]: `${2.2 + i * 0.3}s` }}>
+            {x}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/** En la ventana del Cambio de ciclo: a quién le robas ahora y a quién después (antes de usarlo). */
+function CicloPreview({ view }: { view: PublicView }) {
+  const t = useT();
+  const live = playingOf(view);
+  const i = live.findIndex((p) => p.id === view.you);
+  if (i < 0 || live.length < CICLO_MIN) return null;
+  const n = live.length;
+  const d = view.dir;
+  const victim = live[(i + d + n) % n];
+  const robber = live[(i - d + n) % n];
+  const Row = ({ label, a, b }: { label: string; a: PublicPlayer; b: PublicPlayer }) => (
+    <li>
+      <small className="muted">{label}</small>
+      <span>
+        {t('Le robas a')} <Avatar emoji={a.avatar} frame={a.cosmetics.frame} size={26} /> <b>{a.name}</b>
+      </span>
+      <span>
+        {t('Te roba')} <Avatar emoji={b.avatar} frame={b.cosmetics.frame} size={26} /> <b>{b.name}</b>
+      </span>
+    </li>
+  );
+  return (
+    <ul className="cy-preview">
+      <Row label={t('Ahora')} a={victim} b={robber} />
+      <li className="cy-preview-flip" aria-hidden>
+        <ArcadeArt name="ciclo" />
+      </li>
+      <Row label={t('Con el cambio')} a={robber} b={victim} />
+    </ul>
   );
 }

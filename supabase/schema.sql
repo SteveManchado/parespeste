@@ -509,3 +509,21 @@ insert into public.idea_votes (idea_id, user_id)
 select i.id, i.author from public.ideas i
 where i.title = 'Guardar mis formas de ordenar los calcetines' and i.author is not null
 on conflict do nothing;
+
+-- El Duende del modo arcade lo propuso Galakrond: la idea queda hecha y a su nombre (con su voto) si su cuenta existe
+insert into public.ideas (title, body, kind, status, credit, note)
+select
+  'Un suavizante Duende que esconde calcetines',
+  'Un suavizante que te deja elegir un calcetín de tu mano y dárselo a alguien al azar o meterlo en la lavadora, como los duendes que esconden las medias',
+  'idea', 'hecha', 'Galakrond',
+  '¡Ya está en el modo arcade! Eliges uno de tus calcetines (también La Peste) y el duende lo esconde en el cesto de alguien al azar o en la lavadora'
+where not exists (select 1 from public.ideas where title = 'Un suavizante Duende que esconde calcetines');
+update public.ideas set author = u.id, credit = 'Galakrond'
+from auth.users u
+where u.id = '18ad894d-d133-4d84-b678-5a957934a8f0'
+  and ideas.title = 'Un suavizante Duende que esconde calcetines'
+  and ideas.author is null;
+insert into public.idea_votes (idea_id, user_id)
+select i.id, i.author from public.ideas i
+where i.title = 'Un suavizante Duende que esconde calcetines' and i.author is not null
+on conflict do nothing;

@@ -130,3 +130,30 @@ Guárdalas como `arcade-1-noche.png`, `arcade-2-noche.png` y `arcade-3-noche.png
 - `arcade-1`: `bottle bottle-dry bottle-open bottle-empty genio centrifugado gancho remojo candado radar trueque card-bottle slot-empty slot-full seat-badge snatch`
 - `arcade-2`: `washer-drawer washer-frenzy washer-out washer-in smoke twin-sock pairs-fan whirl splash hook lens shield pop bolt zzz clash`
 - `arcade-3`: `flag-1 flag-2 flag-3 flag-4 duel pip pip-win pip-loss trophy flag-lost pass ghost badge`
+
+---
+
+## Duende y Cambio de ciclo · 2 stickers sueltos
+
+Mientras no existan, el juego usa `remojo.webp` (Duende) y `whirl.webp` (Cambio de ciclo): ver `ART_ALIAS` en
+`apps/web/components/Arcade.tsx`. Igual que las hojas: un mensaje por imagen en el mismo chat, primero el bloque
+de estilo de abajo y luego el del objeto.
+
+```
+Single game UI sticker, perfectly square image, ONE item centered, about 70% of the image, never touching the edges, no text, no letters, no numbers, no watermark. Solid flat pure green background (#00FF00) filling the entire image. Straight front view. Style: cozy kawaii laundry-room game, soft rounded chunky shapes, thick clean dark-plum outline (#3b2f4a), flat colors with gentle cel shading and one small white highlight, warm pastel palette (cream #fff6ea, mint #4fc4a6, coral #ff8a7a, butter yellow #ffd36e, lilac #b9a3ff). Looks like a soft toy or sticker, readable at 24 pixels: simple silhouette, few details, no tiny lines. All colors fully opaque: no transparency, no glass. No green tones inside the item, no cast shadow on the background.
+```
+
+`duende.png`:
+
+```
+Item: a tiny mischievous laundry goblin (the only item with a face: big curious eyes, cheeky grin, pointy ears, a little lilac pointed hat), tiptoeing sideways while hugging a striped coral sock almost as big as itself, one finger on its lips (shh), two small sparkles.
+```
+
+`ciclo.png`:
+
+```
+Item: a round washing-machine program dial knob seen from the front, cream with a mint rim, with one thick butter-yellow arrow looping around it and doing a U-turn back the other way (a reversing arrow), small motion lines and two sparkles.
+```
+
+Quítales el verde, recórtalas y guárdalas como `apps/web/public/art/arcade/duende.webp` y `ciclo.webp` (200 px);
+luego quita sus alias de `ART_ALIAS`.

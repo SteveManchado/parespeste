@@ -143,7 +143,7 @@ export function Rules() {
           ])}
         </ul>
         <ul className="rules-items">
-          {(['gancho', 'centrifugado', 'genio'] as const).map((k) => (
+          {(['gancho', 'duende', 'ciclo', 'centrifugado', 'genio'] as const).map((k) => (
             <li key={k}>
               <ArcadeArt name={k} />
               <span>
@@ -158,6 +158,10 @@ export function Rules() {
                     · {t('Arma de doble filo: tienes que llevarte uno aunque ninguno te sirva, incluso La Peste. Quien recibe el Gancho solo ve cuál se va; los demás ven los dos cestos boca abajo')}
                   </small>
                 )}
+                {k === 'duende' && (
+                  <small className="muted"> · {t('El duende no mira a quién ayuda: si a quien lo recibe le hace par, se le guarda. Si das tu último calcetín, sales')}</small>
+                )}
+                {k === 'ciclo' && <small className="muted"> · {t('Solo con 3 jugadores o más. Empieza ya: tu víctima te roba en el turno siguiente')}</small>}
                 {k === 'centrifugado' && <small className="muted"> · {t('Es al azar: te puede volver algo que ya tenías, o La Peste')}</small>}
               </span>
             </li>

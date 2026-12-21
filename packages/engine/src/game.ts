@@ -73,10 +73,10 @@ export const isArcade = (st: Pick<Settings, 'mode'>) => st.mode === 'arcade';
 // ---------- Suavizantes (modo arcade) ----------
 
 /** Efectos de los suavizantes. */
-export type ItemKind = 'genio' | 'centrifugado' | 'gancho';
-export const ITEM_KINDS: ItemKind[] = ['gancho', 'centrifugado', 'genio'];
+export type ItemKind = 'genio' | 'centrifugado' | 'gancho' | 'duende' | 'ciclo';
+export const ITEM_KINDS: ItemKind[] = ['gancho', 'duende', 'ciclo', 'centrifugado', 'genio'];
 /** Peso de cada efecto al salir un suavizante (el Genio es muy raro). */
-export const ITEM_WEIGHTS: Record<ItemKind, number> = { gancho: 6, centrifugado: 4, genio: 1 };
+export const ITEM_WEIGHTS: Record<ItemKind, number> = { gancho: 6, duende: 5, ciclo: 4, centrifugado: 4, genio: 1 };
 /** Probabilidad de que la carta que sacas de la lavadora traiga un suavizante. */
 export const ITEM_CHANCE = 0.25;
 /** El Genio pide al menos estos calcetines (que no sean La Peste) en tu cesto. */
@@ -86,9 +86,15 @@ export interface HeldItem {
   kind: ItemKind;
   fresh: boolean;
 }
-/** ¿Se puede usar este suavizante con este cesto? (el Genio pide 3 calcetines que no sean La Peste) */
-export function itemUsable(kind: ItemKind, hand: { kind: string }[]): boolean {
+/** Adónde manda el Duende el calcetín que eliges: a alguien al azar o a la lavadora. */
+export type DuendeTo = 'player' | 'pile';
+/** El Cambio de ciclo pide al menos estos jugadores en juego (con dos, el sentido no cambia nada). */
+export const CICLO_MIN = 3;
+/** ¿Se puede usar este suavizante con este cesto y estos jugadores en juego? (el Genio pide 3 calcetines
+ *  que no sean La Peste; el Cambio de ciclo, 3 jugadores o más) */
+export function itemUsable(kind: ItemKind, hand: { kind: string }[], playing = CICLO_MIN): boolean {
   if (kind === 'genio') return hand.filter((c) => c.kind !== PESTE_ID).length >= GENIO_MIN;
+  if (kind === 'ciclo') return playing >= CICLO_MIN;
   return true;
 }
 
@@ -135,6 +141,9 @@ export const DICE_MS = 4200;
 /** Cuenta atrás al empezar cada turno cuando el robado es un bot (o juega en automático):
  *  no ordena nada, pero se deja ver un momento a quién le toca. */
 export const STEAL_WAIT_MS = 3000;
+/** Tras usar un suavizante todos ven su escena: el turno siguiente no empieza a robar hasta que termina
+ *  (si no, con dos jugadores el otro te robaba tapado por la escena y parecía que volvías a robar tú). */
+export const ITEM_SCENE_MS = 7000;
 
 /** Cartas por jugador (siempre impar) y cuántos calcetines distintos se usan.
  *  Siempre sobra 1 carta por jugador en la lavadora (mazo de restantes). */
@@ -303,6 +312,10 @@ export type GameEvent =
   /** Usó un suavizante (gasta su turno). took: calcetines que se llevó para hacer pares (de quién y cuál);
    *  card: el calcetín que se llevó con el Gancho (solo lo ven quien lo lanzó y a quien se lo quitó; si hizo
    *  par, el par sí lo ven todos); seen: el cesto que miró con el Gancho (solo lo ve quien lo usó).
+   *  Duende: card = el calcetín que escondió (solo lo ven él y quien lo recibe), target = quién lo recibió o
+   *  'pile' (la lavadora); took = el par que le hizo a quien lo recibió (eso sí lo ven todos).
+   *  ring: con el Cambio de ciclo, el nuevo orden de turnos desde quien lo usó (cada uno le roba al anterior).
+   *  Nadie ve los calcetines de otros: a quien no participa le llegan sin nombre ('').
    *  spin: el Centrifugado de cada uno: lo que metió y lo que le salió (eso solo lo ve cada uno) y los pares que juntó. */
   | {
       seq: number;
@@ -314,6 +327,7 @@ export type GameEvent =
       card?: string;
       seen?: string[];
       spin?: { id: string; gave?: string[]; got?: string[]; pairs: string[] }[];
+      ring?: string[];
     }
   /** Lanzó el Gancho: ahora elige qué calcetín llevarse del cesto de `target`. */
   | { seq: number; type: 'hook'; by: string; target: string };
@@ -1279,13 +1293,15 @@ export class Game {
   }
 
   private pickItem(): ItemKind {
-    const total = ITEM_KINDS.reduce((t, k) => t + ITEM_WEIGHTS[k], 0);
+    // con dos jugadores no sale el Cambio de ciclo (no cambiaría nada)
+    const kinds = ITEM_KINDS.filter((k) => k !== 'ciclo' || this.active().length >= CICLO_MIN);
+    const total = kinds.reduce((t, k) => t + ITEM_WEIGHTS[k], 0);
     let r = this.rand() * total;
-    for (const k of ITEM_KINDS) {
+    for (const k of kinds) {
       r -= ITEM_WEIGHTS[k];
       if (r < 0) return k;
     }
-    return ITEM_KINDS[0];
+    return kinds[0];
   }
 
   // ----- suavizantes (modo arcade) -----
@@ -1319,20 +1335,29 @@ export class Game {
   }
 
   /** Usa tu suavizante en lugar de robar: gasta tu turno.
-   *  Genio: `cards` = 3 calcetines tuyos (sin La Peste). Gancho: `target` = a quién. */
-  useItem(id: string, opts: { cards?: string[]; target?: string } = {}): Result {
+   *  Genio: `cards` = 3 calcetines tuyos (sin La Peste). Gancho: `target` = a quién.
+   *  Duende: `cards` = el calcetín que escondes y `to` = adónde (alguien al azar o la lavadora). */
+  useItem(id: string, opts: { cards?: string[]; target?: string; to?: DuendeTo } = {}): Result {
     const bad = this.itemTurn(id);
     if (bad) return bad;
     const p = this.player(id)!;
     const it = p.item;
     if (!it) return fail('No tienes ningún suavizante');
     if (it.fresh) return fail('Tu suavizante está recién lavado: lo podrás usar en tu próximo turno');
-    if (!itemUsable(it.kind, p.hand)) {
-      return fail(it.kind === 'genio' ? 'El Genio necesita al menos 3 calcetines que no sean La Peste' : 'Ahora no puedes usar este suavizante');
+    if (!itemUsable(it.kind, p.hand, this.active().length)) {
+      return fail(
+        it.kind === 'genio'
+          ? 'El Genio necesita al menos 3 calcetines que no sean La Peste'
+          : it.kind === 'ciclo'
+            ? 'Con dos jugadores el sentido no cambia nada'
+            : 'Ahora no puedes usar este suavizante',
+      );
     }
     let done: Result;
     if (it.kind === 'genio') done = this.genio(p, opts.cards ?? []);
     else if (it.kind === 'gancho') done = this.gancho(p, opts.target ?? '');
+    else if (it.kind === 'duende') done = this.duende(p, opts.cards?.[0] ?? '', opts.to);
+    else if (it.kind === 'ciclo') done = this.ciclo(p);
     else done = this.centrifugado(p);
     if (!done.ok) return done;
     p.item = null;
@@ -1353,7 +1378,21 @@ export class Game {
       return ok;
     }
     this.advance();
+    this.waitScene();
     return ok;
+  }
+
+  /** El turno que sigue a un suavizante espera a que acabe su escena. Quien va a ser robado conserva
+   *  entero su tiempo para ordenar (empieza al cerrarse la escena); a un bot no se le espera de más. */
+  private waitScene() {
+    if (this.s.phase !== 'turn' || this.s.step !== 'steal') return;
+    const now = this.now();
+    const v = this.player(this.s.victimId);
+    const human = !!v && !v.bot && !v.auto;
+    const at = this.s.stealAt;
+    const next = at !== null && human ? at + ITEM_SCENE_MS : Math.max(at ?? now, now + ITEM_SCENE_MS);
+    if (this.s.deadline !== null) this.s.deadline += next - (at ?? now);
+    this.s.stealAt = next;
   }
 
   /** Guarda un par: tu calcetín y su pareja, que ya salió de donde estaba. */
@@ -1444,6 +1483,52 @@ export class Game {
     const safe = t.hand.filter((c) => c.kind !== PESTE_ID);
     const from = careful && safe.length ? safe : t.hand;
     return from[Math.floor(this.rand() * from.length)];
+  }
+
+  /** Duende: esconde un calcetín tuyo (cualquiera, también La Peste) en el cesto de alguien al azar o en la
+   *  lavadora. Si a quien lo recibe le hace par, se le guarda solo: el duende no mira a quién ayuda. */
+  private duende(p: PlayerState, cardId: string, to: DuendeTo | undefined): Result {
+    const card = p.hand.find((c) => c.id === cardId);
+    if (!card) return fail('Elige cuál de tus calcetines se lleva el duende');
+    if (to !== 'player' && to !== 'pile') return fail('Elige adónde lo lleva el duende');
+    const others = this.active().filter((o) => o.id !== p.id);
+    if (to === 'player' && !others.length) return fail('No hay nadie a quien dárselo');
+    p.hand = p.hand.filter((c) => c.id !== card.id);
+    if (p.offer === card.id) p.offer = null;
+    p.layoutSeed += 1;
+    const took: { from: string; kind: string }[] = [];
+    let target = 'pile';
+    if (to === 'pile') {
+      this.s.pile.splice(Math.floor(this.rand() * (this.s.pile.length + 1)), 0, card);
+    } else {
+      const o = others[Math.floor(this.rand() * others.length)];
+      target = o.id;
+      const mate = card.kind !== PESTE_ID ? o.hand.find((c) => c.kind === card.kind) : undefined;
+      if (mate) {
+        this.pairOut(o, mate);
+        took.push({ from: p.id, kind: card.kind });
+      } else {
+        o.hand.push(card);
+        this.claimPeste(o);
+      }
+      o.layoutSeed += 1;
+    }
+    this.emit({ type: 'use', by: p.id, item: 'duende', target, took, card: card.kind });
+    for (const x of took) this.emit({ type: 'pair', by: target, kind: x.kind, auto: true });
+    return ok;
+  }
+
+  /** Cambio de ciclo: la ronda gira al revés. Quien te robaba pasa a ser tu víctima y a quien le robabas
+   *  ahora te roba a ti (empezando ya: el siguiente turno es de tu antigua víctima). */
+  private ciclo(p: PlayerState): Result {
+    this.s.dir = (-this.s.dir) as Dir;
+    const ring: string[] = [p.id];
+    for (let cur = this.nextActive(p.id, (-this.s.dir) as Dir); cur && cur.id !== p.id; cur = this.nextActive(cur.id, (-this.s.dir) as Dir)) {
+      if (ring.includes(cur.id)) break;
+      ring.push(cur.id);
+    }
+    this.emit({ type: 'use', by: p.id, item: 'ciclo', ring });
+    return ok;
   }
 
   /** Centrifugado: todos los calcetines de todos los cestos entran a la lavadora, se revuelven y cada uno
@@ -1765,7 +1850,7 @@ export class Game {
   /** Qué hace un bot con los suavizantes (null = roba como siempre). */
   private botItem(p: PlayerState, v: PlayerState): Result | null {
     const it = p.item;
-    if (it && !it.fresh && itemUsable(it.kind, p.hand) && this.rand() < 0.75) {
+    if (it && !it.fresh && itemUsable(it.kind, p.hand, this.active().length) && this.rand() < 0.75) {
       if (it.kind === 'genio') {
         const socks = shuffle(p.hand.filter((c) => c.kind !== PESTE_ID), this.rand).slice(0, GENIO_MIN);
         return this.useItem(p.id, { cards: socks.map((c) => c.id) });
@@ -1777,6 +1862,13 @@ export class Game {
         const most = Math.max(...targets.map((o) => o.hand.length));
         const pick = targets.filter((o) => o.hand.length === most);
         return this.useItem(p.id, { target: pick[Math.floor(this.rand() * pick.length)].id });
+      }
+      if (it.kind === 'duende') {
+        // La Peste, a quien le toque (casi siempre); si no, un calcetín a la lavadora (así no ayuda a nadie)
+        const peste = p.hand.find((c) => c.kind === PESTE_ID);
+        if (peste) return this.useItem(p.id, { cards: [peste.id], to: this.rand() < 0.75 ? 'player' : 'pile' });
+        const c = p.hand[Math.floor(this.rand() * p.hand.length)];
+        return this.useItem(p.id, { cards: [c.id], to: 'pile' });
       }
       return this.useItem(p.id);
     }
@@ -1856,14 +1948,21 @@ export class Game {
         const { kind: _k, ...rest } = e;
         return rest as GameEvent;
       }
-      // con el Gancho: el cesto que vio solo lo ve quien lo lanzó, y el calcetín que se llevó, él y su víctima
-      if (e.type === 'use' && e.item === 'gancho' && e.by !== id) {
+      // Nadie ve los calcetines de otros. Con el Gancho, el cesto que vio solo lo ve quien lo lanzó, y el
+      // calcetín que se llevó, él y su víctima; con el Duende, qué calcetín escondió (y adónde fue), él y quien
+      // lo recibió; con el Genio, cada dueño ve el suyo. A los demás les llega sin nombre ('').
+      if (e.type === 'use' && e.by !== id && (e.item === 'gancho' || e.item === 'duende' || e.item === 'genio')) {
         const { seen: _s, card, ...rest } = e;
-        return (e.target === id ? { ...rest, card } : rest) as GameEvent;
+        const mine = e.target === id;
+        return {
+          ...rest,
+          ...(mine && card ? { card } : {}),
+          took: e.took?.map((x) => (mine || x.from === id ? x : { ...x, kind: '' })),
+        } as GameEvent;
       }
-      // en el Centrifugado cada uno solo sabe qué metió y qué le salió a él (los pares sí se ven)
+      // en el Centrifugado cada uno solo sabe qué metió, qué le salió y qué pares juntó él (de los demás, cuántos)
       if (e.type === 'use' && e.spin) {
-        return { ...e, spin: e.spin.map((x) => (x.id === id ? x : { id: x.id, pairs: x.pairs })) };
+        return { ...e, spin: e.spin.map((x) => (x.id === id ? x : { id: x.id, pairs: x.pairs.map(() => '') })) };
       }
       return e;
     });

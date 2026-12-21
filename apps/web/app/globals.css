@@ -16057,6 +16057,27 @@ html.in-room .chat .msgs * {
   background: color-mix(in srgb, var(--lav) 22%, var(--paper));
   box-shadow: 0 0 0 2px var(--lav-d);
 }
+.item-dest {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.item-dest .item-target small {
+  text-align: center;
+  font-size: 0.76rem;
+  line-height: 1.2;
+}
+.item-dest-faces {
+  display: flex;
+  justify-content: center;
+  height: 40px;
+  align-items: center;
+}
+.item-dest-faces > * + * {
+  margin-left: -8px;
+}
+.item-dest-washer {
+  width: 40px;
+  height: 40px;
+}
 .item-actions {
   justify-content: flex-end;
   flex-wrap: wrap;
@@ -16609,6 +16630,171 @@ html.in-room .chat .msgs * {
   width: 24px !important;
 }
 /* el resumen: quién guardó pares y quién perdió calcetines */
+/* Cambio de ciclo: la mesa en ronda y las flechas de quién le roba a quién, que se dan la vuelta */
+.cy {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+.cy-ring {
+  position: relative;
+  width: min(100%, 290px);
+  aspect-ratio: 1;
+}
+.cy-ring::before {
+  content: '';
+  position: absolute;
+  inset: 12%;
+  border-radius: 50%;
+  border: 3px dashed color-mix(in srgb, var(--lav) 70%, transparent);
+}
+.cy-core {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 34%;
+  height: 34%;
+  translate: -50% -50%;
+  animation:
+    spin 1.1s linear 1,
+    spin 1.6s linear 1.5s infinite reverse;
+}
+.cy-seat {
+  position: absolute;
+  translate: -50% -50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  max-width: 84px;
+  z-index: 1;
+}
+.cy-seat small {
+  margin-top: 4px;
+  max-width: 84px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--paper);
+  font-size: 0.7rem;
+  font-weight: 800;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cy-seat.by .avatar,
+.cy-seat.by > :first-child {
+  box-shadow: 0 0 0 3px var(--mint);
+  border-radius: 50%;
+}
+.cy-seat.me small {
+  background: var(--tint-mint);
+  color: var(--mint-d);
+}
+.cy-arrow {
+  position: absolute;
+  translate: -50% -50%;
+  width: 26px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--paper);
+  color: var(--lav-d);
+  box-shadow: 0 0 0 2px var(--lav);
+  rotate: var(--a0);
+  animation: cy-flip 0.5s cubic-bezier(0.3, 1.5, 0.5, 1) var(--d, 1.3s) both;
+}
+.cy-arrow svg {
+  width: 16px;
+  height: 16px;
+}
+.cy-arrow.first {
+  color: var(--coral-d);
+  box-shadow: 0 0 0 2px var(--coral);
+}
+@keyframes cy-flip {
+  0% {
+    rotate: var(--a0);
+    scale: 1;
+  }
+  50% {
+    scale: 1.35;
+  }
+  100% {
+    rotate: var(--a1);
+    scale: 1;
+  }
+}
+.cy-notes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  text-align: center;
+}
+.cy-notes li {
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--tint-lav);
+  font-size: 0.86rem;
+  font-weight: 800;
+  opacity: 0;
+  animation: fx-row-in 0.35s ease-out var(--d, 2s) forwards;
+}
+.cy-notes li.me {
+  background: var(--tint-mint);
+  color: var(--mint-d);
+}
+.cy-preview {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+}
+.cy-preview li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 12px;
+  padding: 6px 10px;
+  border-radius: 14px;
+  background: var(--tint-lav);
+  font-size: 0.86rem;
+}
+.cy-preview li > small {
+  flex-basis: 100%;
+  text-align: center;
+  font-weight: 800;
+}
+.cy-preview li > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.cy-preview li:last-child {
+  background: var(--tint-mint);
+}
+.cy-preview .cy-preview-flip {
+  background: none;
+  padding: 0;
+}
+.cy-preview-flip .arcade-art {
+  width: 34px;
+  height: 34px;
+  animation: spin 2.4s linear infinite reverse;
+}
+.fx-pair-hidden {
+  width: 26px;
+  height: 26px;
+}
 .fx-sum {
   display: flex;
   flex-direction: column;

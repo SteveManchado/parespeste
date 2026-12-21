@@ -206,6 +206,23 @@ WIDE = [
   ('art-src/partida-dock', 'apps/web/public/art/partida/dock', 1600),
   ('art-src/partida-panel', 'apps/web/public/art/partida/panel', 1100),
 ]
+
+# ---- stickers sueltos del arcade (uno por imagen): se recortan enteros y se guardan a este alto ----
+TALL = [
+  ('art-src/arcade-duende', 'apps/web/public/art/arcade/duende', 200),
+  ('art-src/arcade-ciclo', 'apps/web/public/art/arcade/ciclo', 200),
+]
+for src, out, height in TALL:
+    if ONLY and not any(o in src for o in ONLY):
+        continue
+    src = find(src)
+    if not src:
+        continue
+    im = key(Image.open(src))
+    im = im.crop(im.getchannel('A').point(lambda v: 255 if v > 24 else 0).getbbox())
+    im = im.resize((max(1, round(im.width * height / im.height)), height), Image.LANCZOS)
+    im.save(out + '.webp', 'WEBP', quality=86, method=6)
+    print(out, im.size)
 for src, out, width in WIDE:
     if ONLY and not any(o in src for o in ONLY):
         continue

@@ -641,6 +641,7 @@ export class Room extends Server<Env> {
         res = g.useItem(pid, {
           cards: Array.isArray(msg.cards) ? msg.cards.slice(0, 8).map(String) : undefined,
           target: typeof msg.target === 'string' ? msg.target : undefined,
+          to: msg.to === 'player' || msg.to === 'pile' ? msg.to : undefined,
         });
         break;
       case 'grab':

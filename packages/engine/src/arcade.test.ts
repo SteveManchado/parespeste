@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DICE_MS, DECK_TABLE, Game, PESTE_ID, dealPlan, findPair, type Card, type GameEvent, type ItemKind } from './index';
+import { DICE_MS, DECK_TABLE, Game, ITEM_SCENE_MS, PESTE_ID, dealPlan, findPair, type Card, type GameEvent, type ItemKind } from './index';
 
 // Modo arcade: suavizantes que salen de la lavadora (ver art-src/PLAN-arcade.md).
 
@@ -120,9 +120,9 @@ describe('arcade: partidas completas con bots', () => {
       if (loser) expect(new Set(g.s.players.map((p) => p.place)).size).toBe(n);
     });
   }
-  it('en esas partidas salen, se usan y se roban suavizantes de los 3 tipos', () => {
+  it('en esas partidas salen, se usan y se roban suavizantes de los 5 tipos', () => {
     expect(found).toBeGreaterThan(100);
-    for (const k of ['genio', 'gancho', 'centrifugado'] as ItemKind[]) expect(used[k] ?? 0).toBeGreaterThan(0);
+    for (const k of ['genio', 'gancho', 'centrifugado', 'duende', 'ciclo'] as ItemKind[]) expect(used[k] ?? 0).toBeGreaterThan(0);
     expect(grabs).toBeGreaterThan(0);
     // el Genio es el más raro
     expect(used.genio).toBeLessThan(used.gancho);
@@ -217,6 +217,58 @@ describe('arcade: el suavizante', () => {
     expect(g.steal(q.id, 0).ok).toBe(true);
     q.item = { kind: 'centrifugado', fresh: false };
     expect(g.useItem(q.id).ok).toBe(false);
+  });
+
+  it('cualquier suavizante gasta el turno: quien lo usó ya no puede robar ni sacar de la lavadora', () => {
+    for (const kind of ['gancho', 'duende', 'ciclo', 'centrifugado', 'genio'] as ItemKind[]) {
+      for (let seed = 1; seed <= 10; seed++) {
+        const { g, advance } = toTurns(4, seed);
+        const a = g.player(g.s.robberId)!;
+        a.item = { kind, fresh: false };
+        const opts =
+          kind === 'gancho' ? { target: g.s.victimId! } : kind === 'duende' ? { cards: [a.hand[0].id], to: 'pile' as const } : kind === 'genio' ? { cards: a.hand.slice(0, 3).map((c) => c.id) } : {};
+        if (!g.useItem(a.id, opts).ok) continue;
+        if (g.s.step === 'hook') expect(g.hookPick(a.id, g.player(g.s.hook!.target)!.hand[0].id).ok).toBe(true);
+        if (g.s.phase !== 'turn') continue;
+        expect(g.s.robberId).not.toBe(a.id);
+        advance(60_000);
+        expect(g.steal(a.id, 0).ok).toBe(false);
+        expect(g.draw(a.id).ok).toBe(false);
+      }
+    }
+  });
+
+  it('tras un suavizante, el turno siguiente espera a que termine su escena', () => {
+    // 2 jugadores, sin tiempo para ordenar: antes el otro robaba al instante, tapado por la escena
+    const { g, advance } = toTurns(2, 7);
+    g.s.settings.arrangeSeconds = 0;
+    g.s.settings.stealWait = false;
+    const a = g.player(g.s.robberId)!;
+    a.item = { kind: 'centrifugado', fresh: false };
+    expect(g.useItem(a.id).ok).toBe(true);
+    const b = g.player(g.s.robberId)!;
+    expect(b.id).not.toBe(a.id);
+    expect(g.steal(b.id, 0).ok).toBe(false);
+    expect(g.pendingAuto()).toEqual([]);
+    advance(ITEM_SCENE_MS - 10);
+    expect(g.steal(b.id, 0).ok).toBe(false);
+    advance(20);
+    expect(g.steal(b.id, 0).ok).toBe(true);
+  });
+
+  it('si te van a robar a ti, tu tiempo para ordenar empieza al acabar la escena', () => {
+    for (const human of [true, false]) {
+      const { g } = toTurns(2, 8);
+      const a = g.player(g.s.robberId)!;
+      a.item = { kind: 'centrifugado', fresh: false };
+      a.bot = !human;
+      a.auto = false;
+      const now = (g as unknown as { now(): number }).now();
+      expect(g.useItem(a.id).ok).toBe(true);
+      // ahora le roban a quien lo usó: si es una persona, la escena y luego su tiempo entero; a un bot, solo la escena
+      expect(g.s.victimId).toBe(a.id);
+      expect(g.s.stealAt! - now).toBe(human ? ITEM_SCENE_MS + (g.s.settings.arrangeSeconds ?? 15) * 1000 : ITEM_SCENE_MS);
+    }
   });
 
   it('sacar un suavizante con la ranura llena: el nuevo se derrama', () => {
@@ -331,8 +383,9 @@ describe('arcade: efectos', () => {
     expect(g.viewFor(c.id).events.find((e) => e.seq === ev.seq)).not.toHaveProperty('seen');
     expect(g.viewFor(b.id).events.find((e) => e.seq === ev.seq)).not.toHaveProperty('seen');
     expect(g.viewFor(b.id).events.find((e) => e.seq === ev.seq)).not.toHaveProperty('card');
-    // la pareja que se llevó sí es pública (sale en el tendedero)
-    expect(g.viewFor(b.id).events.find((e) => e.seq === ev.seq)).toMatchObject({ took: [{ from: c.id, kind: 'rana' }] });
+    // los demás saben que hizo par, pero no con qué calcetín
+    expect(g.viewFor(b.id).events.find((e) => e.seq === ev.seq)).toMatchObject({ took: [{ from: c.id, kind: '' }] });
+    expect(g.viewFor(c.id).events.find((e) => e.seq === ev.seq)).toMatchObject({ took: [{ from: c.id, kind: 'rana' }] });
   });
 
   it('Gancho: arma de doble filo — si eliges uno que no te sirve (o La Peste), te lo quedas', () => {
@@ -452,5 +505,131 @@ describe('arcade: efectos', () => {
       const after = g.s.events.filter((e) => e.seq > ev.seq && e.type === 'pair');
       expect(after.length).toBe(ev.spin!.reduce((n, x) => n + x.pairs.length, 0));
     }
+  });
+
+  it('Duende: esconde un calcetín tuyo en la lavadora (también La Peste)', () => {
+    const { g } = toTurns(3, 20);
+    const a = g.player(g.s.robberId)!;
+    a.hand = [sock('a1', 'dino'), sock('ap', PESTE_ID)];
+    a.item = { kind: 'duende', fresh: false };
+    const pile = g.s.pile.length;
+    expect(g.useItem(a.id, { cards: ['nada'], to: 'pile' }).ok).toBe(false);
+    expect(g.useItem(a.id, { cards: ['ap'] }).ok).toBe(false);
+    expect(g.useItem(a.id, { cards: ['ap'], to: 'pile' }).ok).toBe(true);
+    expect(a.item).toBeNull();
+    expect(a.hand.map((x) => x.id)).toEqual(['a1']);
+    expect(g.s.pile.length).toBe(pile + 1);
+    expect(g.s.pile.some((x) => x.id === 'ap')).toBe(true);
+    expect(g.s.robberId).not.toBe(a.id);
+    const ev = [...g.s.events].reverse().find((e) => e.type === 'use')!;
+    expect(ev).toMatchObject({ item: 'duende', target: 'pile', took: [], card: PESTE_ID });
+    // qué escondió solo lo sabe él
+    const other = g.s.players.find((p) => p.id !== a.id)!;
+    expect(g.viewFor(a.id).events.find((e) => e.seq === ev.seq)).toMatchObject({ card: PESTE_ID });
+    expect(g.viewFor(other.id).events.find((e) => e.seq === ev.seq)).not.toHaveProperty('card');
+  });
+
+  it('Duende: se lo da a alguien al azar; si le hace par, se le guarda solo', () => {
+    let paired = 0;
+    let kept = 0;
+    for (let seed = 1; seed <= 40; seed++) {
+      const { g } = toTurns(3, seed);
+      const [a, b, c] = [g.player(g.s.robberId)!, ...g.s.players.filter((p) => p.id !== g.s.robberId)];
+      a.hand = [sock('a1', 'dino'), sock('a2', 'rana')];
+      b.hand = [sock('b1', 'rana'), sock('b2', 'sol')];
+      c.hand = [sock('c1', 'luna'), sock('c2', 'sol')];
+      a.item = { kind: 'duende', fresh: false };
+      const bp = b.pairs;
+      expect(g.useItem(a.id, { cards: ['a2'], to: 'player' }).ok).toBe(true);
+      expect(a.hand.map((x) => x.id)).toEqual(['a1']);
+      const ev = [...g.s.events].reverse().find((e) => e.type === 'use')!;
+      if (ev.type !== 'use') throw new Error();
+      expect([b.id, c.id]).toContain(ev.target);
+      if (ev.target === b.id) {
+        // a b le hace par con su rana: se guarda solo y todos ven el par
+        paired++;
+        expect(b.hand.map((x) => x.id)).toEqual(['b2']);
+        expect(b.pairs).toBe(bp + 1);
+        expect(ev.took).toEqual([{ from: a.id, kind: 'rana' }]);
+        expect(g.s.events.some((e) => e.seq > ev.seq && e.type === 'pair' && e.by === b.id)).toBe(true);
+        // quien lo recibió sabe qué le llegó; el tercero solo que le hizo par
+        expect(g.viewFor(b.id).events.find((e) => e.seq === ev.seq)).toMatchObject({ card: 'rana', took: [{ kind: 'rana' }] });
+        expect(g.viewFor(c.id).events.find((e) => e.seq === ev.seq)).toMatchObject({ took: [{ from: a.id, kind: '' }] });
+        expect(g.viewFor(c.id).events.find((e) => e.seq === ev.seq)).not.toHaveProperty('card');
+      } else {
+        kept++;
+        expect(c.hand.map((x) => x.id)).toEqual(['c1', 'c2', 'a2']);
+        expect(ev.took).toEqual([]);
+        // quien lo recibe sabe qué le llegó; el tercero no
+        expect(g.viewFor(c.id).events.find((e) => e.seq === ev.seq)).toMatchObject({ card: 'rana' });
+        expect(g.viewFor(b.id).events.find((e) => e.seq === ev.seq)).not.toHaveProperty('card');
+      }
+    }
+    expect(paired).toBeGreaterThan(0);
+    expect(kept).toBeGreaterThan(0);
+  });
+
+  it('Duende: si das tu último calcetín te quedas sin calcetines y sales', () => {
+    const { g } = toTurns(3, 21);
+    const a = g.player(g.s.robberId)!;
+    a.hand = [sock('ap', PESTE_ID)];
+    a.item = { kind: 'duende', fresh: false };
+    expect(g.useItem(a.id, { cards: ['ap'], to: 'player' }).ok).toBe(true);
+    expect(a.out).toBe(true);
+    expect(g.s.players.filter((p) => p.id !== a.id).some((p) => p.hand.some((x) => x.id === 'ap'))).toBe(true);
+  });
+
+  it('Cambio de ciclo: la ronda gira al revés y tu antigua víctima te roba a ti', () => {
+    const { g } = toTurns(4, 30);
+    const a = g.player(g.s.robberId)!;
+    const oldVictim = g.s.victimId;
+    const oldDir = g.s.dir;
+    a.item = { kind: 'ciclo', fresh: false };
+    expect(g.useItem(a.id).ok).toBe(true);
+    expect(g.s.dir).toBe(-oldDir);
+    // el siguiente turno: la que era su víctima le roba a quien usó el ciclo
+    expect(g.s.robberId).toBe(oldVictim);
+    expect(g.s.victimId).toBe(a.id);
+    const ev = [...g.s.events].reverse().find((e) => e.type === 'use')!;
+    if (ev.type !== 'use') throw new Error();
+    expect(ev.item).toBe('ciclo');
+    // el nuevo orden: empieza en quien lo usó y cada uno le roba al anterior
+    expect(ev.ring!.length).toBe(4);
+    expect(ev.ring![0]).toBe(a.id);
+    expect(ev.ring![1]).toBe(oldVictim);
+    expect(new Set(ev.ring).size).toBe(4);
+    // y la ronda sigue en ese sentido
+    g.steal(g.s.robberId!, 0);
+    for (let pr = findPair(g.player(g.s.robberId)!.hand); pr; pr = findPair(g.player(g.s.robberId)!.hand)) g.pair(g.s.robberId!, pr[0].id, pr[1].id);
+  });
+
+  it('Cambio de ciclo: con dos jugadores no se puede usar ni sale de la lavadora', () => {
+    const { g } = toTurns(2, 31);
+    const a = g.player(g.s.robberId)!;
+    a.item = { kind: 'ciclo', fresh: false };
+    expect(g.useItem(a.id).ok).toBe(false);
+    expect(a.item).not.toBeNull();
+    let items = 0;
+    for (let seed = 1; seed <= 200; seed++) {
+      const { g: h, advance } = setup(2, seed);
+      h.start('p0');
+      h.s.players.forEach((p) => {
+        p.auto = true;
+        p.bot = true;
+      });
+      let guard = 0;
+      while (h.s.phase !== 'over' && guard++ < 5000) {
+        if (h.holding() || h.waitingSteal()) advance(DICE_MS * 8);
+        const ids = h.pendingAuto();
+        if (!ids.length) break;
+        h.autoStep(ids[0]);
+        for (const p of h.s.players) {
+          expect(p.item?.kind).not.toBe('ciclo');
+          if (p.item) items++;
+        }
+      }
+      expect(h.s.phase).toBe('over');
+    }
+    expect(items).toBeGreaterThan(0);
   });
 });

@@ -280,7 +280,7 @@ export function RoomClient({ code }: { code: string }) {
           if (!x) break;
           if (x.me) buzz(40);
           if (e.type === 'grab' && e.victim === me) sfx.stolen();
-          if (e.type === 'use' && e.item !== 'centrifugado' && itemRole(e, me) === 'victim') sfx.stolen();
+          if (e.type === 'use' && e.item !== 'centrifugado' && e.item !== 'ciclo' && itemRole(e, me) === 'victim') sfx.stolen();
           // la animación del centro ya lo cuenta: el narrador lo lee
           say(x.sub ? `${x.title}. ${x.sub}` : x.title, { urgent: x.me });
           break;

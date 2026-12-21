@@ -107,6 +107,8 @@ async function botSteal(c: Ctx, id: string, pick?: (hand: Card[], offer: string 
   const { g } = c;
   const v = g.player(g.s.victimId);
   if (!v || g.s.phase !== 'turn' || g.s.robberId !== id || g.s.step !== 'steal') return;
+  // tras un suavizante el robo espera a que termine su escena
+  for (let k = 0; k < 40 && g.waitingSteal(); k++) await c.wait(300);
   let i = pick ? pick(v.hand, v.offer) : -1;
   if (i < 0 || i >= v.hand.length) i = Math.floor(Math.random() * v.hand.length);
   await c.wait(700);
@@ -883,7 +885,7 @@ export function Tutorial({ arcade = false }: { arcade?: boolean }) {
             <ArcadeArt name="card-bottle" className="tuto-next-art" />
             <span>
               <b>{t('Siguiente: el modo arcade')}</b>
-              <small>{t('Aprende a usar los suavizantes: Gancho, Centrifugado y Genio')}</small>
+              <small>{t('Aprende a usar los suavizantes que salen de la lavadora')}</small>
             </span>
           </Link>
         )}
@@ -930,7 +932,7 @@ export function Tutorial({ arcade = false }: { arcade?: boolean }) {
         )}
         {!small && arcade && cur.title === '🧴 Los suavizantes' && (
           <ul className="tuto-items">
-            {(['gancho', 'centrifugado', 'genio'] as const).map((k) => (
+            {(['gancho', 'duende', 'ciclo', 'centrifugado', 'genio'] as const).map((k) => (
               <li key={k}>
                 <ArcadeArt name={k} />
                 <span>
