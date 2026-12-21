@@ -657,6 +657,12 @@ export function ModePicker({ value, disabled, onChange }: { value: string; disab
       })}
       <p className="gm-text muted">
         <Rich text={t(modes.find((m) => m.id === value)?.text ?? modes[0].text)} />
+        {value === 'arcade' && (
+          <>
+            <br />
+            <small>{t('Por ahora no cuenta para el ranking ni los retos: solo ganas pelusas')}</small>
+          </>
+        )}
       </p>
     </div>
   );

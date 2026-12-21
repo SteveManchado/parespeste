@@ -13713,7 +13713,7 @@ a.calce-card small {
 .tuto-game[data-focus~='offer'] .mano-tools .tool-offer,
 .tuto-game[data-focus~='mano'] .mano-board,
 .tuto-game[data-focus~='shapes'] .mano-shapes,
-.tuto-game[data-focus~='libre'] .mano-shapes button:first-child,
+.tuto-game[data-focus~='libre'] .mano-shapes > button:first-child,
 .tuto-game[data-focus~='act'] .main-act .btn,
 .tuto-game[data-focus~='place'] .mano-act .btn,
 .tuto-game[data-focus~='peste'] .my-area .hand [data-kind='peste'],
@@ -16726,4 +16726,340 @@ body:has(.fx-backdrop) .tuto-coach {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
   }
+}
+
+/* ---------- IDEAS DE LA COMUNIDAD ---------- */
+.ideas-page {
+  max-width: 760px;
+}
+.ideas-intro {
+  max-width: 600px;
+  margin: -4px 0 14px;
+}
+.ideas-empty {
+  text-align: center;
+}
+.ideas-tease-ico {
+  display: grid;
+  place-items: center;
+  width: 72px;
+  font-size: 3.4rem;
+  line-height: 1;
+}
+.ideas-tease-ico > * {
+  width: 60px !important;
+  height: 60px !important;
+  font-size: inherit;
+}
+.ideas-new {
+  margin-bottom: 12px;
+}
+.ideas-cta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  font-weight: 700;
+}
+.idea-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.idea-form h2 {
+  margin: 0;
+}
+.idea-form label {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-weight: 700;
+}
+.idea-form input,
+.idea-form textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 2px solid var(--line);
+  background: var(--surface, var(--paper));
+  color: var(--ink);
+  font: inherit;
+  font-weight: 500;
+  resize: vertical;
+}
+.idea-form input:focus,
+.idea-form textarea:focus {
+  outline: none;
+  border-color: var(--lav-d);
+}
+.idea-count {
+  align-self: flex-end;
+  font-weight: 500;
+}
+.idea-form .actions {
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.ideas-note {
+  margin: 0 0 10px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  text-align: center;
+  font-weight: 700;
+  background: var(--tint-coral);
+  color: var(--coral-d);
+}
+.ideas-note.good {
+  background: var(--tint-mint);
+  color: var(--mint-d);
+}
+.ideas-tabs {
+  margin-bottom: 12px;
+}
+.ideas-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.idea-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 12px;
+  padding: 12px;
+  border-radius: 18px;
+  background: var(--paper);
+  border: 2px solid var(--line);
+  box-shadow: 0 3px 0 var(--line);
+}
+.idea-card.fresh {
+  border-color: var(--mint);
+  animation: ib-in 0.45s cubic-bezier(0.3, 1.5, 0.5, 1) both;
+}
+.idea-card.s-hecha {
+  border-color: var(--mint-d);
+  background: linear-gradient(160deg, var(--tint-mint), var(--paper) 60%);
+}
+.idea-card.s-descartada {
+  opacity: 0.7;
+}
+.idea-vote {
+  align-self: start;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  width: 64px;
+  padding: 8px 4px;
+  border-radius: 14px;
+  border: 2px solid var(--line);
+  background: var(--tint-lav);
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+  transition: transform 0.1s;
+}
+.idea-vote:not(:disabled):hover {
+  transform: translateY(-2px);
+}
+.idea-vote:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+.idea-vote .iv-arrow {
+  font-size: 0.9rem;
+  color: var(--lav-d);
+}
+.idea-vote b {
+  font-family: var(--font-title);
+  font-size: 1.3rem;
+  line-height: 1.1;
+}
+.idea-vote small {
+  font-size: 0.68rem;
+  font-weight: 800;
+}
+.idea-vote.on {
+  background: var(--mint);
+  border-color: var(--mint-d);
+  color: #fff;
+}
+.idea-vote.on .iv-arrow {
+  color: #fff;
+}
+.idea-body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.idea-body h3 {
+  margin: 0;
+  font-size: 1.08rem;
+  overflow-wrap: anywhere;
+}
+.idea-text {
+  margin: 0;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  color: var(--ink-soft);
+}
+.idea-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.idea-status,
+.idea-kind {
+  padding: 1px 9px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  background: var(--tint-lav);
+  color: var(--lav-d);
+}
+.idea-kind {
+  background: var(--tint-butter);
+  color: var(--ink);
+}
+.idea-status.s-pensando {
+  background: var(--tint-butter);
+  color: var(--ink);
+}
+.idea-status.s-planeada {
+  background: var(--tint-coral);
+  color: var(--coral-d);
+}
+.idea-status.s-hecha {
+  background: var(--mint);
+  color: #fff;
+}
+.idea-thanks {
+  margin: 0;
+  padding: 6px 10px;
+  border-radius: 12px;
+  background: var(--tint-mint);
+  color: var(--mint-d);
+  font-weight: 800;
+}
+.idea-team {
+  margin: 0;
+  padding: 6px 10px;
+  border-left: 3px solid var(--lav);
+  border-radius: 4px 12px 12px 4px;
+  background: var(--tint-lav);
+  font-size: 0.9rem;
+}
+.idea-foot {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.idea-who {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 0.88rem;
+}
+.idea-who.open {
+  cursor: pointer;
+}
+.idea-who.open:hover b {
+  text-decoration: underline;
+}
+.idea-del {
+  margin-left: auto;
+  font-size: 0.82rem;
+}
+@media (max-width: 480px) {
+  .idea-card {
+    gap: 10px;
+    padding: 10px;
+  }
+  .idea-vote {
+    width: 54px;
+  }
+}
+
+/* ---------- MIS FORMAS (formas de «Libre» guardadas) ---------- */
+.mano-tools:has(.tool-save):not(.tuto-game .mano-tools) {
+  grid-template-columns: repeat(4, minmax(0, 92px));
+}
+@container mano (min-aspect-ratio: 13 / 10) {
+  .mano-tools:has(.tool-save):not(.tuto-game .mano-tools) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.mano-tools .tool-save .tool-ico {
+  font-size: 1.2rem;
+  line-height: 1;
+}
+.mano-tools .tool-save[aria-disabled='true'] {
+  opacity: 0.5;
+}
+.mano-tools .tool-save.on {
+  background: var(--butter, #ffd66b);
+  border-color: #d9a93b;
+}
+.my-shape {
+  position: relative;
+  display: flex;
+  min-width: 0;
+}
+.my-shape > button:first-child {
+  flex: 1 1 auto;
+  width: 100%;
+  border-style: dashed;
+  border-color: var(--lav-d);
+}
+.shape-thumb {
+  width: 32px;
+  height: 24px;
+  fill: var(--lav);
+  stroke: var(--ink);
+  stroke-width: 0.8;
+  stroke-opacity: 0.35;
+}
+.mano-shapes button.my-shape-x {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  width: 20px;
+  height: 20px;
+  min-width: 0;
+  padding: 0;
+  border-radius: 50%;
+  border-width: 1.5px;
+  font-size: 0.85rem;
+  line-height: 1;
+  background: var(--tint-coral);
+  color: var(--coral-d);
+  box-shadow: none;
+  opacity: 0.85;
+}
+.mano-shapes button.my-shape-x:hover {
+  opacity: 1;
+}
+@container mano (max-height: 420px) {
+  .shape-thumb {
+    width: 24px;
+    height: 18px;
+  }
+}
+/* en el tutorial no salen «Mis formas»: se aprende con las de siempre */
+.tuto-game .my-shape,
+.tuto-game .mano-tools .tool-save {
+  display: none;
 }

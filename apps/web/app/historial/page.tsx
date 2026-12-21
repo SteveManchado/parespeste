@@ -110,6 +110,7 @@ function Game({ g }: { g: GameRecord }) {
             {' · '}
             {t('{n} jugadores', { n: g.table.length })}
             {g.bots && ` · ${t('contra bots')}`}
+            {g.arcade && ` · ${t('Arcade')}`}
           </small>
         </span>
         <span className="hist-arrow muted">{open ? '▴' : '▾'}</span>

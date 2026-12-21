@@ -139,6 +139,7 @@ export function Rules() {
             '**Usarlo gasta tu turno:** al empezar tu turno lo usas en lugar de robar un calcetín',
             '**Robarlo también:** si tu ranura está vacía, puedes llevarte el suavizante de quien te toca robar en lugar de un calcetín',
             'Si te quedas sin calcetines, sales y tu suavizante se pierde',
+            'Por ahora **no cuenta para el ranking ni los retos**: solo ganas pelusas',
           ])}
         </ul>
         <ul className="rules-items">

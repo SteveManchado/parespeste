@@ -317,8 +317,10 @@ export function RoomClient({ code }: { code: string }) {
     const me = view.players.find((p) => p.id === view.you);
     if (!me) return;
     const loser = view.loserId === me.id;
-    // ronda solo contra bots: no cuenta para el ranking ni las estadísticas
-    const counts = view.players.some((p) => p.id !== me.id && !p.bot);
+    // ronda solo contra bots o del modo arcade (aún sin equilibrar): no cuenta para el ranking, los retos
+    // ni las estadísticas. Las pelusas sí se ganan
+    const arcade = arcadeOn(view);
+    const counts = !arcade && view.players.some((p) => p.id !== me.id && !p.bot);
     const base = rewardFor(me.place, view.players.length, me.pairs, loser);
     const r = counts ? base : { ...base, xp: 0 };
     const before = getProfile();
@@ -348,6 +350,7 @@ export function RoomClient({ code }: { code: string }) {
       setReward({
         ...r,
         botsOnly: !counts,
+        arcade,
         found,
         kinds,
         specials,
@@ -360,7 +363,8 @@ export function RoomClient({ code }: { code: string }) {
         place: me.place,
         pairs: me.pairs,
         peste: loser,
-        bots: !counts,
+        bots: !arcade && !counts,
+        arcade: arcade || undefined,
         ms: view.clock?.end ? playedMs(view.clock, null, view.clock.end) : undefined,
         table: [...view.players]
           .sort((a, b) => (a.place ?? 99) - (b.place ?? 99))
@@ -3185,7 +3189,11 @@ function Results({ view, reward, send, onClose, onLeave }: { view: PublicView; r
                   </div>
                 </div>
               )}
-              {reward.botsOnly && <small className="muted">{t('Contra bots: no cuenta para el ranking ni las estadísticas')}</small>}
+              {reward.botsOnly && (
+                <small className="muted">
+                  {reward.arcade ? t('Modo arcade: no cuenta para el ranking, los retos ni las estadísticas') : t('Contra bots: no cuenta para el ranking ni las estadísticas')}
+                </small>
+              )}
             </section>
           )}
 

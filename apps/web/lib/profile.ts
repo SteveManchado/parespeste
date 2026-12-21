@@ -48,12 +48,21 @@ export interface Profile {
   favEmotes?: string[];
   /** Perfil abierto: en el ranking se puede tocar tu ícono para ver tu ficha y agregarte. */
   open?: boolean;
+  /** «Mis formas»: acomodos de «Libre» guardados para usarlos en cualquier partida (máx. 6) */
+  shapes?: SavedShape[];
   /** Pase de administrador: todo desbloqueado. No se compra ni se guarda en el perfil:
    *  lo da una fila de `purchases` con bundle = ADMIN_PASS (ver supabase/schema.sql). */
   admin?: boolean;
   /** La cuenta de la que viene este perfil (solo en este navegador; no se sube). Al salir de esa
    *  cuenta, el perfil vuelve a ser de invitado para que nada de la cuenta quede a la vista. */
   account?: string;
+}
+
+/** Una forma propia: los puntos (x, y entre 0 y 1 dentro del campo y el giro en grados), en orden de camino. */
+export interface SavedShape {
+  id: string;
+  name: string;
+  pts: [number, number, number][];
 }
 
 /** Nombre de la «compra» que activa el pase de admin. No está en BUNDLES, así que nadie puede pagarla. */
@@ -325,8 +334,10 @@ export function avatarEmoji(p: Profile | null): string {
 export interface Reward {
   pelusas: number;
   xp: number;
-  /** ronda solo contra bots (no cuenta para el ranking) */
+  /** ronda que no cuenta para el ranking ni los retos: solo contra bots o en modo arcade */
   botsOnly?: boolean;
+  /** la ronda era del modo arcade (por eso no cuenta) */
+  arcade?: boolean;
   /** calcetines que entraron por primera vez a tu Calcepedia */
   found?: string[];
   /** los calcetines que juntaste en la ronda (sin repetir) */
@@ -350,6 +361,8 @@ export interface GameRecord {
   peste: boolean;
   /** solo contra bots */
   bots?: boolean;
+  /** modo arcade (no cuenta para el ranking ni los retos) */
+  arcade?: boolean;
   /** cuánto duró (ms) */
   ms?: number;
   /** la mesa, en orden de puesto */
@@ -374,7 +387,7 @@ export function rewardFor(place: number | null, players: number, pairs: number, 
   return { pelusas: 20 + bonus + pairs * 3 + (pos === 1 ? 25 : 0), xp: 40 + bonus + pairs * 2 };
 }
 
-/** counts = false (ronda solo contra bots): da las pelusas, pero no suma estadísticas ni XP (no cuenta para el ranking). */
+/** counts = false (ronda solo contra bots o del modo arcade): da las pelusas, pero no suma estadísticas ni XP (no cuenta para el ranking). */
 export function claimReward(key: string, r: Reward, first: boolean, peste: boolean, pairs: number, counts = true) {
   const p = load();
   if (p.rewarded.includes(key)) return false;

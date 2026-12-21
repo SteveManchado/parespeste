@@ -1,12 +1,14 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { LAYOUTS, type ClientMsg, type PublicPlayer, type PublicView } from '@pp/engine';
 import { CardField } from './CardField';
 import { Avatar } from './bits';
 import { LAYOUT_INFO } from './BacksLayout';
 import { Icon, ico } from '@/lib/icons';
 import { spotsFor, toFree, type Spot } from '@/lib/field';
+import { MAX_SHAPES, MIN_SHAPE_CARDS, fitShape, nextShapeNumber, removeShape, saveShape } from '@/lib/shapes';
+import type { SavedShape } from '@/lib/profile';
 import { useT } from '@/lib/i18n';
 import { equippedKey, useProfile } from '@/lib/profile';
 import { setSettings } from '@/lib/settings';
@@ -84,6 +86,40 @@ export function Mano({
     hand.forEach((c, j) => (pos[c.id] = toFree(spots[j])));
     send({ t: 'arrange', pos });
     send({ t: 'layout', layout: 'libre' });
+  };
+
+  // «Mis formas»: guardar la de «Libre» y volver a usarla con los calcetines que tengas
+  const shapes = profile?.shapes ?? [];
+  const [saved, setSaved] = useState(false);
+  useEffect(() => {
+    if (!saved) return;
+    const id = setTimeout(() => setSaved(false), 1800);
+    return () => clearTimeout(id);
+  }, [saved]);
+  const canSave = free && synced && n >= MIN_SHAPE_CARDS && shapes.length < MAX_SHAPES;
+  const keepShape = () => {
+    if (!canSave) {
+      sfx.nope();
+      return;
+    }
+    if (saveShape(spots, t('Mi forma {n}', { n: nextShapeNumber(shapes) }))) {
+      sfx.pair();
+      buzz(20);
+      setSaved(true);
+    }
+  };
+  const applyShape = (shape: SavedShape) => {
+    if (!synced || n === 0) return;
+    sfx.select();
+    const fit = fitShape(shape, n);
+    const pos: Record<string, ReturnType<typeof toFree>> = {};
+    hand.forEach((c, j) => (pos[c.id] = toFree(fit[j])));
+    send({ t: 'arrange', pos });
+    if (!free) send({ t: 'layout', layout: 'libre' });
+  };
+  const dropShape = (shape: SavedShape) => {
+    sfx.select();
+    removeShape(shape.id);
   };
 
   const tap = (i: number) => {
@@ -176,6 +212,26 @@ export function Mano({
           <Icon name="steal" />
           <span className="tool-lbl">{t('Ofrecer')}</span>
         </button>
+        {free && (
+          <button
+            type="button"
+            className={`tool tool-save ${saved ? 'on' : ''}`}
+            aria-disabled={!canSave}
+            title={
+              shapes.length >= MAX_SHAPES
+                ? t('Ya tienes {n} formas: borra una para guardar otra', { n: MAX_SHAPES })
+                : n < MIN_SHAPE_CARDS
+                  ? t('Necesitas al menos {n} calcetines para guardar una forma', { n: MIN_SHAPE_CARDS })
+                  : t('Guarda esta forma para usarla en otras partidas')
+            }
+            onClick={keepShape}
+          >
+            <span className="tool-ico" aria-hidden>
+              {ico(saved ? '✅' : '⭐')}
+            </span>
+            <span className="tool-lbl">{saved ? t('¡Guardada!') : t('Guardar forma')}</span>
+          </button>
+        )}
       </div>
 
       {/* las formas: acomodos rápidos dentro del campo */}
@@ -202,6 +258,17 @@ export function Mano({
             <span>{t(LAYOUT_INFO[l].label)}</span>
           </button>
         ))}
+        {shapes.map((sh) => (
+          <span key={sh.id} className="my-shape">
+            <button type="button" title={t('Usar «{name}» con tus {n} calcetines', { name: sh.name, n })} disabled={!synced || n === 0} onClick={() => applyShape(sh)}>
+              <ShapeThumb shape={sh} />
+              <span>{sh.name}</span>
+            </button>
+            <button type="button" className="my-shape-x" aria-label={t('Borrar «{name}»', { name: sh.name })} title={t('Borrar «{name}»', { name: sh.name })} onClick={() => dropShape(sh)}>
+              ×
+            </button>
+          </span>
+        ))}
       </div>
 
       {(arranging || mode === 'modal') && (
@@ -225,5 +292,20 @@ export function Mano({
         </div>
       )}
     </section>
+  );
+}
+
+/** Miniatura de una forma guardada: un rectángulo por calcetín, con su giro. */
+function ShapeThumb({ shape }: { shape: SavedShape }) {
+  const W = 40;
+  const H = 30;
+  const w = shape.pts.length > 12 ? 5 : shape.pts.length > 6 ? 6 : 7;
+  const h = w * 1.4;
+  return (
+    <svg className="shape-thumb" viewBox={`0 0 ${W} ${H}`} aria-hidden>
+      {shape.pts.map(([x, y, r], i) => (
+        <rect key={i} x={x * W - w / 2} y={y * H - h / 2} width={w} height={h} rx={1} transform={`rotate(${r} ${x * W} ${y * H})`} />
+      ))}
+    </svg>
   );
 }

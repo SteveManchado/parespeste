@@ -405,6 +405,7 @@ export function Footer() {
     <footer className="footer">
       <span>© {new Date().getFullYear()} ParesPeste</span>
       <Link href="/reglas">{t('Cómo jugar')}</Link>
+      <Link href="/ideas">{t('Ideas')}</Link>
       <Link href="/privacidad">{t('Privacidad')}</Link>
       <Link href="/terminos">{t('Términos')}</Link>
       <Link href="/reembolsos">{t('Reembolsos')}</Link>

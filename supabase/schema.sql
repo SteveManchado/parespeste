@@ -361,3 +361,140 @@ $$;
 
 revoke all on function public.report_bug(uuid, text, text, text, jsonb) from public;
 grant execute on function public.report_bug(uuid, text, text, text, jsonb) to anon, authenticated;
+
+-- =====================================================================
+-- Ideas de la comunidad (/ideas). Cualquiera las lee; con cuenta se proponen y se apoyan (un voto
+-- por persona y por idea). Proponer, votar y borrar pasa por funciones que ponen límites: nadie
+-- escribe directo en las tablas.
+-- Lo lleva el equipo a mano en Supabase → Table Editor → ideas:
+--   status: nueva · pensando · planeada · hecha · descartada
+--   note:   respuesta del equipo (sale debajo de la idea)
+--   credit: a quién agradecer si la idea llegó por otro lado (sin cuenta)
+--   hidden: true para ocultar una idea fuera de lugar
+-- =====================================================================
+create table if not exists public.ideas (
+  id bigint generated always as identity primary key,
+  created_at timestamptz not null default now(),
+  author uuid references auth.users on delete set null,
+  title text not null check (char_length(title) between 4 and 80),
+  body text not null default '' check (char_length(body) <= 600),
+  kind text not null default 'idea' check (kind in ('idea', 'mejora', 'modo', 'arte', 'otro')),
+  status text not null default 'nueva' check (status in ('nueva', 'pensando', 'planeada', 'hecha', 'descartada')),
+  note text,
+  credit text,
+  hidden boolean not null default false
+);
+create index if not exists ideas_created_at on public.ideas (created_at desc);
+create index if not exists ideas_author on public.ideas (author);
+
+create table if not exists public.idea_votes (
+  idea_id bigint not null references public.ideas on delete cascade,
+  user_id uuid not null references auth.users on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (idea_id, user_id)
+);
+create index if not exists idea_votes_user on public.idea_votes (user_id);
+
+alter table public.ideas enable row level security;
+alter table public.idea_votes enable row level security;
+revoke all on public.ideas from anon, authenticated;
+revoke all on public.idea_votes from anon, authenticated;
+
+-- La lista: cada idea con sus votos, si ya la apoyaste y quién la propuso (nombre, ícono y marco;
+-- el id de quien la propuso solo sale si tiene el «Perfil abierto», como en el ranking).
+drop function if exists public.ideas_list();
+create function public.ideas_list()
+returns table (
+  id bigint, created_at timestamptz, title text, body text, kind text, status text, note text,
+  votes integer, voted boolean, mine boolean,
+  author_uid uuid, author_name text, author_avatar text, author_frame text
+)
+language sql stable security definer set search_path = public
+as $$
+  select
+    i.id, i.created_at, i.title, i.body, i.kind, i.status, i.note,
+    (select count(*)::int from public.idea_votes v where v.idea_id = i.id),
+    exists (select 1 from public.idea_votes v where v.idea_id = i.id and v.user_id = auth.uid()),
+    coalesce(i.author = auth.uid(), false),
+    case when p.data->>'open' = 'true' or p.id = auth.uid() then p.id end,
+    case when i.author is not null then coalesce(nullif(p.username, ''), p.data->>'name', 'Jugador') else i.credit end,
+    p.data->'equipped'->>'avatar',
+    p.data->'equipped'->>'frame'
+  from public.ideas i
+  left join public.profiles p on p.id = i.author
+  where not i.hidden
+  order by i.created_at desc
+  limit 500;
+$$;
+
+-- Proponer una idea (máx. 3 al día por persona). Quien la propone ya la apoya.
+create or replace function public.idea_post(t text, b text, k text)
+returns bigint
+language plpgsql security definer set search_path = public
+as $$
+declare
+  nid bigint;
+  tt text := trim(regexp_replace(coalesce(t, ''), '[[:cntrl:]]+', ' ', 'g'));
+  -- el texto puede tener saltos de línea; el resto de caracteres de control, fuera
+  bb text := trim(regexp_replace(coalesce(b, ''), '[\x01-\x09\x0B-\x1F\x7F]+', ' ', 'g'));
+begin
+  if auth.uid() is null then raise exception 'Necesitas una cuenta para proponer ideas'; end if;
+  if char_length(tt) < 4 then raise exception 'Ponle un título un poco más largo'; end if;
+  if (select count(*) from public.ideas where author = auth.uid() and created_at > now() - interval '1 day') >= 3 then
+    raise exception 'Ya propusiste 3 ideas hoy: vuelve mañana';
+  end if;
+  insert into public.ideas (author, title, body, kind)
+  values (auth.uid(), left(tt, 80), left(bb, 600), case when k in ('idea', 'mejora', 'modo', 'arte', 'otro') then k else 'idea' end)
+  returning id into nid;
+  insert into public.idea_votes (idea_id, user_id) values (nid, auth.uid());
+  return nid;
+end;
+$$;
+
+-- Apoyar (up = true) o quitar el apoyo. Devuelve cuántos votos tiene ahora.
+create or replace function public.idea_vote(iid bigint, up boolean)
+returns integer
+language plpgsql security definer set search_path = public
+as $$
+begin
+  if auth.uid() is null then raise exception 'Necesitas una cuenta para votar'; end if;
+  if not exists (select 1 from public.ideas where id = iid and not hidden and status <> 'descartada') then
+    raise exception 'Esa idea ya no se puede votar';
+  end if;
+  if up then
+    insert into public.idea_votes (idea_id, user_id) values (iid, auth.uid()) on conflict do nothing;
+  else
+    delete from public.idea_votes where idea_id = iid and user_id = auth.uid();
+  end if;
+  return (select count(*)::int from public.idea_votes where idea_id = iid);
+end;
+$$;
+
+-- Borrar tu propia idea, mientras el equipo todavía no la haya tocado (estado «nueva»).
+create or replace function public.idea_delete(iid bigint)
+returns boolean
+language plpgsql security definer set search_path = public
+as $$
+begin
+  delete from public.ideas where id = iid and author = auth.uid() and status = 'nueva';
+  return found;
+end;
+$$;
+
+revoke all on function public.ideas_list() from public;
+revoke all on function public.idea_post(text, text, text) from public;
+revoke all on function public.idea_vote(bigint, boolean) from public;
+revoke all on function public.idea_delete(bigint) from public;
+grant execute on function public.ideas_list() to anon, authenticated;
+grant execute on function public.idea_post(text, text, text) to authenticated;
+grant execute on function public.idea_vote(bigint, boolean) to authenticated;
+grant execute on function public.idea_delete(bigint) to authenticated;
+
+-- La primera idea, que llegó antes de que existiera el buzón: guardar tus propias formas de ordenar
+insert into public.ideas (title, body, kind, status, credit, note)
+select
+  'Guardar mis formas de ordenar los calcetines',
+  'Cuando diseño una forma que me gusta en «Libre», que quede guardada para usarla en otras partidas, con los calcetines que tenga',
+  'mejora', 'hecha', 'Un jugador',
+  '¡Ya está! En «Libre» toca «Guardar forma»: aparece junto a las demás formas y se adapta a los calcetines que tengas'
+where not exists (select 1 from public.ideas where title = 'Guardar mis formas de ordenar los calcetines');

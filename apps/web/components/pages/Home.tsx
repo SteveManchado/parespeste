@@ -392,6 +392,22 @@ export function Home() {
           </div>
         </section>
 
+        {/* el buzón de ideas: lo que propone la comunidad, con su nombre */}
+        <section className="home-sec">
+          <div className="panel logros-tease ideas-tease">
+            <span className="ideas-tease-ico" aria-hidden>
+              {ico('💡')}
+            </span>
+            <div>
+              <h2>{t('Ideas de la comunidad')}</h2>
+              <p className="muted">{t('¿Qué le falta a ParesPeste? Propón tu idea, apoya las de otros y mira cuáles ya están en el juego')}</p>
+            </div>
+            <Link className="btn" href="/ideas">
+              {t('Ver ideas')}
+            </Link>
+          </div>
+        </section>
+
         <section className="home-sec home-cta panel">
           <Art name="fly-happy" className="cta-fly" />
           <div>
