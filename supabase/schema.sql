@@ -417,7 +417,7 @@ as $$
     exists (select 1 from public.idea_votes v where v.idea_id = i.id and v.user_id = auth.uid()),
     coalesce(i.author = auth.uid(), false),
     case when p.data->>'open' = 'true' or p.id = auth.uid() then p.id end,
-    case when i.author is not null then coalesce(nullif(p.username, ''), p.data->>'name', 'Jugador') else i.credit end,
+    case when i.author is not null then coalesce(nullif(p.username, ''), p.data->>'name', i.credit, 'Jugador') else i.credit end,
     p.data->'equipped'->>'avatar',
     p.data->'equipped'->>'frame'
   from public.ideas i
@@ -498,3 +498,14 @@ select
   'mejora', 'hecha', 'Un jugador',
   '¡Ya está! En «Libre» toca «Guardar forma»: aparece junto a las demás formas y se adapta a los calcetines que tengas'
 where not exists (select 1 from public.ideas where title = 'Guardar mis formas de ordenar los calcetines');
+
+-- La propuso Tarchokzr: queda como autor (con su voto) si su cuenta existe en este proyecto
+update public.ideas set author = u.id, credit = 'Tarchokzr'
+from auth.users u
+where u.id = 'c5423d05-7c58-493c-a6d1-6efe74c6e112'
+  and ideas.title = 'Guardar mis formas de ordenar los calcetines'
+  and ideas.author is null;
+insert into public.idea_votes (idea_id, user_id)
+select i.id, i.author from public.ideas i
+where i.title = 'Guardar mis formas de ordenar los calcetines' and i.author is not null
+on conflict do nothing;
