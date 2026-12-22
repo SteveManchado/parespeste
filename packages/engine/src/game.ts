@@ -332,8 +332,12 @@ export type GameEvent =
       took?: { from: string; kind: string }[];
       card?: string;
       seen?: string[];
-      spin?: { id: string; gave?: string[]; got?: string[]; pairs: string[] }[];
+      spin?: SpinEntry[];
       ring?: string[];
+      /** El estilo de cada Peste que sale boca arriba (hay dos y cada una lleva el de quien la recibió primero):
+       *  cardSkin va con card y seenSkins con seen, posición por posición ('' = no es La Peste). */
+      cardSkin?: string;
+      seenSkins?: string[];
     }
   /** Lanzó el Gancho: ahora elige qué calcetín llevarse del cesto de `target`. */
   | { seq: number; type: 'hook'; by: string; target: string };
@@ -476,6 +480,14 @@ export function shuffle<T>(arr: T[], rand: () => number): T[] {
     [arr[i], arr[j]] = [arr[j], arr[i]];
   }
   return arr;
+}
+
+/** El Centrifugado de cada uno: lo que metió y lo que le salió (con el estilo de cada Peste, '' = no lo es) y sus pares. */
+export type SpinEntry = { id: string; gave?: string[]; got?: string[]; gaveSkins?: string[]; gotSkins?: string[]; pairs: string[] };
+
+/** El estilo de cada Peste de una lista de calcetines, posición por posición ('' = no es La Peste); nada si no hay ninguna. */
+export function pesteSkins(cards: Card[]): string[] | undefined {
+  return cards.some((c) => c.kind === PESTE_ID) ? cards.map((c) => (c.kind === PESTE_ID ? c.skin || 'clasica' : '')) : undefined;
 }
 
 export function findPair(hand: Card[]): [Card, Card] | null {
@@ -1462,6 +1474,7 @@ export class Game {
     const card = t?.hand.find((c) => c.id === cardId);
     if (!t || !card) return fail('Ese calcetín ya no está');
     const seen = t.hand.map((c) => c.kind);
+    const seenSkins = pesteSkins(t.hand);
     t.hand = t.hand.filter((c) => c.id !== card.id);
     if (t.offer === card.id) t.offer = null;
     t.layoutSeed += 1;
@@ -1477,7 +1490,8 @@ export class Game {
     }
     this.s.hook = null;
     this.s.step = 'steal';
-    this.emit({ type: 'use', by: id, item: 'gancho', target: t.id, took, card: card.kind, seen });
+    const cardSkin = card.kind === PESTE_ID ? card.skin || 'clasica' : undefined;
+    this.emit({ type: 'use', by: id, item: 'gancho', target: t.id, took, card: card.kind, seen, ...(cardSkin ? { cardSkin } : {}), ...(seenSkins ? { seenSkins } : {}) });
     for (const x of took) this.emit({ type: 'pair', by: id, kind: x.kind, auto: true });
     return this.afterItem();
   }
@@ -1520,7 +1534,8 @@ export class Game {
       }
       o.layoutSeed += 1;
     }
-    this.emit({ type: 'use', by: p.id, item: 'duende', target, took, card: card.kind });
+    const cardSkin = card.kind === PESTE_ID ? card.skin || 'clasica' : undefined;
+    this.emit({ type: 'use', by: p.id, item: 'duende', target, took, card: card.kind, ...(cardSkin ? { cardSkin } : {}) });
     for (const x of took) this.emit({ type: 'pair', by: target, kind: x.kind, auto: true });
     return ok;
   }
@@ -1542,11 +1557,11 @@ export class Game {
    *  recibe tantos como tenía (puede salirte alguno que ya tenías, o La Peste). Los pares se guardan solos. */
   private centrifugado(p: PlayerState): Result {
     const act = this.active();
-    const spin = new Map<string, { id: string; gave?: string[]; got?: string[]; pairs: string[] }>();
+    const spin = new Map<string, SpinEntry>();
     const drum: Card[] = [];
     const counts = new Map<string, number>();
     for (const o of act) {
-      spin.set(o.id, { id: o.id, gave: o.hand.map((c) => c.kind), pairs: [] });
+      spin.set(o.id, { id: o.id, gave: o.hand.map((c) => c.kind), gaveSkins: pesteSkins(o.hand), pairs: [] });
       counts.set(o.id, o.hand.length);
       drum.push(...o.hand);
       o.hand = [];
@@ -1555,8 +1570,9 @@ export class Game {
     shuffle(drum, this.rand);
     for (const o of act) {
       o.hand = drum.splice(0, counts.get(o.id)!);
-      spin.get(o.id)!.got = o.hand.map((c) => c.kind);
       this.claimPeste(o);
+      spin.get(o.id)!.got = o.hand.map((c) => c.kind);
+      spin.get(o.id)!.gotSkins = pesteSkins(o.hand);
       o.layoutSeed += 1;
     }
     const pairs: { by: string; kind: string }[] = [];
@@ -1959,11 +1975,12 @@ export class Game {
       // calcetín que se llevó, él y su víctima; con el Duende, qué calcetín escondió (y adónde fue), él y quien
       // lo recibió; con el Genio, cada dueño ve el suyo. A los demás les llega sin nombre ('').
       if (e.type === 'use' && e.by !== id && (e.item === 'gancho' || e.item === 'duende' || e.item === 'genio')) {
-        const { seen: _s, card, ...rest } = e;
+        const { seen: _s, seenSkins: _ss, card, cardSkin, ...rest } = e;
         const mine = e.target === id;
         return {
           ...rest,
           ...(mine && card ? { card } : {}),
+          ...(mine && cardSkin ? { cardSkin } : {}),
           took: e.took?.map((x) => (mine || x.from === id ? x : { ...x, kind: '' })),
         } as GameEvent;
       }

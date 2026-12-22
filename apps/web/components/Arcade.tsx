@@ -240,7 +240,7 @@ export function ItemModal({ view, send, canUse, onClose }: { view: PublicView; s
                       setPicked((p) => (on ? p.filter((x) => x !== c.id) : p.length < GENIO_MIN ? [...p, c.id] : [...p.slice(1), c.id]));
                     }}
                   >
-                    <Sock kind={c.kind} />
+                    <Sock kind={c.kind} skin={c.skin} />
                   </button>
                 );
               })}
@@ -265,7 +265,7 @@ export function ItemModal({ view, send, canUse, onClose }: { view: PublicView; s
                       setPicked(on ? [] : [c.id]);
                     }}
                   >
-                    <Sock kind={c.kind} />
+                    <Sock kind={c.kind} skin={c.skin} />
                   </button>
                 );
               })}
@@ -472,6 +472,9 @@ function itemUseTitle(e: UseEv, you: string, name: (id: string) => string, t: T)
 
 type Queued = { ev: ItemEv; outs: string[] };
 
+/** Cada Peste se dibuja con su estilo (el de quien la recibió primero); los demás calcetines, tal cual. */
+const skinAt = (kind: string, skins: string[] | undefined, i: number) => (kind === PESTE_ID ? skins?.[i] || undefined : undefined);
+
 /** Cuánto dura la escena de cada suavizante (luego se cierra sola; «Entendido» la cierra antes). */
 function sceneMs(e: UseEv, you: string): number {
   if (e.item === 'genio') return 5200 + (e.took?.length ?? 0) * 700;
@@ -626,7 +629,7 @@ function ItemScene({ view, ev, outs, onClose }: { view: PublicView; ev: UseEv; o
 
   const tag = role === 'caster' ? t('Tu suavizante') : role === 'victim' ? t('Te toca') : t('Mirando');
   // un calcetín que no es tuyo ni te toca va boca abajo: nadie ve las cartas de los demás
-  const face = (kind: string | undefined, owner: string) => (kind ? <Sock kind={kind} /> : <CardBack back={pl(owner)?.cosmetics.back} className="fx-back" />);
+  const face = (kind: string | undefined, owner: string) => (kind ? <Sock kind={kind} skin={kind === PESTE_ID ? ev.cardSkin : undefined} /> : <CardBack back={pl(owner)?.cosmetics.back} className="fx-back" />);
   const fly = (kind: string, i: number, owner: string, hit?: boolean) => (
     <span className={`fx-path ${hit ? 'hit' : ''}`} style={{ ['--d' as string]: `${0.6 + i * 0.7}s` }}>
       <span className="fx-fly">{face(kind, owner)}</span>
@@ -692,7 +695,7 @@ function ItemScene({ view, ev, outs, onClose }: { view: PublicView; ev: UseEv; o
                 <span className="fx-socks">
                   {ev.seen.map((k, i) => (
                     <span key={i} className={ev.card === k ? 'took' : ''}>
-                      <Sock kind={k} />
+                      <Sock kind={k} skin={skinAt(k, ev.seenSkins, i)} />
                     </span>
                   ))}
                 </span>
@@ -845,7 +848,7 @@ function SpinStage({ view, ev }: { view: PublicView; ev: UseEv }) {
             <span className="sp-drum">
               {[...gave.slice(0, 4), '', '', '', ''].slice(0, 6).map((k, i) => (
                 <span key={i} className="sp-mini" style={v({ '--a': `${i * 60}deg` })}>
-                  {k ? <Sock kind={k} /> : <CardBack className="sp-back" />}
+                  {k ? <Sock kind={k} skin={skinAt(k, mine?.gaveSkins, i)} /> : <CardBack className="sp-back" />}
                 </span>
               ))}
             </span>
@@ -859,7 +862,7 @@ function SpinStage({ view, ev }: { view: PublicView; ev: UseEv }) {
         <div className="sp-band sp-mine">
           {gave.map((k, i) => (
             <span key={`g${i}`} className="sp-card sp-m-in" style={v({ '--dx': dx(i, gave.length, step(gave.length)), '--d': `${SP.in + (i * SP.inWin) / Math.max(1, gave.length)}s` })}>
-              <Sock kind={k} />
+              <Sock kind={k} skin={skinAt(k, mine.gaveSkins, i)} />
             </span>
           ))}
           {got.map((k, i) => {
@@ -873,7 +876,7 @@ function SpinStage({ view, ev }: { view: PublicView; ev: UseEv }) {
                 <span className="sp-pop">
                   <span className="sp-flip">
                     <span className="sp-face">
-                      <Sock kind={k} />
+                      <Sock kind={k} skin={skinAt(k, mine.gotSkins, i)} />
                     </span>
                     <CardBack back={myBack} className="sp-back sp-flip-back" />
                   </span>

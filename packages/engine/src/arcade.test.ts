@@ -660,3 +660,52 @@ describe('arcade: efectos', () => {
     expect(items).toBeGreaterThan(0);
   });
 });
+
+describe('arcade: cada Peste se ve con su estilo en las escenas', () => {
+  it('Gancho: quien lo lanza y a quien se la quitan ven su estilo; los demás no', () => {
+    const { g } = toTurns(3, 11);
+    const [a, b, c] = [g.player(g.s.robberId)!, ...g.s.players.filter((p) => p.id !== g.s.robberId)];
+    a.hand = [sock('a1', 'dino')];
+    b.hand = [sock('b1', 'sol'), { id: 'bp', kind: PESTE_ID, skin: 'dorada' }];
+    a.item = { kind: 'gancho', fresh: false };
+    expect(g.useItem(a.id, { target: b.id }).ok).toBe(true);
+    expect(g.hookPick(a.id, 'bp').ok).toBe(true);
+    const ev = [...g.s.events].reverse().find((e) => e.type === 'use')!;
+    expect(ev).toMatchObject({ card: PESTE_ID, cardSkin: 'dorada', seenSkins: ['', 'dorada'] });
+    expect(g.viewFor(a.id).events.find((e) => e.seq === ev.seq)).toMatchObject({ cardSkin: 'dorada', seenSkins: ['', 'dorada'] });
+    expect(g.viewFor(b.id).events.find((e) => e.seq === ev.seq)).toMatchObject({ cardSkin: 'dorada' });
+    expect(g.viewFor(b.id).events.find((e) => e.seq === ev.seq)).not.toHaveProperty('seenSkins');
+    const seenByC = g.viewFor(c.id).events.find((e) => e.seq === ev.seq)!;
+    expect(seenByC).not.toHaveProperty('cardSkin');
+    expect(seenByC).not.toHaveProperty('seenSkins');
+  });
+
+  it('Duende: La Peste que escondes lleva su estilo', () => {
+    const { g } = toTurns(3, 20);
+    const a = g.player(g.s.robberId)!;
+    a.hand = [sock('a1', 'dino'), { id: 'ap', kind: PESTE_ID, skin: 'zombi' }];
+    a.item = { kind: 'duende', fresh: false };
+    expect(g.useItem(a.id, { cards: ['ap'], to: 'pile' }).ok).toBe(true);
+    const ev = [...g.s.events].reverse().find((e) => e.type === 'use')!;
+    expect(g.viewFor(a.id).events.find((e) => e.seq === ev.seq)).toMatchObject({ card: PESTE_ID, cardSkin: 'zombi' });
+  });
+
+  it('Centrifugado: lo que metes y lo que te sale llevan el estilo de cada Peste, y solo lo ves tú', () => {
+    const { g } = toTurns(2, 5);
+    const [a, b] = [g.player(g.s.robberId)!, g.s.players.find((p) => p.id !== g.s.robberId)!];
+    a.hand = [sock('a1', 'dino'), { id: 'ap', kind: PESTE_ID, skin: 'zombi' }];
+    b.hand = [sock('b1', 'sol'), { id: 'bp', kind: PESTE_ID, skin: 'dorada' }];
+    a.item = { kind: 'centrifugado', fresh: false };
+    expect(g.useItem(a.id, {}).ok).toBe(true);
+    const ev = [...g.s.events].reverse().find((e) => e.type === 'use')!;
+    const mineA = (g.viewFor(a.id).events.find((e) => e.seq === ev.seq) as Extract<GameEvent, { type: 'use' }>).spin!.find((x) => x.id === a.id)!;
+    expect(mineA.gaveSkins).toEqual(['', 'zombi']);
+    // cada Peste que le salió lleva el estilo de esa carta (cada una conserva el suyo)
+    const skinById = new Map([...a.hand, ...b.hand].map((c) => [c.kind === PESTE_ID ? c.id : '', c.skin]));
+    const pestes = a.hand.filter((c) => c.kind === PESTE_ID);
+    expect(mineA.gotSkins?.filter(Boolean).sort() ?? []).toEqual(pestes.map((c) => skinById.get(c.id)).sort());
+    const aSeenByB = (g.viewFor(b.id).events.find((e) => e.seq === ev.seq) as Extract<GameEvent, { type: 'use' }>).spin!.find((x) => x.id === a.id)!;
+    expect(aSeenByB).not.toHaveProperty('gaveSkins');
+    expect(aSeenByB).not.toHaveProperty('gotSkins');
+  });
+});
